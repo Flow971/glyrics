@@ -1675,6 +1675,7 @@ function tickPlayer(dt){
     if(t.dead){P.target=null;P.pend=false}
     else{const d=cheb(P,t),r=t.npc?1:P.pend?COMP[P.pend].portee:portee();
       if(d<=r){if(!(joy&&joy.active))P.path=null;if(t.npc){P.target=null;openSheet(t.feuille)}else if(P.inc){}else if(P.pend)lancer(P.pend);else if(P.atkT<=0)attack()}
+      else if(P.suivi===false&&!P.pend){if(d>12)P.target=null}   // cible quittée à la manette : on ne court pas après
       else if(!(joy&&joy.active)){P.repT-=dt;if(!P.path||!P.path.length||P.repT<=0){P.path=findPath(P.x,P.y,t.x,t.y);P.repT=.35;if(!P.path&&!(t.d&&t.d.boss)){P.target=null;P.pend=false}}}}
   }
   if(joy&&joy.active&&P.moveT<=0&&!(P.path&&P.path.length)){const a=Math.atan2(joy.y-joy.sy,joy.x-joy.sx),dx=Math.round(Math.cos(a)),dy=Math.round(Math.sin(a));
@@ -1702,7 +1703,7 @@ function useSkill(id){
   if(c.soi){if(!incanter(id,null)){payer(id);ATTAQUES[id](null,c.val(nc(id)),baseDmg(),P.face)}return}
   P.target=viser(c.portee+3);
   if(!P.target){say('Aucune cible à portée.');return}
-  P.pend=id}
+  P.suivi=true;P.pend=id}
 function payer(id){const c=COMP[id];if(c.frais)P.zen=Math.max(0,P.zen-c.frais(nc(id)));P.sp-=pmDe(id);P.cds[id]=cdDe(id);dirtyHud=true;float(P.x,P.y,c.nom.toUpperCase(),JOBS[c.classe].col,true,2.9)}
 /* incantation : raccourcie par DEX, rompue si le héros bouge ou prend un coup */
 function incanter(id,m){const d=incant(id);if(d<.12)return false;P.inc={id,m,t:0,d,x:P.x,y:P.y};P.path=null;const k=JOBS[COMP[id].classe].col;sfx(220,d,'sine',.03,660);light(P.x,P.y,k,3.6,1,d);
@@ -2239,19 +2240,26 @@ function press(id,fn){const b=$(id);b.addEventListener('pointerdown',e=>{if(e.bu
 for(let i=0;i<4;i++)press('bS'+i,()=>{if(P.barre[i])useSkill(P.barre[i]);else if(!P.dead&&!paused)openSheet('talents')});press('bPot',usePotion);
 press('bStats',()=>openSheet('stats'));press('bBag',()=>openSheet('bag'));
 press('bEq',()=>openSheet('equip'));press('bComp',()=>openSheet('talents'));press('bSet',()=>openSheet('reglages'));
-press('bAtk',()=>{if(civil){agirCivil();return}if(P.dead||paused)return;const best=viser(9);
-  if(best){P.target=best;P.pend=false;P.path=null;P.repT=0;dirtyHud=true}else say('Aucun monstre à portée.')});
+/* Attaque : le héros marche au plus quelques cases vers sa cible, un gardien engagé excepté */
+function appuiAttaque(){if(civil){agirCivil();return}if(P.dead||paused)return;const best=viser(Math.max(portee(),5));
+  if(best){P.target=best;P.suivi=true;P.pend=false;P.path=null;P.repT=0;dirtyHud=true}else{P.target=null;P.pend=false;say('Aucun monstre à portée.')}}
+press('bAtk',appuiAttaque);
+/* un pouce posé juste à côté d'un bouton : Attaque et les talents partent quand même, et le héros ne court jamais là */
+const MARGE=34;
+function presBouton(px,py){let id=null,bd=MARGE;for(const b of document.querySelectorAll('#pad button')){const q=b.getBoundingClientRect();if(!q.width)continue;const [x,y]=loc({clientX:q.x+q.width/2,clientY:q.y+q.height/2}),d=Math.hypot(x-px,y-py)-q.width/2;if(d<bd){bd=d;id=b.id}}return id}
 for(const b of document.querySelectorAll('#stage button'))b.addEventListener('pointerdown',e=>e.stopPropagation());
 /* iPhone n'autorise le son qu'au relâchement du doigt, et le coupe quand on quitte la page : on le relance à chaque appui terminé. */
 function wakeAudio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{})}catch(x){}}
 for(const ev of ['pointerup','touchend','click'])addEventListener(ev,wakeAudio,true);
 stage.addEventListener('contextmenu',e=>e.preventDefault());
 
-function tap(px,py){
+function tap(px,py,tenue){
+  const pb=presBouton(px,py);if(pb){const s=/^bS/.test(pb)?P.barre[pb[2]]:0;if(s&&!civil)useSkill(s);else if(pb!=='bPot')appuiAttaque();return}
   let best=null,bd=1e9;for(const m of mobs){if(m.dead)continue;const [x,y,ok]=scr(m.rx+.5,groundY(m.rx+.5,m.ry+.5)+m.d.top*.5,m.ry+.5);if(!ok)continue;const d=Math.hypot(x-px,y-py);if(d<(m.d.boss?60:30)&&d<bd){bd=d;best=m}}
   P.pend=false;
-  if(best){P.target=P.choix=best;P.path=null;P.repT=0;dirtyHud=true;return}
-  for(const n of PNJ){if(n.x<0)continue;const [x,y]=scr(n.x+.5,1,n.y+.5);if(Math.hypot(x-px,y-py)<34){P.target=n;P.path=null;P.repT=0;return}}
+  if(best){P.target=P.choix=best;P.suivi=true;P.path=null;P.repT=0;dirtyHud=true;return}
+  if(tenue)return;   // l'autre pouce tient la manette : c'est elle qui dirige
+  for(const n of PNJ){if(n.x<0)continue;const [x,y]=scr(n.x+.5,1,n.y+.5);if(Math.hypot(x-px,y-py)<34){P.target=n;P.suivi=true;P.path=null;P.repT=0;return}}
   const h=pickGround(px,py);if(!h)return;const tx=Math.floor(h.x),ty=Math.floor(h.z);
   P.target=null;dirtyHud=true;const p=findPath(P.x,P.y,tx,ty);if(p){P.path=p;marker={x:tx,y:ty,t:0}}
 }
@@ -2259,7 +2267,7 @@ function tap(px,py){
 stage.addEventListener('pointerdown',e=>{
   if(P.dead||paused||film)return;const [x,y]=loc(e);if(civil&&civil.dialogue){agirCivil();return}
   if(!civil&&x>stage.clientWidth-88-bords.r&&y<84+bords.t){perf.on=!perf.on;return}      // mini-carte : affiche la mesure de fluidité
-  if(joy){tap(x,y);return}
+  if(joy){tap(x,y,true);return}
   const zone=x<stage.clientWidth*.42&&y>stage.clientHeight*.28;
   joy={id:e.pointerId,sx:x,sy:y,x,y,active:false,zone};try{stage.setPointerCapture(e.pointerId)}catch(x){}
 });
@@ -2267,7 +2275,7 @@ stage.addEventListener('pointermove',e=>{
   if(!joy||e.pointerId!==joy.id)return;const [x,y]=loc(e);joy.x=x;joy.y=y;
   if(!joy.active&&Math.hypot(x-joy.sx,y-joy.sy)>(joy.zone?7:14)){joy.active=true;if(P.target&&P.target.npc)P.target=null;P.path=null}
 });
-const endJoy=e=>{if(!joy||e.pointerId!==joy.id)return;const j=joy;joy=null;if(!j.active&&!j.zone&&e.type==='pointerup'&&!P.dead&&!paused)tap(j.sx,j.sy)};
+const endJoy=e=>{if(!joy||e.pointerId!==joy.id)return;const j=joy;joy=null;if(j.active&&P.target){const c=P.target,r=c.npc?1:P.pend?COMP[P.pend].portee:portee();if(cheb(P,c)>r+1){P.suivi=false;P.pend=false}}if(!j.active&&!j.zone&&e.type==='pointerup'&&!P.dead&&!paused)tap(j.sx,j.sy)};
 stage.addEventListener('pointerup',endJoy);stage.addEventListener('pointercancel',endJoy);
 addEventListener('keydown',e=>{
   if(film)return;if(paused){if(e.key==='Escape')closeSheet();return}
