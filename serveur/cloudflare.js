@@ -1,0 +1,715 @@
+/* Fabriqué par tools/serveur.js : ne pas modifier ici. */
+function creerCarte(zone){
+/* adresse de la communauté du jeu ; vide : le bouton des Réglages reste caché */
+const COMMUNAUTE='';
+/* adresse du serveur de jeu à plusieurs (wss://…) ; vide : le jeu reste en solo et rien n'apparaît dans les Réglages */
+const SERVEUR='';
+/* ================= Réglages et données ================= */
+const W=48,H=48,SPAWN=[24,24],NPC={x:26,y:22,npc:true,name:'Marchande',feuille:'shop'},FORGE={x:22,y:22,npc:true,name:'Forgeron',feuille:'forge'},PNJ=[NPC,FORGE],WY=-.4,FOG=0x0a0d18;
+const FONT="'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace";
+const T={GRASS:0,TALL:1,TREE:2,WATER:3,PATH:4,FLOWER:5,WALL:6,FLOOR:7,HOUSE:8};
+const solidP=t=>t===T.TREE||t===T.WALL||t===T.HOUSE,solidM=t=>solidP(t)||t===T.WATER;
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+/* Bestiaire original. Les noms se changent ici. fam : façon de bouger et de réagir (bond, vol, bipede, quadru, colosse) ;
+   ecl : couleurs des éclats ; niv : niveau indiqué ; les clés gelee, spore, croc et rune sont gardées pour les parties déjà commencées. */
+const MOBS={
+  bulbille:{name:'Bulbille',el:'terre',race:'plante',gab:'petit',niv:1,fam:'bond',col:'#c9a2ff',ecl:['#d9c2ff','#a97be8','#8fe07a'],hp:18,atk:4,def:0,xp:8,spd:.9,aggr:false,top:1.25,loot:[['gelee',.6],['potion',.12],['c_gelee',.02]],zen:[1,4]},
+  moussu:{name:'Moussu',el:'terre',race:'plante',gab:'moyen',niv:3,fam:'quadru',col:'#7fc46a',ecl:['#7fc46a','#8a8f86','#4f7a45'],hp:34,atk:7,def:2,xp:15,spd:1.1,aggr:false,top:1.05,loot:[['spore',.6],['potion',.15],['c_fongus',.02]],zen:[3,8]},
+  glandin:{name:'Glandin',el:'terre',race:'plante',gab:'petit',niv:7,fam:'bipede',col:'#e09a4a',ecl:['#e09a4a','#8a5a30','#c9d06a'],hp:78,atk:14,def:3,xp:40,spd:.7,aggr:false,top:1.4,loot:[['fer',0.05],['gland',.6],['potion',.15],['c_glandin',.02]],zen:[6,14]},
+  feuillard:{name:'Feuillard',el:'feu',race:'bete',gab:'moyen',niv:9,fam:'quadru',col:'#ff7a3c',ecl:['#ff7a3c','#ffb04a','#c8402c'],hp:96,atk:18,def:3,xp:58,spd:.36,aggr:true,top:1.4,loot:[['fer',0.08],['ecaille',0.06],['croc',.55],['potion',.2],['c_loup',.02]],zen:[8,18]},
+  lanternin:{name:'Lanternin',el:'vent',race:'esprit',gab:'petit',niv:13,fam:'vol',col:'#6ff0d8',ecl:['#6ff0d8','#d8fff6','#3aa8c8'],hp:120,atk:24,def:3,xp:95,spd:.7,aggr:false,top:2.1,loot:[['ecaille',0.1],['lueur',.6],['potion',.2],['c_lanternin',.02]],zen:[12,24]},
+  crapaud:{name:'Cloche-crapaud',el:'eau',race:'bete',gab:'moyen',niv:16,fam:'bond',col:'#b8d84a',ecl:['#b8d84a','#7a9a3a','#ffe08a'],hp:190,atk:31,def:6,xp:140,spd:.8,aggr:true,top:1.3,loot:[['ecaille',0.1],['fer',0.06],['nenuphar',.55],['potion',.25],['c_crapaud',.02]],zen:[16,32]},
+  givrelin:{name:'Givrelin',el:'eau',race:'bete',gab:'petit',niv:21,fam:'quadru',col:'#9fe4ff',ecl:['#ffffff','#9fe4ff','#5fb4e8'],hp:260,atk:40,def:10,xp:210,spd:.7,aggr:false,top:1.2,loot:[['fer',0.12],['pic',.6],['potion',.25],['c_givrelin',.02]],zen:[22,40]},
+  cerf:{name:'Cerf de givre',el:'eau',race:'bete',gab:'grand',niv:25,fam:'quadru',col:'#c8dcff',ecl:['#c8dcff','#8fa8e8','#ffffff'],hp:360,atk:52,def:10,xp:320,spd:.34,aggr:true,top:2.3,loot:[['fer',0.12],['ecaille',0.12],['bois',.55],['potion',.3],['c_cerf',.02]],zen:[30,60]},
+  golem:{name:'Colosse de runes',el:'neutre',race:'mineral',gab:'grand',niv:12,fam:'colosse',col:'#c79bff',ecl:['#7d68b5','#57488a','#a594d6'],hp:620,atk:30,def:6,xp:420,spd:.7,aggr:true,boss:true,top:3.5,loot:[['fer',1],['ecaille',1],['rune',1],['potion',1],['c_golem',.2]],zen:[80,140]},
+  aieul:{name:'Aïeul des cimes',el:'spectre',race:'esprit',gab:'grand',niv:32,fam:'quadru',taille:1.75,col:'#7fd0ff',ecl:['#dff6ff','#7fd0ff','#8a7bff'],hp:2600,atk:78,def:14,xp:2400,spd:.5,aggr:true,boss:true,top:4,loot:[['fer',1],['ecaille',1],['bois',1],['rune',1],['potion',1],['c_aieul',.2]],zen:[250,420]}
+};
+const ITEMS={
+  potion:{name:'Potion',ch:'!',col:'#ff5d5d'},
+  gelee:{name:'Sève douce',ch:'%',col:'#c9a2ff',val:4},
+  spore:{name:'Mousse tiède',ch:'%',col:'#7fc46a',val:7},
+  croc:{name:'Feuille d\'automne',ch:'%',col:'#ff7a3c',val:15},
+  rune:{name:'Rune ancienne',ch:'%',col:'#c79bff',val:120},
+  zen:{name:'Éclats',ch:'$',col:'#ffc857'},
+  gland:{name:'Gland poli',ch:'%',col:'#e09a4a',val:12},lueur:{name:'Lueur en bocal',ch:'%',col:'#6ff0d8',val:24},nenuphar:{name:'Fleur de mare',ch:'%',col:'#b8d84a',val:32},pic:{name:'Pic de givre',ch:'%',col:'#9fe4ff',val:42},bois:{name:'Bois de cristal',ch:'%',col:'#c8dcff',val:60},
+  fer:{name:'Fer stellaire',ch:'%',col:'#a8c4ff',val:60},ecaille:{name:'Écaille de lune',ch:'%',col:'#e8d8ff',val:60},
+  /* cartes : à insérer dans une pièce de l'emplacement empl. b : bonus ; contre : dégâts en plus (%) ; res : dégâts reçus en moins (%) */
+  c_gelee:{name:'Carte Bulbille',ch:'▪',col:'#ffe08a',card:true,empl:'armure',fx:'+80 PV',b:{hp:80}},
+  c_fongus:{name:'Carte Moussu',ch:'▪',col:'#ffe08a',card:true,empl:'bouclier',fx:'-20 % de dégâts reçus des bêtes',res:{bete:20}},
+  c_glandin:{name:'Carte Glandin',ch:'▪',col:'#ffe08a',card:true,empl:'arme',fx:'+20 % contre les petits',contre:{petit:20}},
+  c_loup:{name:'Carte Feuillard',ch:'▪',col:'#ffe08a',card:true,empl:'pieds',fx:'+4 AGI, +5 d\'esquive',b:{AGI:4,esq:5}},
+  c_lanternin:{name:'Carte Lanternin',ch:'▪',col:'#ffe08a',card:true,empl:'tete',fx:'+3 INT, +30 PM',b:{INT:3,sp:30}},
+  c_crapaud:{name:'Carte Cloche-crapaud',ch:'▪',col:'#ffe08a',card:true,empl:'arme',fx:'+20 % contre le feu',contre:{feu:20}},
+  c_givrelin:{name:'Carte Givrelin',ch:'▪',col:'#ffe08a',card:true,empl:'cape',fx:'-30 % de dégâts reçus de l\'eau',res:{eau:30}},
+  c_cerf:{name:'Carte Cerf de givre',ch:'▪',col:'#ffe08a',card:true,empl:'acc',fx:'+4 DEX, +4 CHA',b:{DEX:4,CHA:4}},
+  c_golem:{name:'Carte Colosse',ch:'▪',col:'#ffe08a',card:true,empl:'arme',fx:'+20 % contre les grands',contre:{grand:20}},
+  c_aieul:{name:'Carte Aïeul',ch:'▪',col:'#ffe08a',card:true,empl:'arme',fx:'+30 % contre les gardiens',contre:{boss:30}}
+};
+/* pv, pm : croissance par niveau ; base : première classe dont elle hérite. Les noms se changent ici (et dans EQUIP, LOOKS, COMP). */
+const JOBS={
+  Sourcier:{range:4,col:'#ffeec2',glyph:'+',pv:.45,pm:5,desc:'Lumière et eau vive. Se soigne, bénit, brûle les ombres.'},
+  Larron:{range:1,col:'#b49aff',glyph:'›',pv:.5,pm:2,desc:'Deux dagues, du poison, et l\'art de disparaître.'},
+  Colporteur:{range:1,col:'#ffb86a',glyph:'$',pv:.8,pm:3,desc:'Hache et charrette. Frappe à coups de pièces, gagne plus d\'argent.'},
+  Auroral:{base:'Sourcier',range:4,col:'#fff6e0',glyph:'☼',pv:.75,pm:8,desc:'Le grand soin. Sanctuaires, boucliers et pluies d\'aurore.'},
+  'Ascète':{base:'Sourcier',range:1,col:'#ffc14d',glyph:'☯',pv:1.2,pm:4.7,desc:'Combat à mains nues. Rafales de coups et souffle du dragon.'},
+  Ombrelame:{base:'Larron',range:1,col:'#8f7aff',glyph:'∦',pv:1.1,pm:4,desc:'Griffes et venin. Huit coups en un éclair.'},
+  'Détrousseur':{base:'Larron',range:1,col:'#d88a9a',glyph:'¿',pv:.85,pm:5,desc:'Frappe dans le dos, aveugle, vole tout ce qui brille.'},
+  Forgefeu:{base:'Colporteur',range:1,col:'#ff7a3c',glyph:'⚒',pv:1.2,pm:4,desc:'Marteau brûlant qui assomme. Meilleur que personne à la forge.'},
+  Distilleur:{base:'Colporteur',range:1,col:'#a8e05a',glyph:'⚗',pv:.9,pm:4,desc:'Fioles d\'acide, feu grégeois et plante vorace.'},
+  Novice:{range:1,col:'#ffc857',pv:0,pm:1},
+  'Épéiste':{range:1,col:'#ff9a4c',glyph:'†',pv:.7,pm:2,desc:'Corps à corps. Frappe lourde, encaisse bien.'},
+  Mage:{range:4,col:'#5ee6ff',glyph:'*',pv:.3,pm:6,desc:'À distance. Dégâts selon INT, sorts selon DEX, fragile.'},
+  Archer:{range:5,col:'#8dffb0',glyph:'}',pv:.5,pm:2,desc:'Longue portée. Dégâts selon DEX, cadence selon AGI.'},
+  Briselame:{base:'Épéiste',range:1,col:'#ff6a4c',glyph:'‡',pv:1.5,pm:3,desc:'Lame lourde et rapide. Écrase les groupes et les géants.'},
+  Gardelune:{base:'Épéiste',range:1,col:'#fff0a8',glyph:'†',pv:1.1,pm:4.7,desc:'Bouclier et lumière sacrée. Pare, protège, juge.'},
+  Tempestaire:{base:'Mage',range:4,col:'#8aa8ff',glyph:'*',pv:.55,pm:9,desc:'Sorts immenses et lents. Glace, foudre et astres.'},
+  Runiste:{base:'Mage',range:4,col:'#c79bff',glyph:'§',pv:.75,pm:7,desc:'Runes et éléments. Imprègne son arme, sorts en écho.'},
+  Veilleur:{base:'Archer',range:5,col:'#c8e86a',glyph:'}',pv:.85,pm:4,desc:'Rapace de chasse et pièges de givre.'},
+  Chantevent:{base:'Archer',range:5,col:'#ff9ad8',glyph:'♪',pv:.75,pm:6,desc:'Salves en rythme et hymnes qui accélèrent tout.'}
+};
+/* ================= Difficulté : tous les réglages sont ici =================
+   Le bestiaire garde ses valeurs de base ; la dureté monte du niveau 1 au niveau 9, puis reste au maximum. */
+const DUR={
+  pv:[1.15,1.9],atk:[1.3,1.65],          // monstres : multiplicateurs au niveau 1, puis à partir du niveau 9
+  boss:{pv:2.6,atk:1.7,colere:7,annonce:1.3,force:2.2,rage:.35,renforts:.5},   // colère : un grand coup annoncé au sol, toutes les 7 secondes
+  xp:[1,1.9],metier:1.5,                 // expérience demandée par niveau, au début puis à partir du niveau 12
+  mort:.05,mortNiv:5,                    // part du niveau perdue à la mort, à partir du niveau 5, jamais un niveau entier
+  potion:.35,potionT:2.5,prix:l=>Math.round(15+l*1.5)};   // potion : part des PV rendue, attente entre deux, prix selon le niveau
+const palier=(v,n,max)=>v[0]+(v[1]-v[0])*clamp((n-1)/(max-1),0,1);
+for(const k of ['glandin','feuillard','givrelin','cerf'])MOBS[k].bande=true;   // frappes-en un, les voisins viennent
+for(const k in MOBS){const d=MOBS[k],B=d.boss;d.hp=Math.round(d.hp*(B?DUR.boss.pv:palier(DUR.pv,d.niv,9)));d.atk=Math.round(d.atk*(B?DUR.boss.atk:palier(DUR.atk,d.niv,9)))}
+for(const k in MOBS){const d=MOBS[k];d.esq=Math.round(d.niv*1.3);d.prec=Math.round(d.niv*1.35+3);d.mdf=d.race==='esprit'?30:d.race==='mineral'?5:12;d.jx=Math.max(3,Math.round(d.xp*.75))}
+
+/* ================= Carte (graine fixe) ================= */
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const map=new Uint8Array(W*H),hash=new Float32Array(W*H),LAKES=[],HOUSES=[];
+/* Le monde : quatre cartes reliées par des passages, chacune avec son niveau, ses monstres et ses couleurs.
+   mobs : zones d'apparition ; passages : case de départ, carte d'arrivée, case d'arrivée ; theme : couleurs et végétation. */
+const MONDE={
+  clairval:{nom:'Clairval',niv:'1 à 5',graine:20261223,repos:[24,24],marchande:[26,22],forgeron:[22,22],lacs:[[31,31,5],[10,37,5],[15,39,3],[40,6,3]],maisons:[[18,19],[29,19],[18,28]],
+    mobs:[{type:'bulbille',x0:15,y0:14,x1:33,y1:33,n:14},{type:'bulbille',x0:18,y0:33,x1:40,y1:44,n:6},{type:'moussu',x0:2,y0:4,x1:15,y1:27,n:8},{type:'moussu',x0:33,y0:10,x1:45,y1:26,n:6},{type:'golem',x0:21,y0:5,x1:27,y1:8,n:1}],
+    passages:[{x:45,y:24,vers:'rousse',a:[4,24]},{x:2,y:24,vers:'marais',a:[43,20]},{x:24,y:4,vers:'cimes',a:[24,43]}],
+    theme:{sol:[.38,.5,.17],chemin:[.11,.25,.3],brins:['#0d2b17','#2b9e45','#57bd5c'],haut:1,voile:[1,1,1],pins:.32,feuille:[.3,.12,.55,.34],vif:[.07,.78],eau:[.6,.4,.07]}},
+  rousse:{nom:'Combe rousse',niv:'6 à 11',graine:4107,repos:[7,24],lacs:[[34,12,4],[22,38,3]],maisons:[],clairieres:[[7,24,5],[24,22,6],[38,34,6],[14,10,5],[36,18,4]],pierres:[[37,33],[39,36],[35,35],[40,32]],
+    mobs:[{type:'glandin',x0:14,y0:14,x1:33,y1:32,n:12},{type:'glandin',x0:6,y0:4,x1:22,y1:15,n:6},{type:'feuillard',x0:29,y0:26,x1:45,y1:44,n:8},{type:'feuillard',x0:28,y0:8,x1:44,y1:22,n:4}],
+    passages:[{x:2,y:24,vers:'clairval',a:[43,24]},{x:38,y:45,vers:'marais',a:[10,6]}],
+    theme:{sol:[.08,.45,.16],chemin:[.075,.42,.42],brins:['#2e1608','#b5602a','#e2a24a'],haut:.85,voile:[1.35,.95,.8],pins:.08,feuille:[.02,.1,.75,.42],vif:[.13,.03],sapin:[.05,.62,.26],eau:[.6,.35,.07],feuilles:'#ff9a4a'}},
+  marais:{nom:'Marais des lueurs',niv:'12 à 18',graine:9931,repos:[40,20],lacs:[[12,14,5],[20,26,5],[32,34,6],[12,38,5],[30,10,4],[40,28,3],[24,16,3]],maisons:[],clairieres:[[40,20,4],[26,22,3],[10,6,3]],champis:1,
+    mobs:[{type:'lanternin',x0:20,y0:6,x1:44,y1:26,n:12},{type:'lanternin',x0:4,y0:4,x1:18,y1:22,n:5},{type:'crapaud',x0:4,y0:22,x1:26,y1:44,n:8},{type:'crapaud',x0:26,y0:28,x1:44,y1:44,n:5}],
+    passages:[{x:45,y:20,vers:'clairval',a:[4,24]},{x:10,y:3,vers:'rousse',a:[38,42]}],
+    theme:{sol:[.46,.4,.11],chemin:[.13,.24,.33],brins:['#06211f','#1f7a68','#58c49a'],haut:1.35,voile:[.6,1.35,1.2],pins:.12,feuille:[.42,.12,.4,.22],vif:[.75,.55],eau:[.5,.6,.08],feuilles:'#7affd8'}},
+  cimes:{nom:'Cimes de givre',niv:'20 à 30',graine:777,repos:[24,40],lacs:[[13,30,4],[36,24,5]],maisons:[],clairieres:[[24,40,5],[24,26,6],[24,10,8],[10,16,4],[38,36,4]],pierres:[[17,8],[31,8],[17,14],[31,14],[20,5],[28,5]],glace:1,dense:.6,
+    mobs:[{type:'givrelin',x0:6,y0:22,x1:42,y1:40,n:14},{type:'cerf',x0:4,y0:10,x1:18,y1:26,n:5},{type:'cerf',x0:30,y0:10,x1:44,y1:26,n:5},{type:'aieul',x0:21,y0:8,x1:27,y1:12,n:1}],
+    passages:[{x:24,y:45,vers:'clairval',a:[24,12]}],
+    theme:{sol:[.58,.25,.42],chemin:[.6,.2,.62],brins:['#3a5570','#9fc4dc','#eef8ff'],haut:.55,voile:[1.1,1.3,1.8],pins:.92,feuille:[.5,.08,.25,.6],vif:[.55,.6],eau:[.55,.5,.12],feuilles:'#ffffff'}}
+};
+const ZONES=[],PASSAGES=[],MURS=new Set();   // MURS : cases fermées sans que rien n'y soit dessiné par la carte
+let ZONE='clairval';
+function genVillage(){
+  const r=mulberry(20261223);
+  for(let i=0;i<W*H;i++){hash[i]=r();const x=i%W,y=(i/W)|0,v=r();
+    map[i]=v<.03?T.FLOWER:v<.2?T.TALL:T.GRASS;
+    const town=x>15&&x<33&&y>15&&y<33;
+    if(x<16&&y<29&&r()<.2)map[i]=T.TREE; else if(r()<(town?.008:.03))map[i]=T.TREE;
+    if(x===0||y===0||x===W-1||y===H-1)map[i]=T.TREE;}
+  for(const [cx,cy,rad] of LAKES)for(let y=cy-rad;y<=cy+rad;y++)for(let x=cx-rad;x<=cx+rad;x++){if(x<1||y<1||x>=W-1||y>=H-1)continue;if(Math.hypot(x-cx,y-cy)<rad-r()*1.2)map[x+y*W]=T.WATER}
+  for(const [cx,cy,rad] of LAKES)for(let a=3.3;a<6.1;a+=.2){const x=Math.round(cx+Math.cos(a)*(rad+1.3)),y=Math.round(cy+Math.sin(a)*(rad+1.3));if(x>0&&y>0&&x<W-1&&y<H-1&&map[x+y*W]!==T.WATER&&r()<.42)map[x+y*W]=T.TREE}
+  for(let y=3;y<=11;y++)for(let x=18;x<=30;x++){const edge=x===18||x===30||y===3||y===11;map[x+y*W]=edge?(r()<.12?T.FLOOR:T.WALL):T.FLOOR}
+  for(const [x,y] of [[21,5],[27,5],[21,9],[27,9]])map[x+y*W]=T.WALL;
+  for(let x=23;x<=25;x++)map[x+11*W]=T.FLOOR;
+  for(let y=12;y<=42;y++)map[24+y*W]=T.PATH;
+  for(let x=2;x<=45;x++)map[x+24*W]=T.PATH;
+  for(let y=21;y<=27;y++)for(let x=21;x<=27;x++)map[x+y*W]=T.PATH;
+  for(const [hx,hy] of [[18,19],[29,19],[18,28]])for(let y=hy;y<hy+2;y++)for(let x=hx;x<hx+2;x++)map[x+y*W]=T.HOUSE;
+}
+/* cartes sauvages : clairières reliées par des sentiers sinueux, bosquets serrés entre elles, lacs, pierres dressées */
+function genSauvage(z){const r=mulberry(z.graine),s=z.graine%97,dense=(x,y)=>Math.sin(x*.33+s)*Math.cos(y*.29+s*1.7)+Math.sin((x+y)*.19+s*.6)*.8;
+  for(let i=0;i<W*H;i++){hash[i]=r();const x=i%W,y=(i/W)|0,v=r(),d=dense(x,y);map[i]=v<.03?T.FLOWER:v<.24?T.TALL:T.GRASS;if(r()<((d>.55?.3:d>0?.1:.03)*(z.dense||1)))map[i]=T.TREE}
+  for(const [cx,cy,rad] of z.lacs)for(let y=cy-rad;y<=cy+rad;y++)for(let x=cx-rad;x<=cx+rad;x++)if(x>0&&y>0&&x<W-1&&y<H-1&&Math.hypot(x-cx,y-cy)<rad-r()*1.2)map[x+y*W]=T.WATER;
+  const vide=(cx,cy,rad,t)=>{for(let y=Math.floor(cy-rad);y<=cy+rad;y++)for(let x=Math.floor(cx-rad);x<=cx+rad;x++){if(x<1||y<1||x>=W-1||y>=H-1||Math.hypot(x-cx,y-cy)>rad)continue;const k=x+y*W;if(t!==undefined)map[k]=t;else if(map[k]===T.TREE)map[k]=r()<.3?T.TALL:T.GRASS}};
+  for(const [x,y,n] of z.clairieres)vide(x,y,n);
+  const pts=[...z.passages.map(p=>[p.x,p.y]),...z.clairieres.map(c=>[c[0],c[1]])],fait=[pts.shift()];
+  while(pts.length){let b=0,bd=1e9,de=null;pts.forEach((p,i)=>{for(const q of fait){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;b=i;de=q}}});const p=pts.splice(b,1)[0],n=Math.ceil(bd*2.5),ph=r()*6;for(let i=0;i<=n;i++){const u=i/n,o=Math.sin(u*Math.PI)*Math.sin(u*5+ph)*2.2,nx=-(p[1]-de[1])/(bd||1),ny=(p[0]-de[0])/(bd||1);vide(de[0]+(p[0]-de[0])*u+nx*o,de[1]+(p[1]-de[1])*u+ny*o,.95,T.PATH)}fait.push(p)}
+  for(const [x,y] of z.pierres||[])map[x+y*W]=T.WALL;
+  for(let i=0;i<W;i++)for(const k of [i,i+(H-1)*W,i*W,i*W+W-1])map[k]=T.TREE}
+/* relief : hauteur par case, puis par sommet */
+const tileH=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return .4;const t=map[x+y*W];if(t===T.WATER)return -1;if(t===T.PATH||t===T.FLOOR||t===T.WALL||t===T.HOUSE)return 0;return .1+.55*((Math.sin(x*.45)+Math.cos(y*.38)+Math.sin((x+y)*.21))/6+.5)};
+const hv=new Float32Array((W+1)*(H+1));
+/* prépare une carte : cases, relief, apparitions, passages. Rien d'affiché ici : un serveur pourra s'en servir tel quel. */
+function preparerCarte(id){const z=MONDE[id];ZONE=id;const vers=(a,b)=>{a.length=0;a.push(...b)};vers(LAKES,z.lacs);vers(HOUSES,z.maisons);vers(ZONES,z.mobs);vers(PASSAGES,z.passages);
+  MURS.clear();if(z.plan)z.plan();else if(id==='clairval')genVillage();else genSauvage(z);SPAWN[0]=z.repos[0];SPAWN[1]=z.repos[1];NPC.x=z.marchande?z.marchande[0]:-99;NPC.y=z.marchande?z.marchande[1]:-99;FORGE.x=z.forgeron?z.forgeron[0]:-99;FORGE.y=z.forgeron?z.forgeron[1]:-99;
+  for(const p of PASSAGES)for(let y=p.y-1;y<=p.y+1;y++)for(let x=p.x-1;x<=p.x+1;x++)if(x>0&&y>0&&x<W-1&&y<H-1&&map[x+y*W]!==T.WALL)map[x+y*W]=T.PATH;
+  for(let j=0;j<=H;j++)for(let i=0;i<=W;i++)hv[i+j*(W+1)]=(tileH(i-1,j-1)+tileH(i,j-1)+tileH(i-1,j)+tileH(i,j))/4};
+function groundY(x,z){const i=clamp(Math.floor(x),0,W-1),j=clamp(Math.floor(z),0,H-1),fx=clamp(x-i,0,1),fz=clamp(z-j,0,1),k=i+j*(W+1);
+  return (hv[k]*(1-fx)+hv[k+1]*fx)*(1-fz)+(hv[k+W+1]*(1-fx)+hv[k+W+2]*fx)*fz}
+
+preparerCarte('clairval');
+
+/* ================= État du jeu ================= */
+let P={x:SPAWN[0],y:SPAWN[1],rx:SPAWN[0],ry:SPAWN[1],lvl:1,xp:0,pts:48,job:'Novice',
+  st:{FOR:1,AGI:1,VIT:1,INT:1,DEX:1,CHA:1},jl:1,jx:0,acquis:0,objets:{},inc:null,hp:1,sp:1,pot:3,zen:0,mats:{},cards:[],eq:{},inv:[],comp:{},barre:[null,null,null,null],cds:{},effets:{},
+  path:null,target:null,pend:false,moveT:0,atkT:0,repT:0,hurtT:9,dead:0,flash:0,face:0,swing:0,swingD:.3,swingBig:false,walk:0,mv:0,cheer:0,hurtA:0,ripT:0};
+const mobs=[],drops=[],floats=[],parts=[],logs=[],ripples=[];
+let ward=false,marker=null,shake=0,paused=false,dirtyHud=true,zoomI=1,joy=null,AC=null,mute=false,dprCap=3,dayK=.6;
+const perf={on:false,n:0,sum:0,max:0,fps:0,worst:0};             // mesure de fluidité, sur une seconde
+const fxs=[];function fx(x,y,col,maxR,life){fxs.push({x:x+.5,z:y+.5,age:0,life:life||.5,maxR,col:new THREE.Color(col)});if(fxs.length>6)fxs.shift();light(x,y,col,maxR*1.6+1.4,1.3,(life||.5)*1.4)}
+function sfx(f,d,type,vol,to){if(mute||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(vol||.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function buzz(ms){if(fantome)return;try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+const ZOOMS=[10,14,21];
+
+const stat=k=>P.st[k]+bonus(k)+(k==='AGI'?effet('aile'):k==='FOR'||k==='INT'||k==='DEX'?effet('beni'):0)+(k==='AGI'?nc('vent'):k==='DEX'?nc('oeil'):0);
+const maxHp=()=>{const l=P.lvl;return Math.round((35+l*5+JOBS[P.job].pv*l*(l+1)/2)*(1+stat('VIT')/100)*(1+nc('endurance')*.04+nc('foi')*.03+nc('refrain')*.03+nc('portefaix')*.03)+stat('VIT')*2+bonus('hp'))};
+const maxSp=()=>Math.round((12+P.lvl*JOBS[P.job].pm)*(1+stat('INT')/100)*(1+nc('esprit')*.04+nc('priere')*.05)+bonus('sp'));
+const defense=()=>bonus('def')+nc('cuir'),critique=()=>(1+stat('CHA')*.3+bonus('crit')+effet('crit')+nc('flot'))/100,forceCrit=()=>1.4+nc('cible')*.12,portee=()=>JOBS[P.job].range+(metier()==='Archer'?Math.floor(nc('oeil')/4):0);
+const need=l=>Math.round(18*Math.pow(l,1.7)*palier(DUR.xp,l,12));
+const atkDelay=()=>Math.max(.28,DELAI[typeArme()]*(1-(stat('AGI')*4+stat('DEX'))/1000)*(1-effet('vite')));
+const baseDmg=()=>(mage()?magie()*(1+nc('litanie')*.02):forceStat()+forceArme())*(1+effet('force')+effet('grav'));
+let civil=null;   // prologue en cours (src/11c-prologue.js)
+const inWater=()=>map[P.x+P.y*W]===T.WATER;
+
+function say(t){if(film||fantome)return;logs.push(t);if(logs.length>3)logs.shift();$('log').innerHTML=logs.map(l=>'<div>'+l+'</div>').join('')}
+function float(x,y,text,col,big,h){floats.push({x,y,h:h||1.8,text,col,t:0,big})}
+function burst(x,y,chars,col,n){for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(.6,2.4);parts.push({x,y,h:rnd(.5,1.1),vx:Math.cos(a)*s,vy:Math.sin(a)*s,vh:rnd(1.5,4.5),ch:chars[(Math.random()*chars.length)|0],col,t:0,life:rnd(.4,.8)})}}
+function ripple(x,z){ripples.push({x,z,age:0});if(ripples.length>8)ripples.shift()}
+
+/* --- tenues : chacune fournit une pièce par emplacement. c1 tissu principal, c2 second tissu, c3 liseré, cuir, metal, cape, cheveux, pantalon --- */
+const TENUES={
+  Novice:[
+    {nom:'Voyageur',mot:'Tunique ocre, sacoche et foulard.',c1:'#e0a83e',c2:'#8a5a34',c3:'#fff0c4',cuir:'#6b4527',metal:'#c9cfe6',cape:null,chev:'#7a4a2a',pant:'#5f6ab8',coupe:'court',foulard:'#c8483c',sacoche:1,arme:'dague'},
+    {nom:'Apprenti',mot:'Gilet bleu nuit et capuche baissée.',c1:'#3d5aa8',c2:'#2a3560',c3:'#9fd0ff',cuir:'#4a3424',metal:'#c9cfe6',cape:null,chev:'#d9b25a',pant:'#7c7f94',coupe:'meches',capucheB:'#2f4684',sacoche:1,arme:'dague'},
+    {nom:'Vagabond',mot:'Manteau rapiécé et chapeau de paille.',c1:'#6f7a4e',c2:'#4b4a38',c3:'#d8c58a',cuir:'#5a4128',metal:'#b9b29a',cape:'#5a5a40',chev:'#2c2430',pant:'#4a4258',coupe:'court',chapeau:'paille',arme:'dague'}],
+  'Épéiste':[
+    {nom:'Garde de fer',mot:'Plastron, épaulières et bouclier rond.',c1:'#c9622c',c2:'#7c3420',c3:'#ffd27a',cuir:'#5a3a24',metal:'#cfd6f2',cape:'#3f55b8',chev:'#a5532a',pant:'#4c5078',coupe:'court',plastron:1,epaules:1,jambes:1,bouclier:'rond',arme:'epee'},
+    {nom:'Lion royal',mot:'Armure dorée, cape pourpre et grand écu.',c1:'#8c1f3a',c2:'#5a1428',c3:'#ffe08a',cuir:'#4a2c1c',metal:'#f0c25a',cape:'#a3203f',chev:'#e8c465',pant:'#3a2a44',coupe:'long',plastron:2,epaules:2,jambes:1,casque:'couronne',bouclier:'ecu',arme:'large'},
+    {nom:'Lame runique',mot:'Acier noir, heaume cornu, runes de feu.',c1:'#2c2f45',c2:'#1d1f30',c3:'#ff8a3c',cuir:'#2a2230',metal:'#5b6488',cape:'#26283c',chev:'#d8dcf0',pant:'#23253a',coupe:'long',plastron:2,epaules:3,jambes:1,casque:'cornes',runes:'#ff7a2c',arme:'runique'}],
+  Mage:[
+    {nom:'Azur',mot:'Robe bleue, grand chapeau et bâton de cristal.',c1:'#2f86c4',c2:'#1f4f94',c3:'#bdf3ff',cuir:'#5a4030',metal:'#cfd6f2',cape:'#2a4fb8',chev:'#e9e2d0',pant:'#28407c',coupe:'long',robe:1,chapeau:'mage',arme:'baton',lueur:'#5ee6ff'},
+    {nom:'Braise',mot:'Robe rouge sombre, capuche et braises flottantes.',c1:'#a8322c',c2:'#5c1a24',c3:'#ffc14d',cuir:'#4a2a20',metal:'#e0a24a',cape:'#6a1c28',chev:'#3a2028',pant:'#401820',coupe:'court',robe:1,capuche:'#8c2830',arme:'croissant',lueur:'#ff8a3c',orbes:3},
+    {nom:'Étoile',mot:'Robe violette constellée et auréole de cristal.',c1:'#6a4fc0',c2:'#3a2a78',c3:'#ffe9a8',cuir:'#3a2c50',metal:'#e6dcff',cape:'#4a3a98',chev:'#cfc4ff',pant:'#2c2258',coupe:'queue',robe:1,aureole:1,etoiles:1,arme:'astral',lueur:'#d9a8ff',orbes:2}],
+  Archer:[
+    {nom:'Forêt',mot:'Capuchon vert, cuir et carquois.',c1:'#3f9460',c2:'#27583c',c3:'#d6f2b0',cuir:'#7a4e2c',metal:'#c9cfe6',cape:'#2c6a46',chev:'#b8743a',pant:'#5a4a34',coupe:'court',capuche:'#2f7a4e',epaules:4,carquois:1,arme:'arc'},
+    {nom:'Faucon',mot:'Veste fauve, plume au chapeau, arc à double courbe.',c1:'#c08a44',c2:'#6a4428',c3:'#fff0c4',cuir:'#5c3820',metal:'#e0b860',cape:null,chev:'#4a2c1c',pant:'#3f4a5c',coupe:'queue',chapeau:'plume',epaules:4,carquois:1,arme:'courbe'},
+    {nom:'Lune',mot:'Tenue argentée, longue écharpe et arc de lumière.',c1:'#7f8fb8',c2:'#3c4668',c3:'#e9f4ff',cuir:'#39405c',metal:'#dfe8ff',cape:'#4c5a8c',chev:'#eef2ff',pant:'#2c3450',coupe:'long',foulard:'#9fd0ff',epaules:1,carquois:1,arme:'lune',lueur:'#bfe4ff'}],
+  Sourcier:[
+    {nom:'Source',c1:'#f0ead8',c2:'#5aa8a0',c3:'#ffd98a',cuir:'#7a5a3c',metal:'#e8dcc0',cape:'#5aa8a0',chev:'#d8b070',pant:'#4a6a78',coupe:'long',robe:1,chapeau:'mitre',arme:'sceptre',lueur:'#ffe9a0'},
+    {nom:'Vitrail',c1:'#2f5a8c',c2:'#e8e0cc',c3:'#ffcf5a',cuir:'#5a4030',metal:'#f0d080',cape:'#e8e0cc',chev:'#d8b070',pant:'#28406c',coupe:'long',robe:2,arme:'soleil',lueur:'#ffd35a',etoiles:1},
+    {nom:'Aube',c1:'#fff2dc',c2:'#e89a7a',c3:'#ffe08a',cuir:'#8a6040',metal:'#ffe9b8',cape:'#f0a888',chev:'#d8b070',pant:'#c87a60',coupe:'long',robe:1,arme:'soleil',lueur:'#ffb87a',etoiles:1}],
+  Larron:[
+    {nom:'Ruelle',c1:'#5a4a7a',c2:'#33284a',c3:'#c8b0ff',cuir:'#3c2c3a',metal:'#b8bcd0',cape:null,chev:'#2c2430',pant:'#3a3448',coupe:'court',chapeau:'bandana',foulard:'#8a3c5a',epaules:4,arme:'jumelles'},
+    {nom:'Vipère',c1:'#2f5a4a',c2:'#1c3630',c3:'#a8f07a',cuir:'#2c3a2c',metal:'#a8c8a0',cape:'#24483c',chev:'#2c2430',pant:'#26342c',coupe:'court',epaules:4,arme:'jumelles',lueur:'#9aff6a'},
+    {nom:'Minuit',c1:'#1c1c30',c2:'#11111f',c3:'#8f7aff',cuir:'#1c1826',metal:'#6a6a90',cape:'#1a1a30',chev:'#2c2430',pant:'#181828',coupe:'court',epaules:3,arme:'griffes',lueur:'#a58aff'}],
+  Colporteur:[
+    {nom:'Foire',c1:'#c8803c',c2:'#7a4424',c3:'#ffe6b0',cuir:'#5c3c24',metal:'#d0c8b8',cape:null,chev:'#8a4a24',pant:'#4a5a6a',coupe:'court',chapeau:'beret',sacoche:1,hotte:'#8a5a34',arme:'hache'},
+    {nom:'Comptoir',c1:'#8a2c3c',c2:'#e0c890',c3:'#ffd35a',cuir:'#5a3420',metal:'#f0c25a',cape:null,chev:'#8a4a24',pant:'#3a3048',coupe:'court',hotte:'#a8703c',epaules:4,arme:'hache'},
+    {nom:'Convoi',c1:'#4a5a70',c2:'#2c3448',c3:'#ffb04a',cuir:'#4a3424',metal:'#a8b4cc',cape:null,chev:'#8a4a24',pant:'#2c3040',coupe:'court',hotte:'#5a4a3c',plastron:1,epaules:1,arme:'marteau',lueur:'#ff8a3c'}],
+  Marchande:[{nom:'Marchande',c1:'#3f9a6a',c2:'#e8dcc0',c3:'#ffe08a',cuir:'#7a5230',metal:'#e0b860',cape:null,chev:'#c0602c',pant:'#2c5a48',coupe:'queue',robe:2,chapeau:'paille',sacoche:1,arme:null}]
+};
+const ARME_COL={dague:'#ffe6a8',epee:'#ff9a4c',large:'#ffd35a',runique:'#ff6a2c',jumelles:'#c8b0ff',griffes:'#a58aff',hache:'#ffd9a0',marteau:'#ff9a4c',poings:'#ffd35a'};
+
+/* ================= Équipement : règles et données, sans affichage ================= */
+/* Tous les noms se changent ici. b : bonus ; v : apparence, lue par habiller() ; prix : en vente chez la Marchande ; pris : monstres qui la laissent tomber. */
+const EMPL={tete:'Tête',milieu:'Yeux',bouche:'Visage',armure:'Armure',arme:'Arme',bouclier:'Bouclier',cape:'Cape',pieds:'Chaussures',acc1:'Accessoire',acc2:'Accessoire'};
+const BONUS={atk:'Attaque',mag:'Magie',def:'Défense',hp:'PV',sp:'PM',FOR:'FOR',AGI:'AGI',VIT:'VIT',INT:'INT',crit:'Critique',prec:'Précision',esq:'Esquive',DEX:'DEX',CHA:'CHA'};
+const EQUIP={};
+const piece=(id,empl,nom,b,v,o)=>{EQUIP[id]=Object.assign({id,empl,nom,b,v},o||{})};
+(function(){const S=(j,i)=>TENUES[j][i],tete=o=>{const v=Object.assign({},o);delete v.chev;delete v.coupe;return v},E='Épéiste';
+  // têtes
+  piece('t-paille','tete','Chapeau de paille',{hp:15},tete(S('Novice',2)),{prix:60});
+  piece('t-mage','tete','Chapeau d\'azur',{INT:2,sp:10},tete(S('Mage',0)),{prix:180});
+  piece('t-capuche','tete','Capuche verte',{AGI:2},tete(S('Archer',0)),{prix:180});
+  piece('t-plume','tete','Feutre à plume',{AGI:1,crit:4},tete(S('Archer',1)),{prix:320});
+  piece('t-braise','tete','Capuche de braise',{INT:3,mag:8},tete(S('Mage',1)),{pris:['crapaud']});
+  piece('t-couronne','tete','Couronne du lion',{VIT:2,hp:40},tete(S(E,1)),{prix:900});
+  piece('t-cornes','tete','Heaume cornu',{def:4,FOR:2},tete(S(E,2)),{pris:['golem','aieul','cerf','givrelin']});
+  piece('t-aureole','tete','Auréole d\'étoile',{INT:4,sp:25},tete(S('Mage',2)),{pris:['golem','aieul','cerf','givrelin']});
+  // yeux et bas du visage
+  piece('m-lunettes','milieu','Lunettes d\'érudit',{INT:1},{verre:'#9fe8ff',metal:'#e0b860'},{prix:90});
+  piece('m-bandeau','milieu','Bandeau à gemme',{sp:10,FOR:1},{bandeau:'#c8302c',gemme:'#7affc8'},{prix:140});
+  piece('m-masque','milieu','Masque d\'ombre',{crit:5},{masque:'#3a3358'},{pris:['feuillard']});
+  piece('b-foulard','bouche','Foulard rouge',{def:1},{foulard:'#d8402f'},{prix:50});
+  piece('b-lune','bouche','Écharpe de lune',{AGI:2},{foulard:'#9fd0ff'},{prix:380});
+  piece('b-barbe','bouche','Barbe d\'ancien',{VIT:2},{barbe:'#d8d2c4'},{pris:['moussu']});
+  piece('b-brin','bouche','Brin de blé',{hp:10},{brin:1},{pris:['bulbille']});
+  // armures
+  piece('a-voyageur','armure','Tunique de voyageur',{def:1},S('Novice',0));
+  piece('a-apprenti','armure','Gilet d\'apprenti',{def:2,sp:5},S('Novice',1),{prix:80});
+  piece('a-vagabond','armure','Manteau rapiécé',{def:2,hp:15},S('Novice',2),{pris:['glandin','moussu']});
+  piece('a-fer','armure','Plastron de fer',{def:5},S(E,0),{pour:[E],prix:250});
+  piece('a-lion','armure','Armure du lion',{def:8,hp:40},S(E,1),{pour:[E],prix:1200});
+  piece('a-rune','armure','Armure runique',{def:10,FOR:3},S(E,2),{pour:[E],pris:['golem','aieul','cerf','givrelin']});
+  piece('a-azur','armure','Robe d\'azur',{def:2,sp:20},S('Mage',0),{pour:['Mage'],prix:250});
+  piece('a-braise','armure','Robe de braise',{def:3,mag:12},S('Mage',1),{pour:['Mage'],prix:1100});
+  piece('a-etoile','armure','Robe d\'étoile',{def:4,INT:4,sp:30},S('Mage',2),{pour:['Mage'],pris:['golem','aieul','cerf','givrelin']});
+  piece('a-foret','armure','Veste de forêt',{def:3,AGI:1},S('Archer',0),{pour:['Archer'],prix:250});
+  piece('a-faucon','armure','Veste du faucon',{def:4,crit:4},S('Archer',1),{pour:['Archer'],prix:1100});
+  piece('a-lune','armure','Tenue de lune',{def:5,AGI:4},S('Archer',2),{pour:['Archer'],pris:['golem','aieul','cerf','givrelin']});
+  // tenues des classes supérieures, reçues au changement de classe
+  const T=(b,o)=>Object.assign({},b,o);
+  piece('a-brise','armure','Harnais de Briselame',{def:9,FOR:2},T(S(E,2),{c1:'#7a1c1c',c2:'#3a1014',c3:'#ffb04a',metal:'#a8504a',pant:'#2c1a20',runes:'#ff5a2c'}),{pour:['Briselame']});
+  piece('a-garde','armure','Cuirasse de Gardelune',{def:11,VIT:2},T(S(E,1),{c1:'#e8ecff',c2:'#8fa4d8',c3:'#ffe9a0',metal:'#e6ecff',pant:'#5a6a98',runes:'#fff0a8'}),{pour:['Gardelune']});
+  piece('a-tempete','armure','Robe de Tempestaire',{def:4,mag:14,sp:40},T(S('Mage',2),{c1:'#2440a8',c2:'#101c50',c3:'#bfe8ff',lueur:'#8fd8ff',pant:'#101c50'}),{pour:['Tempestaire']});
+  piece('a-runes','armure','Robe de Runiste',{def:5,INT:3,sp:30},T(S('Mage',1),{c1:'#6a2c98',c2:'#34124e',c3:'#ffd0ff',lueur:'#e08aff',etoiles:1,pant:'#34124e'}),{pour:['Runiste']});
+  piece('a-veille','armure','Veste de Veilleur',{def:6,DEX:3},T(S('Archer',1),{c1:'#6a7a2c',c2:'#34401c',c3:'#e8f0a0',cuir:'#4a3418',pant:'#38341c',epaules:3,metal:'#c8b070'}),{pour:['Veilleur']});
+  piece('a-chant','armure','Habit de Chantevent',{def:5,AGI:2,DEX:2},T(S('Archer',2),{c1:'#c83c8a',c2:'#5a1c5c',c3:'#ffe9a8',cuir:'#4c2440',pant:'#3c1c48'}),{pour:['Chantevent']});
+  // armes
+  piece('w-dague','arme','Dague de voyage',{atk:14},S('Novice',0),{pour:['Novice'],nw:1,prix:30});
+  piece('w-epee','arme','Épée de fer',{atk:25},S(E,0),{pour:[E],nw:1,prix:60});
+  piece('w-lion','arme','Lame du lion',{atk:72},S(E,1),{pour:[E],prix:1000,nw:3});
+  piece('w-rune','arme','Lame runique',{atk:110,FOR:2},S(E,2),{pour:[E],pris:['golem','aieul','cerf','givrelin'],nw:4,el:'feu'});
+  piece('w-baton','arme','Bâton de cristal',{mag:14},S('Mage',0),{pour:['Mage'],nw:1,prix:60});
+  piece('w-croissant','arme','Bâton de braise',{mag:45},S('Mage',1),{pour:['Mage'],prix:1000,nw:3});
+  piece('w-astral','arme','Bâton astral',{mag:80,INT:2},S('Mage',2),{pour:['Mage'],pris:['golem','aieul','cerf','givrelin'],nw:4});
+  piece('w-arc','arme','Arc de chasse',{atk:22},S('Archer',0),{pour:['Archer'],nw:1,prix:60});
+  piece('w-faucon','arme','Arc du faucon',{atk:62,crit:3},S('Archer',1),{pour:['Archer'],prix:1000,nw:3});
+  piece('w-lune','arme','Arc de lune',{atk:98,AGI:2},S('Archer',2),{pour:['Archer'],pris:['golem','aieul','cerf','givrelin'],nw:4,el:'sacre'});
+  // Sourcier, Larron, Colporteur et leurs classes supérieures
+  piece('a-source','armure','Robe de source',{def:2,sp:20},S('Sourcier',0),{pour:['Sourcier'],prix:250});
+  piece('a-vitrail','armure','Robe de vitrail',{def:4,mag:10},S('Sourcier',1),{pour:['Sourcier'],prix:1100});
+  piece('a-aube','armure','Robe d\'aube',{def:5,INT:4,sp:30},S('Sourcier',2),{pour:['Sourcier'],pris:['golem','aieul','cerf','givrelin']});
+  piece('w-sceptre','arme','Sceptre de source',{mag:13},S('Sourcier',0),{pour:['Sourcier'],prix:60,nw:1});
+  piece('w-soleil','arme','Masse solaire',{mag:42},S('Sourcier',1),{pour:['Sourcier'],prix:1000,nw:3});
+  piece('w-aube','arme','Sceptre d\'aube',{mag:76,INT:2},S('Sourcier',2),{pour:['Sourcier'],pris:['golem','aieul','cerf','givrelin'],nw:4,el:'sacre'});
+  piece('a-ruelle','armure','Gilet des ruelles',{def:3,AGI:1},S('Larron',0),{pour:['Larron'],prix:250});
+  piece('a-vipere','armure','Cuir de vipère',{def:4,AGI:2,esq:5},S('Larron',1),{pour:['Larron'],prix:1100});
+  piece('a-minuit','armure','Tenue de minuit',{def:5,AGI:4,crit:4},S('Larron',2),{pour:['Larron'],pris:['golem','aieul','cerf','givrelin']});
+  piece('w-jumelles','arme','Dagues jumelles',{atk:20},S('Larron',0),{pour:['Larron'],prix:60,nw:1});
+  piece('w-vipere','arme','Crocs de vipère',{atk:58,AGI:1},S('Larron',1),{pour:['Larron'],prix:1000,nw:3});
+  piece('w-minuit','arme','Griffes de minuit',{atk:92,crit:4},S('Larron',2),{pour:['Larron'],pris:['golem','aieul','cerf','givrelin'],nw:4,el:'ombre'});
+  piece('a-foire','armure','Veste de foire',{def:4,hp:15},S('Colporteur',0),{pour:['Colporteur'],prix:250});
+  piece('a-comptoir','armure','Habit de comptoir',{def:6,CHA:3},S('Colporteur',1),{pour:['Colporteur'],prix:1100});
+  piece('a-convoi','armure','Harnais de convoi',{def:9,FOR:3},S('Colporteur',2),{pour:['Colporteur'],pris:['golem','aieul','cerf','givrelin']});
+  piece('w-hache','arme','Hachette',{atk:28},S('Colporteur',0),{pour:['Colporteur'],prix:60,nw:1});
+  piece('w-comptoir','arme','Hache dorée',{atk:76},S('Colporteur',1),{pour:['Colporteur'],prix:1000,nw:3});
+  piece('w-convoi','arme','Marteau de convoi',{atk:116,FOR:2},S('Colporteur',2),{pour:['Colporteur'],pris:['golem','aieul','cerf','givrelin'],nw:4,el:'feu'});
+  piece('t-source','tete','Couronne de source',{INT:2,sp:10},tete(S('Sourcier',0)),{prix:180});
+  piece('t-bandana','tete','Bandana',{AGI:2},tete(S('Larron',0)),{prix:180});
+  piece('t-beret','tete','Béret de foire',{CHA:2},tete(S('Colporteur',0)),{prix:180});
+  piece('w-poings','arme','Poings bénis',{atk:55},T(S('Sourcier',1),{arme:'poings'}),{pour:['Ascète'],nw:3});
+  piece('w-soleils','arme','Poings du soleil',{atk:96,crit:5},T(S('Sourcier',2),{arme:'poings'}),{pour:['Ascète'],nw:4,el:'sacre',pris:['golem','aieul','cerf','givrelin']});
+  piece('a-auror','armure','Chasuble d\'Auroral',{def:5,mag:12,sp:50},T(S('Sourcier',2),{c1:'#ffffff',c2:'#ffb84a',c3:'#ffe9a0',cape:'#ffd98a',lueur:'#fff0a8',pant:'#e0a850'}),{pour:['Auroral']});
+  piece('a-ascete','armure','Tenue d\'Ascète',{def:7,FOR:3},T(S('Larron',0),{c1:'#f0a030',c2:'#8a2c1c',c3:'#fff0c4',cuir:'#6a3c20',pant:'#8a2c1c',foulard:null,epaules:4,metal:'#ffd98a'}),{pour:['Ascète']});
+  piece('a-ombre','armure','Habit d\'Ombrelame',{def:6,AGI:3},T(S('Larron',2),{c1:'#2c2060',c2:'#140f30',c3:'#8f7aff',pant:'#1a1440',metal:'#7a70b0'}),{pour:['Ombrelame']});
+  piece('a-detrou','armure','Manteau de Détrousseur',{def:6,AGI:2,CHA:2},T(S('Larron',1),{c1:'#a03c54',c2:'#4a1c2c',c3:'#ffd0b0',cuir:'#4a2c24',pant:'#3a2430',cape:'#6a2438'}),{pour:['Détrousseur']});
+  piece('a-forge','armure','Tablier de Forgefeu',{def:10,FOR:2},T(S('Colporteur',2),{c1:'#b8401c',c2:'#4a2018',c3:'#ffb04a',metal:'#c87a4a',pant:'#3a2420',hotte:null,runes:'#ff7a2c',plastron:2}),{pour:['Forgefeu']});
+  piece('a-distil','armure','Blouse de Distilleur',{def:6,INT:2,DEX:3},T(S('Colporteur',1),{c1:'#5a8a3c',c2:'#e8e4c8',c3:'#d8ff8a',pant:'#3c4a30',metal:'#c8d8a0',hotte:'#6a7a4c'}),{pour:['Distilleur']});
+  // boucliers, capes, chaussures
+  piece('s-rond','bouclier','Bouclier rond',{def:3},S(E,0),{pour:[E,'Novice','Sourcier','Colporteur'],prix:150});
+  piece('s-ecu','bouclier','Écu du lion',{def:6,VIT:1},S(E,1),{pour:[E],prix:800});
+  piece('c-bleue','cape','Cape bleue',{def:1},S(E,0),{prix:120});
+  piece('c-pourpre','cape','Cape pourpre',{def:2,hp:25},S(E,1),{prix:600});
+  piece('c-rune','cape','Cape runique',{def:3,FOR:2},S(E,2),{pris:['cerf','golem','aieul']});
+  piece('c-foret','cape','Cape de forêt',{AGI:2},S('Archer',0),{prix:300});
+  piece('c-etoile','cape','Cape d\'étoile',{INT:2,sp:15},S('Mage',2),{pris:['lanternin','aieul']});
+  piece('p-voyageur','pieds','Bottes de voyage',{def:1},S('Novice',0));
+  piece('p-greves','pieds','Grèves de fer',{def:3},S(E,0),{pour:[E],prix:220});
+  piece('p-lion','pieds','Grèves du lion',{def:5,VIT:1},S(E,1),{pour:[E],prix:750});
+  piece('p-azur','pieds','Bottes d\'azur',{def:1,sp:10},S('Mage',0),{prix:160});
+  piece('p-faucon','pieds','Bottes du faucon',{def:2,AGI:2},S('Archer',1),{prix:420});
+  // accessoires
+  piece('x-sacoche','acc','Sacoche',{hp:10},Object.assign({},S('Novice',0),{sacoche:1}));
+  piece('x-carquois','acc','Carquois plein',{atk:5},Object.assign({},S('Archer',0),{carquois:1}),{pour:['Archer'],prix:200});
+  for(const [k,n,e,c,p] of [['feu','Carquois de braise','feu','#ff7a3c',450],['eau','Carquois de givre','eau','#6fb4ff',450],['vent','Carquois d\'orage','vent','#9fe86a',450]])piece('x-c'+k,'acc',n,{atk:3},Object.assign({},S('Archer',0),{carquois:1,c3:c,c1:c}),{pour:['Archer'],prix:p,el:e});
+  piece('x-pendentif','acc','Pendentif de rosée',{sp:15},{pendentif:'#5ee6ff',metal:'#e0b860'},{prix:260});
+  piece('x-brassard','acc','Brassard de meute',{FOR:2},{brassard:'#c8302c',c3:'#ffe08a'},{pris:['feuillard']});
+  piece('x-orbes','acc','Braises fidèles',{mag:12},{orbes:3,lueur:'#ff8a3c'},{pour:['Mage','Sourcier'],prix:700});
+  piece('x-ailes','acc','Ailes de plume',{AGI:3,crit:2},{ailes:'#f4f0ff'},{pris:['golem','aieul','cerf','givrelin']});
+})();
+for(const k in EQUIP)ITEMS['e:'+k]={name:EQUIP[k].nom,ch:'¤',col:'#ffe08a',card:true,eq:k};   // au sol, une pièce brille comme une carte
+const DEPART={Novice:{armure:'a-voyageur',arme:'w-dague',pieds:'p-voyageur',acc1:'x-sacoche'},'Épéiste':{armure:'a-fer',arme:'w-epee',bouclier:'s-rond'},Mage:{armure:'a-azur',arme:'w-baton',tete:'t-mage'},Archer:{armure:'a-foret',arme:'w-arc',tete:'t-capuche',acc2:'x-carquois'},Briselame:{armure:'a-brise'},Gardelune:{armure:'a-garde'},Tempestaire:{armure:'a-tempete'},Runiste:{armure:'a-runes'},Veilleur:{armure:'a-veille'},Chantevent:{armure:'a-chant'},Sourcier:{armure:'a-source',arme:'w-sceptre',tete:'t-source'},Larron:{armure:'a-ruelle',arme:'w-jumelles',tete:'t-bandana'},Colporteur:{armure:'a-foire',arme:'w-hache',tete:'t-beret'},Auroral:{armure:'a-auror'},'Ascète':{armure:'a-ascete',arme:'w-poings'},Ombrelame:{armure:'a-ombre'},'Détrousseur':{armure:'a-detrou'},Forgefeu:{armure:'a-forge'},Distilleur:{armure:'a-distil'}};
+const permis=(id,job)=>!EQUIP[id].pour||EQUIP[id].pour.includes(job)||EQUIP[id].pour.includes(JOBS[job].base);
+const vaEn=(id,k)=>EQUIP[id].empl===(k.startsWith('acc')?'acc':k);
+/* P.inv contient tout ce que possède le personnage, y compris ce qu'il porte ; P.eq dit ce qui est porté, et où. */
+function doter(job){for(const [k,id] of Object.entries(DEPART[job])){if(!P.inv.includes(id))P.inv.push(id);P.eq[k]=id}for(const k in P.eq)if(P.eq[k]&&!permis(P.eq[k],job))P.eq[k]=null}
+function porter(k,id){if(id&&(!P.inv.includes(id)||!permis(id,P.job)||!vaEn(id,k)))return false;if(id&&k.startsWith('acc')){const o=k==='acc1'?'acc2':'acc1';if(P.eq[o]===id)P.eq[o]=null}P.eq[k]=id||null;return true}
+const bonus=k=>{let s=0;for(const e in P.eq){const id=P.eq[e],q=id&&EQUIP[id];if(!q)continue;if(q.b[k])s+=q.b[k];if(k==='def'&&q.empl!=='arme')s+=defPlus(amelio(id));for(const c of cartes(id)){const b=ITEMS[c].b;if(b&&b[k])s+=b[k]}}return s};
+const ditBonus=b=>Object.entries(b).map(([k,v])=>BONUS[k]+' +'+v).join(', ');
+
+/* ================= Compétences : règles et données, sans affichage ================= */
+/* 1 point par niveau de métier, comme dans Ragnarok. Noms PROVISOIRES : ils se changent ici et nulle part ailleurs.
+   type a = active, p = passive ; max : niveau maximal ; req : niveaux demandés ailleurs ; pm, cd : coût et attente selon le niveau n ; dit : effet au niveau n. */
+const pc=v=>Math.round(v*100)+' %';
+/* soin selon le niveau et l'INT, règle de Ragnarok : (niveau + INT) / 8 × puissance */
+const soinDe=k=>Math.round((P.lvl+stat('INT'))/8*k*(1+nc('meditation')*.04));
+const COMP={
+  soin:{nom:'Soin',signe:'+',classe:'Novice',type:'a',max:5,soi:true,pm:n=>4+n,cd:()=>4,val:n=>.15+n*.07,dit:n=>'Rend '+pc(.15+n*.07)+' des PV'},
+  endurance:{nom:'Endurance',signe:'♥',classe:'Novice',type:'p',max:5,dit:n=>'+'+n*4+' % de PV'},
+  // Épéiste
+  frappe:{nom:'Frappe',signe:'†',classe:'Épéiste',type:'a',max:10,portee:1,pm:n=>5+n,cd:()=>3,val:n=>2+n*.2,dit:n=>'Un coup à '+pc(2+n*.2)+' des dégâts'},
+  tourbillon:{nom:'Tourbillon',signe:'@',classe:'Épéiste',type:'a',max:10,portee:1,req:{frappe:3},pm:n=>8+n,cd:()=>5,val:n=>1.2+n*.15,dit:n=>'Tous les monstres autour : '+pc(1.2+n*.15)},
+  onde:{nom:'Onde de choc',signe:'≡',classe:'Épéiste',type:'a',max:10,portee:5,req:{tourbillon:3},pm:n=>12+n,cd:()=>7,val:n=>1.5+n*.2,dit:n=>'Une ligne de 6 cases : '+pc(1.5+n*.2)},
+  cri:{nom:'Cri de guerre',signe:'!',classe:'Épéiste',type:'a',max:5,soi:true,req:{lame:3},pm:n=>10+n*2,cd:()=>25,val:n=>.08+n*.06,dit:n=>'+'+pc(.08+n*.06)+' de dégâts pendant 12 s'},
+  lame:{nom:'Maîtrise de la lame',signe:'/',classe:'Épéiste',type:'p',max:10,dit:n=>'+'+n*4+' d\'attaque'},
+  cuir:{nom:'Peau de fer',signe:'#',classe:'Épéiste',type:'p',max:10,dit:n=>'+'+n+' de défense'},
+  souffle:{nom:'Second souffle',signe:'~',classe:'Épéiste',type:'p',max:5,req:{cuir:3},dit:n=>'Rend '+(n*.4).toFixed(1).replace('.',',')+' % des PV par seconde, même en combat'},
+  // Mage
+  givre:{mag:true,el:'eau',inc:n=>.5+n*.05,nom:'Givre',signe:'*',classe:'Mage',type:'a',max:10,portee:6,pm:n=>8+n,cd:()=>2.5,val:n=>.8+n*.12,dit:n=>'3 éclats à '+pc(.8+n*.12)+', ralentit'},
+  brasier:{mag:true,el:'feu',inc:n=>.9+n*.05,nom:'Brasier',signe:'^',classe:'Mage',type:'a',max:10,portee:6,req:{givre:3},pm:n=>12+n*2,cd:()=>5,val:n=>1.6+n*.22,dit:n=>'Explosion sur 2 cases : '+pc(1.6+n*.22)},
+  foudre:{mag:true,el:'vent',inc:n=>1.1+n*.06,nom:'Foudre',signe:'Z',classe:'Mage',type:'a',max:10,portee:6,req:{brasier:3},pm:n=>16+n*2,cd:()=>7,val:n=>1.5+n*.2,nb:n=>2+Math.floor(n/2),dit:n=>(2+Math.floor(n/2))+' monstres frappés à '+pc(1.5+n*.2)},
+  voile:{nom:'Voile de cristal',signe:'◊',classe:'Mage',type:'a',max:5,soi:true,req:{esprit:3},pm:n=>14+n*3,cd:()=>20,val:n=>.1+n*.06,dit:n=>'Absorbe '+pc(.1+n*.06)+' des PV max'},
+  savoir:{nom:'Savoir ancien',signe:'§',classe:'Mage',type:'p',max:10,dit:n=>'+'+n*3+' de magie'},
+  esprit:{nom:'Esprit clair',signe:'○',classe:'Mage',type:'p',max:10,dit:n=>'+'+n*4+' % de PM, récupération plus rapide'},
+  elan:{nom:'Incantation vive',signe:'»',classe:'Mage',type:'p',max:5,req:{savoir:3},dit:n=>'-'+n*5+' % de temps d\'incantation'},
+  // Archer
+  double:{nom:'Double tir',signe:'‹',classe:'Archer',type:'a',max:10,portee:6,pm:n=>5+n,cd:()=>2,val:n=>1+n*.09,dit:n=>'2 flèches à '+pc(1+n*.09)},
+  pluie:{nom:'Pluie de flèches',signe:'⁞',classe:'Archer',type:'a',max:10,portee:6,req:{double:3},pm:n=>10+n*2,cd:()=>6,val:n=>.5+n*.07,dit:n=>'4 vagues sur 2 cases à '+pc(.5+n*.07)},
+  percant:{nom:'Trait perçant',signe:'→',classe:'Archer',type:'a',max:10,portee:7,req:{pluie:3},pm:n=>12+n,cd:()=>6,val:n=>2+n*.25,dit:n=>'Traverse tout sur 8 cases : '+pc(2+n*.25)},
+  regard:{nom:'Concentration',signe:'¤',classe:'Archer',type:'a',max:5,soi:true,req:{oeil:3},pm:n=>10+n*2,cd:()=>25,val:n=>8+n*5,dit:n=>'+'+(8+n*5)+' % de critiques pendant 12 s'},
+  oeil:{nom:'Œil de rapace',signe:'•',classe:'Archer',type:'p',max:10,dit:n=>'+'+n+' DEX, +'+Math.floor(n/4)+' de portée'},
+  vent:{nom:'Pied léger',signe:'≈',classe:'Archer',type:'p',max:10,dit:n=>'+'+n+' AGI'},
+  cible:{nom:'Point faible',signe:'×',classe:'Archer',type:'p',max:5,req:{oeil:3},dit:n=>'Critiques : +'+n*12+' % de dégâts'},
+  // Briselame
+  fauche:{nom:'Fauchage',signe:'∩',classe:'Briselame',type:'a',max:10,portee:2,req:{tourbillon:5},pm:n=>12+n,cd:()=>4,val:n=>1.8+n*.28,dit:n=>'Balaie l\'avant à '+pc(1.8+n*.28)+' et repousse'},
+  estoc:{nom:'Triple estoc',signe:'⋔',classe:'Briselame',type:'a',max:10,portee:2,req:{frappe:5},pm:()=>9,cd:()=>2.5,val:n=>1+n*.1,dit:n=>pc(1+n*.1)+' par coup : 1 coup sur un petit, 2 sur un moyen, 3 sur un grand'},
+  frenesie:{nom:'Frénésie',signe:'»',classe:'Briselame',type:'a',max:10,soi:true,req:{cri:1},pm:n=>14+n*2,cd:()=>5,val:()=>.3,duree:n=>20+n*10,dit:n=>'Attaque 30 % plus vite pendant '+(20+n*10)+' s'},
+  riposte:{nom:'Riposte',signe:'↺',classe:'Briselame',type:'p',max:10,dit:n=>n*4+' % de chances de rendre un coup reçu'},
+  poigne:{nom:'Poigne de géant',signe:'Π',classe:'Briselame',type:'p',max:10,dit:n=>'+'+n*5+' % contre les grands'},
+  // Gardelune
+  jet:{nom:'Bouclier volant',signe:'◉',classe:'Gardelune',type:'a',max:10,portee:6,ecu:true,req:{cuir:3},pm:()=>12,cd:()=>2.5,val:n=>1.3+n*.27,dit:n=>'Lance ton bouclier à '+pc(1.3+n*.27)+'. Demande un bouclier'},
+  croix:{nom:'Croix d\'argent',signe:'✚',classe:'Gardelune',type:'a',max:10,el:'sacre',portee:2,req:{frappe:5},pm:n=>11+n,cd:()=>3,val:n=>1+n*.35,dit:n=>'2 coups sacrés, '+pc(1+n*.35)+' en tout'},
+  jugement:{nom:'Jugement',signe:'☩',classe:'Gardelune',type:'a',max:10,el:'sacre',soi:true,inc:()=>1.2,req:{croix:5,foi:3},pm:n=>30+n*4,cd:()=>8,val:n=>1.4+n*.4,dit:n=>'Lumière sacrée sur 3 cases à '+pc(1.4+n*.4)+', coûte 10 % de tes PV'},
+  parade:{nom:'Parade',signe:'▣',classe:'Gardelune',type:'p',max:10,dit:n=>n*3+' % de chances de bloquer un coup, avec un bouclier'},
+  foi:{nom:'Ferveur',signe:'✧',classe:'Gardelune',type:'p',max:10,dit:n=>'+'+n*3+' % de PV, résiste mieux à l\'ombre'},
+  // Tempestaire
+  blizzard:{nom:'Tempête blanche',signe:'❄',classe:'Tempestaire',type:'a',max:10,mag:true,el:'eau',portee:7,inc:n=>2.2+n*.12,req:{givre:5},pm:n=>40+n*4,cd:()=>8,val:n=>.3+n*.09,dit:n=>'8 vagues de glace à '+pc(.3+n*.09)+', peut geler'},
+  orage:{nom:'Colère du ciel',signe:'ϟ',classe:'Tempestaire',type:'a',max:10,mag:true,el:'vent',portee:7,inc:n=>2.2+n*.1,req:{foudre:5},pm:n=>38+n*4,cd:()=>8,val:n=>.6+n*.17,dit:n=>'4 décharges sur 3 cases à '+pc(.6+n*.17)},
+  astres:{nom:'Chute d\'astres',signe:'☄',classe:'Tempestaire',type:'a',max:10,mag:true,el:'feu',portee:7,inc:n=>2.4+n*.1,req:{brasier:5},pm:n=>36+n*4,cd:()=>9,val:()=>1.6,nb:n=>2+Math.floor(n/2),dit:n=>(2+Math.floor(n/2))+' météores à '+pc(1.6)},
+  canal:{nom:'Canalisation',signe:'⌁',classe:'Tempestaire',type:'p',max:10,dit:n=>'-'+n*4+' % de temps d\'incantation'},
+  moisson:{nom:'Moisson d\'âmes',signe:'∴',classe:'Tempestaire',type:'p',max:10,dit:n=>'Rend '+n*3+' PM à chaque monstre vaincu'},
+  // Runiste
+  pic:{nom:'Dent de pierre',signe:'▲',classe:'Runiste',type:'a',max:10,mag:true,el:'terre',portee:6,inc:n=>.6+n*.06,req:{givre:3},pm:n=>12+n*2,cd:()=>2.5,val:()=>.95,nb:n=>1+Math.floor(n/2),dit:n=>'Pointes de terre : '+(1+Math.floor(n/2))+' × '+pc(.95)},
+  neant:{nom:'Éclats du néant',signe:'◌',classe:'Runiste',type:'a',max:10,mag:true,el:'spectre',portee:7,inc:()=>.4,req:{savoir:5},pm:n=>12+n*2,cd:()=>2,val:()=>.9,nb:n=>1+Math.floor(n/2),dit:n=>'Éclats spectraux : '+(1+Math.floor(n/2))+' × '+pc(.9)},
+  sceau:{nom:'Sceau élémentaire',signe:'⌘',classe:'Runiste',type:'a',max:5,soi:true,pm:n=>20+n*2,cd:()=>3,val:n=>.03+n*.03,duree:n=>30+n*30,dit:n=>'Donne à tes attaques simples l\'élément qui blesse ta cible, '+(30+n*30)+' s, +'+pc(.03+n*.03)},
+  echo:{nom:'Écho runique',signe:'∞',classe:'Runiste',type:'p',max:10,req:{givre:5},dit:n=>n*3+' % de chances qu\'une attaque lance Givre'},
+  bestiaire:{nom:'Bestiaire',signe:'¶',classe:'Runiste',type:'p',max:10,dit:n=>'+'+n*4+' % contre les bêtes'},
+  // Veilleur
+  rapace:{nom:'Assaut du rapace',signe:'v',classe:'Veilleur',type:'a',max:5,brut:true,portee:8,req:{oeil:5},pm:n=>10+n*4,cd:()=>4,val:()=>.55,nb:n=>n+1,dit:n=>(n+1)+' passages à '+pc(.55)+', ignorent la défense'},
+  mine:{nom:'Mine de givre',signe:'¤',classe:'Veilleur',type:'a',max:5,el:'eau',soi:true,req:{pluie:3},pm:()=>12,cd:()=>4,val:n=>1.2+n*.3,dit:n=>'Posée au sol : gèle et blesse à '+pc(1.2+n*.3)+' autour d\'elle'},
+  ancre:{nom:'Trait d\'ancrage',signe:'⊥',classe:'Veilleur',type:'a',max:5,portee:7,req:{double:5},pm:()=>14,cd:()=>6,val:n=>1.5+n*.25,dit:n=>pc(1.5+n*.25)+' et cloue sur place '+(1.5+n*.5)+' s'},
+  compagnon:{nom:'Œil du compagnon',signe:'ʌ',classe:'Veilleur',type:'p',max:10,req:{rapace:1},dit:n=>'Le rapace attaque seul : '+n*2+' % + CHA/3'},
+  traque:{nom:'Traque',signe:'⋮',classe:'Veilleur',type:'p',max:10,dit:n=>'+'+n*4+' % contre les bêtes et les plantes'},
+  // Chantevent
+  salve:{nom:'Salve en rythme',signe:'≣',classe:'Chantevent',type:'a',max:10,portee:7,req:{double:5},pm:n=>12+n,cd:()=>4,val:n=>.24+n*.055,dit:n=>'9 flèches à '+pc(.24+n*.055)},
+  hymne:{nom:'Hymne d\'élan',signe:'♫',classe:'Chantevent',type:'a',max:10,soi:true,pm:n=>20+n*2,cd:()=>10,val:n=>.1+n*.02,dit:n=>'Attaque et recharge '+pc(.1+n*.02)+' plus vite, 40 s'},
+  dissonance:{nom:'Dissonance',signe:'♯',classe:'Chantevent',type:'a',max:5,brut:true,soi:true,req:{hymne:3},pm:n=>16+n*2,cd:()=>7,val:n=>.35+n*.1,dit:n=>'5 ondes autour de toi à '+pc(.35+n*.1)+', ignorent la défense'},
+  archet:{nom:'Archet d\'acier',signe:'♩',classe:'Chantevent',type:'p',max:10,dit:n=>'+'+n*4+' d\'attaque'},
+  refrain:{nom:'Refrain',signe:'♡',classe:'Chantevent',type:'p',max:10,dit:n=>'+'+n*3+' % de PV, récupération plus rapide'},
+  // Sourcier
+  lueur:{nom:'Lueur',signe:'✦',classe:'Sourcier',type:'a',max:10,mag:true,el:'sacre',portee:5,inc:()=>.4,pm:n=>6+n,cd:()=>2,val:n=>1.2+n*.18,dit:n=>'Éclat sacré à '+pc(1.2+n*.18)},
+  eauvive:{nom:'Eau vive',signe:'♥',classe:'Sourcier',type:'a',max:10,soi:true,allie:true,pm:n=>10+n*3,cd:()=>2,val:n=>4+n*8,dit:n=>'Rend '+soinDe(4+n*8)+' PV, selon ton niveau et ton INT'},
+  benediction:{nom:'Bénédiction',signe:'☼',classe:'Sourcier',type:'a',max:10,soi:true,allie:true,req:{eauvive:3},pm:n=>24+n*4,cd:()=>4,val:n=>n,duree:n=>60+n*18,dit:n=>'FOR, INT et DEX +'+n+' pendant '+(60+n*18)+' s'},
+  aile:{nom:'Pas d\'aurore',signe:'»',classe:'Sourcier',type:'a',max:10,soi:true,allie:true,req:{eauvive:3},pm:n=>15+n*3,cd:()=>4,val:n=>2+n,duree:n=>60+n*18,dit:n=>'AGI +'+(2+n)+' et marche plus rapide pendant '+(60+n*18)+' s'},
+  egard:{nom:'Main protectrice',signe:'▢',classe:'Sourcier',type:'p',max:10,dit:n=>'Bloque '+n*2+' dégâts de plus à chaque coup'},
+  clarte:{nom:'Clarté',signe:'○',classe:'Sourcier',type:'p',max:10,dit:n=>'+'+n*3+' de magie'},
+  priere:{nom:'Prière',signe:'≈',classe:'Sourcier',type:'p',max:5,req:{clarte:3},dit:n=>'+'+n*5+' % de PM, récupération plus rapide'},
+  // Larron
+  venin:{nom:'Dard venimeux',signe:'¡',classe:'Larron',type:'a',max:10,el:'poison',portee:1,pm:n=>6+n,cd:()=>2.5,val:n=>1.5+n*.16,dit:n=>pc(1.5+n*.16)+' et empoisonne 8 s'},
+  eventail:{nom:'Lames en éventail',signe:'⋔',classe:'Larron',type:'a',max:10,portee:4,req:{venin:3},pm:n=>9+n,cd:()=>4,val:n=>1+n*.14,dit:n=>'Des couteaux sur 4 cases devant toi à '+pc(1+n*.14)},
+  larcin:{nom:'Larcin',signe:'¤',classe:'Larron',type:'a',max:10,portee:1,pm:()=>10,cd:()=>1.5,val:n=>.15+n*.05,dit:n=>pc(.15+n*.05)+' de chances de voler un objet, une fois par monstre'},
+  cache:{nom:'Pas dans l\'ombre',signe:'◐',classe:'Larron',type:'a',max:10,soi:true,req:{larcin:3},pm:()=>12,cd:()=>10,val:n=>1.4+n*.08,duree:n=>4+n,dit:n=>'Invisible '+(4+n)+' s. Ton attaque suivante fait '+pc(1.4+n*.08)},
+  jumeau:{nom:'Double coup',signe:'‖',classe:'Larron',type:'p',max:10,dit:n=>n*5+' % de chances de frapper deux fois'},
+  leste:{nom:'Pas leste',signe:'≈',classe:'Larron',type:'p',max:10,dit:n=>'+'+n*3+' d\'esquive'},
+  chance:{nom:'Bonne étoile',signe:'✧',classe:'Larron',type:'p',max:5,req:{larcin:3},dit:n=>'+'+n*10+' % de chances de butin'},
+  // Colporteur
+  obole:{nom:'Pluie de pièces',signe:'$',classe:'Colporteur',type:'a',max:10,portee:1,frais:n=>n*4,pm:()=>5,cd:()=>2.5,val:n=>1.5+n*.4,dit:n=>pc(1.5+n*.4)+', coûte '+n*4+' $'},
+  charrette:{nom:'Coup de charrette',signe:'⊞',classe:'Colporteur',type:'a',max:10,portee:1,req:{obole:3},pm:n=>10+n,cd:()=>4,val:n=>1.3+n*.17,dit:n=>'Écrase tout autour à '+pc(1.3+n*.17)+' et repousse'},
+  ferraille:{nom:'Sac de ferraille',signe:'⁂',classe:'Colporteur',type:'a',max:10,portee:5,req:{obole:3},pm:n=>8+n,cd:()=>4,val:n=>1.1+n*.16,dit:n=>'Lancé à 5 cases, éclate sur 1 case à '+pc(1.1+n*.16)},
+  boniment:{nom:'Boniment',signe:'!',classe:'Colporteur',type:'a',max:5,soi:true,pm:n=>10+n*2,cd:()=>20,val:n=>.06+n*.04,duree:()=>60,dit:n=>'+'+pc(.06+n*.04)+' de dégâts pendant 60 s'},
+  marge:{nom:'Marge',signe:'%',classe:'Colporteur',type:'p',max:10,dit:n=>'Achète '+n*2+' % moins cher, vend '+n*2+' % plus cher'},
+  portefaix:{nom:'Dos solide',signe:'Π',classe:'Colporteur',type:'p',max:10,dit:n=>'+'+n*3+' % de PV'},
+  flair:{nom:'Flair',signe:'¢',classe:'Colporteur',type:'p',max:5,req:{marge:3},dit:n=>'+'+n*20+' % d\'argent ramassé'},
+  // Auroral
+  aurore:{nom:'Pluie d\'aurore',signe:'☀',classe:'Auroral',type:'a',max:10,mag:true,el:'sacre',portee:7,inc:n=>2+n*.1,req:{lueur:5},pm:n=>36+n*4,cd:()=>8,val:n=>.35+n*.09,dit:n=>'8 vagues sacrées sur 3 cases à '+pc(.35+n*.09)},
+  sanctuaire:{nom:'Sanctuaire',signe:'⊕',classe:'Auroral',type:'a',max:10,mag:true,el:'sacre',soi:true,allie:true,inc:()=>.8,req:{eauvive:5},pm:n=>20+n*3,cd:()=>12,val:n=>.03+n*.006,dit:n=>'12 s au sol : rend '+pc(.03+n*.006)+' des PV par seconde et brûle les monstres'},
+  egide:{nom:'Égide',signe:'◊',classe:'Auroral',type:'a',max:10,soi:true,allie:true,req:{benediction:3},pm:n=>20+n*3,cd:()=>14,val:n=>.1+n*.035,dit:n=>'Absorbe '+pc(.1+n*.035)+' des PV max'},
+  meditation:{nom:'Méditation',signe:'◯',classe:'Auroral',type:'p',max:10,dit:n=>'Soins +'+n*4+' %, PM récupérés plus vite'},
+  litanie:{nom:'Litanie',signe:'¶',classe:'Auroral',type:'p',max:10,dit:n=>'+'+n*2+' % de magie'},
+  // Ascète
+  rafale:{nom:'Rafale de poings',signe:'⁝',classe:'Ascète',type:'a',max:10,portee:1,pm:n=>8+n,cd:()=>2.2,val:n=>.5+n*.09,dit:n=>'5 coups à '+pc(.5+n*.09)},
+  dragon:{nom:'Souffle du dragon',signe:'∿',classe:'Ascète',type:'a',max:10,portee:6,req:{rafale:3},pm:n=>14+n,cd:()=>4.5,val:n=>.6+n*.12,dit:n=>'5 sphères d\'énergie à '+pc(.6+n*.12)},
+  paume:{nom:'Paume céleste',signe:'✺',classe:'Ascète',type:'a',max:10,brut:true,portee:1,inc:()=>1,req:{dragon:5},pm:()=>30,cd:()=>15,val:n=>4+n*.7,dit:n=>pc(4+n*.7)+', ignore la défense, plus fort avec les PM restants, qu\'elle brûle'},
+  poingsfer:{nom:'Poings de fer',signe:'■',classe:'Ascète',type:'p',max:10,dit:n=>'+'+n*5+' d\'attaque'},
+  flot:{nom:'Corps fluide',signe:'≋',classe:'Ascète',type:'p',max:10,dit:n=>'+'+n*2+' d\'esquive, +'+n+' % de critiques'},
+  // Ombrelame
+  danse:{nom:'Danse des lames',signe:'※',classe:'Ombrelame',type:'a',max:10,portee:1,req:{venin:5},pm:n=>14+n*2,cd:()=>3,val:n=>.4+n*.075,dit:n=>'8 coups à '+pc(.4+n*.075)+', peut assommer'},
+  griffe:{nom:'Griffes d\'ombre',signe:'∠',classe:'Ombrelame',type:'a',max:10,portee:5,discret:true,req:{cache:3},pm:n=>8+n,cd:()=>2.5,val:n=>1+n*.16,dit:n=>'Sortent du sol jusqu\'à 5 cases à '+pc(1+n*.16)+', sans te révéler'},
+  nuee:{nom:'Nuée toxique',signe:'☁',classe:'Ombrelame',type:'a',max:10,el:'poison',portee:5,req:{venin:5},pm:n=>16+n*2,cd:()=>9,val:n=>.25+n*.05,dit:n=>'Un nuage de 8 s : '+pc(.25+n*.05)+' toutes les demi-secondes'},
+  crocs:{nom:'Maîtrise des griffes',signe:'∧',classe:'Ombrelame',type:'p',max:10,dit:n=>'+'+n*4+' d\'attaque'},
+  toxines:{nom:'Toxines',signe:'☣',classe:'Ombrelame',type:'p',max:10,dit:n=>n*3+' % de chances d\'empoisonner à chaque coup'},
+  // Détrousseur
+  traitrise:{nom:'Coup dans le dos',signe:'↷',classe:'Détrousseur',type:'a',max:10,portee:5,pm:n=>12+n,cd:()=>4,val:n=>2.6+n*.42,dit:n=>'Surgit derrière la cible et frappe à '+pc(2.6+n*.42)},
+  croche:{nom:'Croc-en-jambe',signe:'⊥',classe:'Détrousseur',type:'a',max:5,portee:1,req:{traitrise:3},pm:()=>14,cd:()=>7,val:n=>1.2+n*.2,dit:n=>pc(1.2+n*.2)+', à terre '+(1+n*.4).toFixed(1).replace('.',',')+' s, et reçoit '+n*6+' % de dégâts en plus 10 s'},
+  fumee:{nom:'Bombe fumigène',signe:'●',classe:'Détrousseur',type:'a',max:5,soi:true,req:{cache:3},pm:n=>18+n*2,cd:()=>12,val:n=>1.2+n*.3,dit:n=>'Tout autour à '+pc(1.2+n*.3)+', étourdit 1,5 s et te cache 4 s'},
+  maindor:{nom:'Main d\'or',signe:'¥',classe:'Détrousseur',type:'p',max:10,req:{larcin:5},dit:n=>n*2+' % de chances de voler à chaque coup'},
+  finelame:{nom:'Fine lame',signe:'†',classe:'Détrousseur',type:'p',max:10,dit:n=>'+'+n*4+' d\'attaque'},
+  // Forgefeu
+  enclume:{nom:'Coup d\'enclume',signe:'▼',classe:'Forgefeu',type:'a',max:10,portee:2,req:{charrette:5},pm:n=>12+n,cd:()=>4.5,val:n=>1.3+n*.22,dit:n=>'Fait trembler 2 cases à '+pc(1.3+n*.22)+', assomme'},
+  fievre:{nom:'Fièvre du métal',signe:'»',classe:'Forgefeu',type:'a',max:10,soi:true,allie:true,pm:n=>20+n*2,cd:()=>5,val:()=>.3,duree:n=>30+n*15,dit:n=>'Attaque 30 % plus vite pendant '+(30+n*15)+' s'},
+  trempe:{nom:'Trempe ardente',signe:'^',classe:'Forgefeu',type:'a',max:10,soi:true,req:{fievre:3},pm:n=>18+n*2,cd:()=>5,val:n=>.08+n*.02,duree:n=>30+n*12,dit:n=>'Arme de feu et +'+pc(.08+n*.02)+' de dégâts pendant '+(30+n*12)+' s'},
+  metal:{nom:'Science du métal',signe:'#',classe:'Forgefeu',type:'p',max:10,dit:n=>'+'+n*4+' d\'attaque, +'+n*2+' de précision'},
+  maitre:{nom:'Maître forgeron',signe:'▲',classe:'Forgefeu',type:'p',max:10,dit:n=>'+'+n+' % de réussite à la forge'},
+  // Distilleur
+  acide:{nom:'Fiole d\'acide',signe:'⌄',classe:'Distilleur',type:'a',max:10,brut:true,portee:6,req:{ferraille:5},pm:n=>14+n,cd:()=>2.8,val:n=>1.3+n*.26,dit:n=>pc(1.3+n*.26)+', ignore la défense'},
+  gregeois:{nom:'Feu grégeois',signe:'♨',classe:'Distilleur',type:'a',max:10,el:'feu',portee:6,req:{acide:3},pm:n=>18+n*2,cd:()=>8,val:n=>.4+n*.07,dit:n=>'Un brasier de 6 s : '+pc(.4+n*.07)+' toutes les demi-secondes'},
+  vorace:{nom:'Graine vorace',signe:'Ψ',classe:'Distilleur',type:'a',max:5,el:'terre',soi:true,pm:n=>20+n*2,cd:()=>14,val:n=>.7+n*.15,dit:n=>'Une plante crache pendant 20 s sur les monstres proches à '+pc(.7+n*.15)},
+  elixir:{nom:'Élixirs',signe:'!',classe:'Distilleur',type:'p',max:10,dit:n=>'Tes potions rendent '+n*8+' % de plus'},
+  econome:{nom:'Main légère',signe:'∞',classe:'Distilleur',type:'p',max:10,dit:n=>n*5+' % de chances de ne pas user la potion'}
+};
+const DEBUT={'Épéiste':'frappe',Mage:'givre',Archer:'double',Briselame:'estoc',Gardelune:'croix',Tempestaire:'blizzard',Runiste:'neant',Veilleur:'rapace',Chantevent:'salve',Sourcier:'lueur',Larron:'venin',Colporteur:'obole',Auroral:'aurore','Ascète':'rafale',Ombrelame:'danse','Détrousseur':'traitrise',Forgefeu:'enclume',Distilleur:'acide'};
+const nc=id=>P.comp[id]||0;
+/* points : 1 par niveau de métier ; acquis = ceux des métiers précédents ; la première attaque de chaque classe est offerte */
+const offerts=()=>(P.job!=='Novice'?1:0)+(superieure()?1:0);
+const ptsComp=()=>{let u=0;for(const k in P.comp)u+=P.comp[k];return Math.max(0,P.acquis+P.jl-1+(P.job==='Novice'?1:0)+offerts()-u)};
+const mienne=id=>{const c=COMP[id].classe;return c==='Novice'||c===P.job||c===JOBS[P.job].base};
+const ouverte=id=>{if(!mienne(id))return false;for(const r in COMP[id].req||{})if(nc(r)<COMP[id].req[r])return false;return true};
+function apprendre(id){const c=COMP[id];if(ptsComp()<1||!ouverte(id)||nc(id)>=c.max)return false;P.comp[id]=nc(id)+1;if(c.type==='a'&&!P.barre.includes(id)){const i=P.barre.indexOf(null);if(i>=0)P.barre[i]=id}return true}
+/* place une compétence sur un bouton ; si elle y était ailleurs, les deux boutons s'échangent */
+function placer(id,i){const j=P.barre.indexOf(id);if(j>=0)P.barre[j]=P.barre[i];P.barre[i]=id}
+function initComp(){if(P.job!=='Novice'&&!nc(DEBUT[P.job])){P.comp[DEBUT[P.job]]=1;if(!P.barre.includes(DEBUT[P.job])){const l=P.barre.indexOf(null);placer(DEBUT[P.job],superieure()&&l>=0?l:0)}}if(P.job==='Novice'&&!Object.keys(P.comp).length){P.comp.soin=1;P.barre[0]='soin'}}
+const cdDe=id=>COMP[id].cd(nc(id))*(1-effet('hymne')),pmDe=id=>COMP[id].pm(nc(id));
+const effet=k=>P.effets[k]&&P.effets[k].t>0?P.effets[k].v:0;
+
+/* ================= Règles de combat, à la Ragnarok (avant Renewal), sans affichage ================= */
+/* --- classes : base = première classe ; pv, pm = croissance ; metier() = première classe du héros --- */
+const metier=j=>(JOBS[j||P.job].base)||(j||P.job),superieure=()=>!!JOBS[P.job].base;
+/* --- stats : de plus en plus chères, comme dans Ragnarok --- */
+const coutStat=x=>Math.floor((x-1)/10)+2,ptsDuNiveau=l=>{let s=48;for(let x=1;x<l;x++)s+=Math.floor(x/5)+3;return s};
+const NIV_MAX=99,JOB_MAX=j=>j==='Novice'?10:50,JOB_CHANGE=40;
+const needJob=l=>P.job==='Novice'?5+4*l:Math.round(DUR.metier*(superieure()?26:6.5)*Math.pow(l,1.6));
+function monterStat(k){const c=coutStat(P.st[k]);if(P.pts<c||P.st[k]>=99)return false;P.pts-=c;P.st[k]++;return true}
+/* --- éléments : dégâts de l'attaque (ligne) contre l'élément du monstre (colonne), table de niveau 1 --- */
+const ELEMENTS={neutre:['Neutre','#d8d8d0'],eau:['Eau','#6fb4ff'],terre:['Terre','#c49a5a'],feu:['Feu','#ff7a3c'],vent:['Vent','#9fe86a'],poison:['Poison','#b06ad8'],sacre:['Sacré','#fff0a8'],ombre:['Ombre','#7a6a9a'],spectre:['Spectre','#a8d8e8'],mort:['Mort','#8a9a7a']};
+const ORDRE=Object.keys(ELEMENTS),TABLE={
+  neutre:[100,100,100,100,100,100,100,100,70,100],eau:[100,25,100,150,90,100,75,100,100,100],terre:[100,100,25,90,150,100,75,100,100,100],feu:[100,90,150,25,100,100,75,100,100,125],vent:[100,175,90,100,25,100,75,100,100,100],
+  poison:[100,100,125,125,125,0,75,50,100,0],sacre:[100,100,100,100,100,100,0,125,75,150],ombre:[100,100,100,100,100,50,125,0,75,0],spectre:[70,100,100,100,100,100,75,75,125,100],mort:[100,100,100,100,100,50,100,0,100,0]};
+const contreElement=(a,d)=>TABLE[a][ORDRE.indexOf(d)]/100,faible=d=>['eau','terre','feu','vent'].reduce((b,e)=>contreElement(e,d)>contreElement(b,d)?e:b,'feu');
+/* --- taille : petit, moyen, grand --- */
+const GABARIT={petit:0,moyen:1,grand:2},RACES={plante:'plante',bete:'bête',esprit:'esprit',mineral:'minéral'};
+const TYPE_ARME={dague:'dague',epee:'epee',large:'lourde',runique:'lourde',baton:'baton',croissant:'baton',astral:'baton',arc:'arc',courbe:'arc',lune:'arc',sceptre:'baton',soleil:'baton',jumelles:'dague',griffes:'dague',hache:'hache',marteau:'hache',poings:'poings'};
+const TAILLE={dague:[1,.75,.5],epee:[.75,1,.75],lourde:[.75,.75,1],baton:[1,1,1],arc:[1,1,.75],hache:[.65,.85,1.05],poings:[1,.9,.7],mains:[1,1,1]},DELAI={dague:.82,epee:.95,lourde:1.08,baton:1.1,arc:1,hache:1.05,poings:.74,mains:.8};
+const typeArme=()=>{const a=P.eq.arme&&EQUIP[P.eq.arme];return a?TYPE_ARME[a.v.arme]||'mains':'mains'};
+const elArme=()=>{const s=P.effets.sceau;if(s&&s.t>0)return s.v;for(const k of ['acc1','acc2','arme']){const q=P.eq[k]&&EQUIP[P.eq[k]];if(q&&q.el)return q.el}return 'neutre'};
+const elMob=m=>m.gel>0?'eau':m.d.el;
+/* --- exemplaires : amélioration r et cartes c de chaque pièce possédée --- */
+const objet=id=>P.objets[id]||(P.objets[id]={r:0,c:[]}),amelio=id=>P.objets[id]?P.objets[id].r:0,cartes=id=>P.objets[id]?P.objets[id].c:[];
+const fentes=id=>{const q=EQUIP[id];return q.f!==undefined?q.f:q.empl==='arme'?(q.nw===1?3:q.nw<4?2:1):q.empl==='milieu'||q.empl==='bouche'?0:1};
+const forgeable=id=>['arme','armure','tete','bouclier','cape','pieds'].includes(EQUIP[id].empl);
+const parPlus=[0,2,3,5,7],defPlus=r=>{let s=0;for(let i=0;i<r;i++)s+=Math.floor((4+i)/4);return s};
+const nomPiece=id=>(amelio(id)?'+'+amelio(id)+' ':'')+EQUIP[id].nom;
+const portees=()=>{const L=[];for(const k in P.eq)if(P.eq[k])L.push(P.eq[k]);return L},cartesPortees=()=>portees().flatMap(cartes).map(c=>ITEMS[c]);
+const vaCarte=(c,id)=>{const e=ITEMS[c].empl;return e===EQUIP[id].empl&&cartes(id).length<fentes(id)};
+function inserer(c,id){const i=P.cards.indexOf(c);if(i<0||!P.inv.includes(id)||!vaCarte(c,id))return false;P.cards.splice(i,1);objet(id).c.push(c);return true}
+/* --- forge : sûre jusqu'à un seuil, puis la pièce peut casser avec ses cartes --- */
+const SUR=[4,7,6,5,4],CHANCE=[[1,1,1,1,.6,.4,.4,.2,.2,.09],[1,1,1,1,1,1,1,.6,.4,.19],[1,1,1,1,1,1,.6,.4,.2,.19],[1,1,1,1,1,.6,.5,.2,.2,.19],[1,1,1,1,.6,.4,.4,.2,.2,.09]],FRAIS=[60,20,60,200,500];
+const rang=id=>EQUIP[id].empl==='arme'?EQUIP[id].nw:0,minerai=id=>rang(id)?'fer':'ecaille';
+function forger(id,h){if(!forgeable(id)||!P.inv.includes(id)||amelio(id)>=10)return null;const g=rang(id),m=minerai(id);if((P.mats[m]||0)<1||P.zen<FRAIS[g])return null;P.mats[m]--;P.zen-=FRAIS[g];const o=objet(id);
+  if((h===undefined?Math.random():h)<CHANCE[g][o.r]+nc('maitre')*.01){o.r++;return 'ok'}
+  P.inv.splice(P.inv.indexOf(id),1);delete P.objets[id];for(const k in P.eq)if(P.eq[k]===id)P.eq[k]=null;return 'casse'}
+/* --- valeurs du héros --- */
+const carre=(v,n)=>Math.floor(v/n)**2;
+const forceStat=()=>{const F=stat('FOR'),D=stat('DEX'),c=Math.floor(stat('CHA')/5);return metier()==='Archer'?D+carre(D,10)+Math.floor(F/5)+c:F+carre(F,10)+Math.floor(D/5)+c};
+const forceArme=()=>{const a=P.eq.arme;return bonus('atk')+(a?amelio(a)*parPlus[rang(a)]:0)+nc('lame')*4+(nc('archet')+nc('crocs')+nc('finelame')+nc('metal'))*4+nc('poingsfer')*5};
+const magie=()=>{const I=stat('INT'),a=P.eq.arme;return I+(carre(I,7)+carre(I,5))/2+bonus('mag')+(nc('savoir')+nc('clarte'))*3+(a&&typeArme()==='baton'?amelio(a)*parPlus[rang(a)]:0)};
+const mage=()=>metier()==='Mage'||metier()==='Sourcier'&&P.job!=='Ascète';
+const precision=()=>P.lvl+stat('DEX')+bonus('prec')+nc('metal')*2,esquive=()=>P.lvl+stat('AGI')+bonus('esq')+nc('leste')*3+nc('flot')*2,parfaite=()=>1+stat('CHA')/10;
+const defVit=()=>Math.floor(stat('VIT')*.8)+nc('egard')*2,resist=k=>cartesPortees().reduce((s,c)=>s+(c.res&&c.res[k]||0),0);
+const incant=id=>{const c=COMP[id];return c.inc?c.inc(nc(id))*Math.max(0,1-stat('DEX')/150)*(1-nc('elan')*.05)*(1-nc('canal')*.04)*(1-effet('hymne')):0};
+/* chance de toucher un monstre, chance qu'il te touche (nb : combien t'entourent) */
+const touche=m=>clamp(80+precision()-m.d.esq,5,100)/100,toucheMob=(m,nb)=>clamp(80+m.d.prec-esquive()*(1-Math.max(0,(nb||1)-2)*.1),5,95)/100;
+/* dégâts infligés : brut = attaque du héros × compétence ; rend aussi l'efficacité de l'élément */
+function degats(m,brut,crit,id){const c=id?COMP[id]:null,mg=c&&c.mag!==undefined?c.mag:mage(),el=(c&&c.el)||(c&&c.mag?'neutre':elArme()),ef=contreElement(el,elMob(m));let d=brut;
+  if(!mg){const s=forceStat(),w=forceArme();d*=(s+w*TAILLE[typeArme()][GABARIT[m.d.gab]])/Math.max(1,s+w);
+    const g={};for(const q of cartesPortees())for(const k in q.contre||{})g[k]=(g[k]||0)+q.contre[k];for(const k of [m.d.race,m.d.gab,elMob(m),m.d.boss?'boss':''])if(g[k])d*=1+g[k]/100}
+  if(m.d.race==='bete')d*=1+(nc('bestiaire')+nc('traque'))*.04;if(m.d.race==='plante')d*=1+nc('traque')*.04;if(m.d.gab==='grand'&&!mg)d*=1+nc('poigne')*.05;
+  if(m.fragT>0)d*=1+m.frag;
+  d*=ef;if(!(c&&c.brut)&&(!crit||id)){const D=mg?m.d.mdf:m.d.def;d=d*(1-Math.min(80,D)/100)-m.d.niv*(mg?.15:.3)}
+  return {d:ef===0?0:Math.max(1,Math.round(d)),ef,el,mg}}
+/* dégâts reçus */
+const recus=m=>{let a=m.d.atk*rnd(.85,1.15);a*=1-Math.min(75,defense())/100;a*=1-Math.min(80,resist(m.d.race)+resist(m.d.el)+nc('foi')*(m.d.el==='ombre'||m.d.el==='mort'?5:1))/100;return Math.max(1,Math.round(a-defVit()))};
+/* expérience : de base et de métier */
+function gagner(xp,jx){let b=0,j=0;if(P.lvl<NIV_MAX){P.xp+=xp;while(P.lvl<NIV_MAX&&P.xp>=need(P.lvl)){P.xp-=need(P.lvl);P.pts+=Math.floor(P.lvl/5)+3;P.lvl++;b++}}
+  if(P.jl<JOB_MAX(P.job)){P.jx+=jx;while(P.jl<JOB_MAX(P.job)&&P.jx>=needJob(P.jl)){P.jx-=needJob(P.jl);P.jl++;j++}if(P.jl>=JOB_MAX(P.job))P.jx=0}return {b,j}}
+/* la mort coûte une part du niveau en cours, jamais un niveau ni un objet ; les débutants n'y perdent rien */
+function perdreXp(){if(P.essai||P.job==='Novice'||P.lvl<DUR.mortNiv)return 0;const n=Math.min(P.xp,Math.round(need(P.lvl)*DUR.mort));P.xp-=n;return n}
+/* dépense les points de stats selon la classe */
+function repartir(){const S={'Épéiste':['FOR','DEX','VIT','AGI'],Mage:['INT','DEX','VIT'],Archer:['DEX','AGI','CHA','VIT'],Novice:['FOR','AGI','VIT','DEX'],Sourcier:['INT','DEX','VIT'],Larron:['FOR','AGI','DEX','CHA'],Colporteur:['FOR','VIT','DEX','AGI'],'Ascète':['FOR','AGI','DEX','VIT']}[P.job==='Ascète'?P.job:metier()];for(let g=0;g<700;g++)monterStat(S[g%7<3?0:g%7<5?1:g%7<6?2:S.length-1])}
+const PREMIERES=['Épéiste','Mage','Archer','Sourcier','Larron','Colporteur'];
+const evolutions=()=>P.job==='Novice'?(P.jl>=10?PREMIERES:[]):!superieure()&&P.jl>=JOB_CHANGE?Object.keys(JOBS).filter(j=>JOBS[j].base===P.job):[];
+function changerMetier(j){if(!evolutions().includes(j))return false;P.acquis+=P.jl-1+(P.job==='Novice'?1:0);P.job=j;P.jl=1;P.jx=0;if(j==='Ascète'){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl)}doter(j);initComp();return true}
+/* une partie d'avant ce système : stats rendues, niveau de métier déduit, cartes posées sur l'équipement porté */
+function convertir(){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl);if(P.job==='Novice'){P.jl=Math.min(10,P.lvl*3);P.acquis=0}else{P.jl=clamp(P.lvl,1,50);P.acquis=10}P.jx=0;for(const c of P.cards.slice()){const id=portees().find(i=>vaCarte(c,i));if(id)inserer(c,id)}}
+
+/* ================= Occupation et chemins ================= */
+function mobAt(x,y){for(const m of mobs)if(!m.dead&&m.x===x&&m.y===y)return m;return null}
+function blocked(x,y,mob){return x<0||y<0||x>=W||y>=H||(mob?solidM:solidP)(map[x+y*W])||MURS.has(x+y*W)||PNJ.some(n=>x===n.x&&y===n.y)||!!mobAt(x,y)}
+function findPath(sx,sy,gx,gy){
+  if(gx<0||gy<0||gx>=W||gy>=H||solidP(map[gx+gy*W]))return null;
+  const prev=new Int32Array(W*H).fill(-1),q=[sx+sy*W],goal=gx+gy*W;prev[q[0]]=q[0];let ok=false;
+  for(let i=0;i<q.length;i++){const c=q[i];if(c===goal){ok=true;break}const cx=c%W,cy=(c/W)|0;
+    for(const [dx,dy] of DIRS){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=nx+ny*W;if(prev[n]!==-1)continue;
+      if(solidP(map[n]))continue;if(n!==goal&&blocked(nx,ny))continue;
+      if(dx&&dy&&(solidP(map[cx+dx+cy*W])||solidP(map[cx+(cy+dy)*W])))continue;
+      prev[n]=c;q.push(n)}}
+  if(!ok)return null;const out=[];for(let c=goal;c!==prev[c];c=prev[c])out.push([c%W,(c/W)|0]);return out.reverse();
+}
+
+/* ================= Vie des monstres : règles seules, sans rien afficher =================
+   Le jeu seul et le serveur utilisent ce même fichier. Ce qui se voit passe par signal(quoi, monstre, détails) :
+   en solo, 07-monstres.js le dessine ; à plusieurs, le serveur l'envoie à chaque joueur, qui le dessine de la même façon. */
+let HEROS=[P];                       // les héros présents sur la carte ; en solo, un seul
+let signal=()=>{},numero=0;
+let distant=null;                    // à plusieurs : fonction qui envoie une demande au serveur au lieu d'agir ici
+const pret=h=>!h.dead&&!(h.effets&&h.effets.cache&&h.effets.cache.t>0);
+const surHeros=(x,y)=>HEROS.some(h=>h.x===x&&h.y===y);
+function naitre(z){
+  for(let k=0;k<40;k++){const x=(rnd(z.x0,z.x1+1))|0,y=(rnd(z.y0,z.y1+1))|0;
+    if(blocked(x,y,true)||HEROS.some(h=>Math.hypot(x-h.x,y-h.y)<5))continue;
+    const d=MOBS[z.type],m={id:++numero,zone:ZONE,type:z.type,d,z,x,y,rx:x,ry:y,hp:d.hp,moveT:rnd(0,1),atkT:0,aggro:false,cible:null,coup:null,flash:0,dead:false,pop:0,seed:rnd(0,6),face:rnd(0,6),par:new Set()};
+    mobs.push(m);signal('nait',m);return m}
+  return null}
+/* le monstre garde sa cible tant qu'elle est prête et proche ; sinon il prend le héros le plus proche */
+function cibler(m){const c=m.cible;if(c&&HEROS.includes(c)&&pret(c)&&cheb(m,c)<=13)return c;let b=null,bd=1e9;for(const h of HEROS){if(!pret(h))continue;const d=cheb(m,h)-(m.par.has(h)?20:0);if(d<bd){bd=d;b=h}}return m.cible=b}
+function reveiller(m,h){m.aggro=true;if(h&&(!m.cible||!pret(m.cible)||cheb(m,m.cible)>2))m.cible=h;
+  if(m.d.bande){let n=0;for(const q of mobs)if(n<2&&q!==m&&!q.dead&&q.type===m.type&&cheb(q,m)<=4){if(!q.aggro){signal('appelle',q);q.cible=h||null}q.aggro=true;n++}}}
+/* un coup porté par le héros h ; brut : attaque × compétence ; id : la compétence, rien pour une attaque simple. P doit être h. */
+function frapperMob(m,h,brut,crit,id){
+  if(m.dead)return;const R=degats(m,brut,crit,id);m.par.add(h);reveiller(m,h);
+  if(!R.mg&&!crit&&!(id&&COMP[id].brut)&&Math.random()>touche(m)){signal('rate',m,{h});return}
+  if(!R.d){signal('rate',m,{h,nul:1});return}
+  m.hp-=R.d;if(m.gel>0){m.gel=0;m.cold=0}
+  signal('touche',m,{h,n:R.d,crit:!!crit,ef:R.ef});if(m.hp<=0)mourir(m,h)}
+function blesserMob(m,h,n){if(m.dead)return;n=Math.max(1,Math.round(n));m.hp-=n;m.aggro=true;if(h)m.par.add(h);signal('blesse',m,{n});if(m.hp<=0)mourir(m,h)}
+function mourir(m,h){m.dead=true;m.coup=m.vise=null;m.retour=m.d.boss?60:8;signal('meurt',m,{h})}
+/* ce que les talents changent chez un monstre : gel, étourdissement, poison, recul, faiblesse, provocation */
+function alterer(m,quoi,v,w){
+  if(distant){distant('etat',m,quoi,v,w);return}
+  if(m.dead)return;const h=P;
+  if(quoi==='gel'){if(!m.d.boss){m.gel=v;m.cold=v}}
+  else if(quoi==='fige')m.fige=m.d.boss?v*.3:v;
+  else if(quoi==='poison'){if(elMob(m)!=='poison')m.poison={t:v||8,d:w,e:1,h}}
+  else if(quoi==='faible'){m.frag=v;m.fragT=w}
+  else if(quoi==='provoque'){m.aggro=true;m.cible=h}
+  else if(quoi==='recul'){if(m.d.boss)return;const dx=Math.round(Math.sin(v)),dy=Math.round(Math.cos(v));for(let i=0;i<w;i++){if(blocked(m.x+dx,m.y+dy,true)||surHeros(m.x+dx,m.y+dy))break;m.x+=dx;m.y+=dy}}}
+/* un instant de la vie d'un monstre */
+function vivre(m,dt){
+  m.moveT-=dt;m.atkT-=dt;
+  if(m.coup){m.coup.t-=dt;if(m.coup.t<=0){const c=m.coup.c;m.coup=null;if(HEROS.includes(c)&&pret(c)&&cheb(m,c)<=2)signal('frappe',m,{c})}}
+  if(m.gel>0||m.fige>0){if(m.gel>0)m.gel-=dt;if(m.fige>0)m.fige-=dt;return}
+  if(m.fragT>0)m.fragT-=dt;
+  if(m.poison){const p=m.poison;p.t-=dt;p.e-=dt;if(p.e<=0){p.e=1;signal('poison',m);blesserMob(m,p.h,p.d)}if(p.t<=0)m.poison=null;if(m.dead)return}
+  if(m.d.aggr&&!m.aggro)for(const h of HEROS)if(pret(h)&&cheb(m,h)<=5&&map[h.x+h.y*W]!==T.WATER){m.aggro=true;m.cible=h;break}
+  const c=m.aggro?cibler(m):null;
+  if(m.aggro&&!c){m.aggro=false;m.vise=null;m.cible=null;if(m.d.boss&&HEROS.every(h=>h.dead)){m.hp=m.d.hp;m.rage=m.appel=false;m.par.clear()}return}
+  if(c){const d=cheb(m,c);
+    if(d>13){m.aggro=false;m.cible=null;m.vise=null;m.hp=Math.min(m.d.hp,m.hp+m.d.hp*.3);if(!HEROS.some(h=>cheb(h,m)<=20))m.par.clear();return}
+    if(m.d.boss&&vivreGardien(m,c,d,dt))return;
+    m.face=Math.atan2(c.x-m.x,c.y-m.y);
+    if(d<=1){if(m.atkT<=0){m.atkT=m.d.boss?(m.rage?1.15:1.6):1.1;m.coup={t:m.d.boss?.56:.24,c};signal('arme',m,{t:m.d.boss?.8:.44})}}
+    else if(m.moveT<=0){m.moveT=m.d.spd*.6;const sx=Math.sign(c.x-m.x),sy=Math.sign(c.y-m.y);
+      for(const [dx,dy] of [[sx,sy],[sx,0],[0,sy]]){if((dx||dy)&&!blocked(m.x+dx,m.y+dy,true)&&!surHeros(m.x+dx,m.y+dy)){m.x+=dx;m.y+=dy;break}}}
+  }else if(m.moveT<=0){m.moveT=m.d.spd*rnd(1.5,4);const [dx,dy]=DIRS[(Math.random()*4)|0],nx=m.x+dx,ny=m.y+dy;
+    if(!blocked(nx,ny,true)&&!surHeros(nx,ny)&&nx>=m.z.x0-2&&nx<=m.z.x1+2&&ny>=m.z.y0-2&&ny<=m.z.y1+2){m.x=nx;m.y=ny;m.face=Math.atan2(dx,dy)}}
+}
+/* gardiens : un grand coup annoncé par un cercle rouge au sol, des renforts à mi-vie, puis la rage */
+function vivreGardien(m,c,d,dt){const B=DUR.boss,f=m.hp/m.d.hp;
+  if(!m.appel&&f<=B.renforts){m.appel=true;signal('renforts',m);const type=m.type==='golem'?'moussu':'givrelin';
+    for(let i=0;i<2+HEROS.length;i++){const q=naitre({type,renfort:true,x0:m.x-4,x1:m.x+4,y0:m.y-2,y1:m.y+5});if(q){q.aggro=true;signal('renfort',q)}}}
+  if(!m.rage&&f<=B.rage){m.rage=true;signal('rage',m)}
+  if(m.vise){const v=m.vise;v.t-=dt;if(v.t<=0){m.vise=null;signal('abat',m,{x:v.x,y:v.y});for(const h of HEROS)if(!h.dead&&Math.hypot(h.rx-v.x,h.ry-v.y)<=1.75)signal('frappe',m,{c:h,k:B.force})}return true}
+  m.grand=(m.grand===undefined?B.colere*.6:m.grand)-dt;
+  if(m.grand<=0&&d<=5){const L=HEROS.filter(h=>pret(h)&&cheb(h,m)<=6),v=L[(Math.random()*L.length)|0]||c;m.grand=B.colere*(m.rage?.65:1);m.vise={x:v.x,y:v.y,t:B.annonce,e:0};signal('vise',m,{x:v.x,y:v.y,c:v});return true}
+  return false}
+/* les morts reviennent, sauf les renforts */
+function revenir(dt){for(let i=mobs.length-1;i>=0;i--){const m=mobs[i];if(!m.dead||m.retour===undefined)continue;m.retour-=dt;if(m.retour<=0){mobs.splice(i,1);signal('ote',m);if(!m.z.renfort)naitre(m.z)}}}
+/* le butin de P sur ce monstre : [genre, quantité] */
+function butin(m){const L=[['zen',Math.round(((rnd(m.d.zen[0],m.d.zen[1]+1))|0)*(1+nc('flair')*.2))]];for(const [k,p] of m.d.loot)if(Math.random()<p*(1+nc('chance')*.1))L.push([k,1]);
+  const E=Object.values(EQUIP).filter(q=>q.pris&&q.pris.includes(m.type)&&permis(q.id,P.job)&&!P.inv.includes(q.id));if(E.length&&Math.random()<(m.d.boss?1:.05*(1+nc('chance')*.1)))L.push(['e:'+E[(Math.random()*E.length)|0].id,1]);return L}
+
+/* ================= Une carte tenue par le serveur =================
+   Placé à la suite des règles du jeu (voir tools/serveur.js) : mobs, vivre, frapperMob… viennent de src/. P désigne le héros dont on applique les règles. */
+function ouvrirCarte(zone){
+  preparerCarte(zone);HEROS=[];mobs.length=0;let evenements=[],temps=0;
+  const num=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d},coul=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,mot=(v,d)=>typeof v==='string'&&/^[a-zé]{1,14}$/i.test(v)?v:d,arr=v=>Math.round(v*10)/10;
+  const ref=h=>h?h.id:0,pour=(h,fn)=>{const s=P;P=h;try{return fn()}finally{P=s}};
+  const naissance=m=>[m.id,m.type,m.x,m.y,Math.ceil(m.hp),m.z.renfort?1:0,m.aggro?1:0,ref(m.cible)];
+  signal=(quoi,m,e)=>{e=e||{};const d={};if(e.h)d.h=ref(e.h);if(e.c)d.c=ref(e.c);for(const k of ['n','k','t','x','y','nul','crit'])if(e[k])d[k]=typeof e[k]==='number'?arr(e[k]):1;if(e.ef!==undefined)d.ef=arr(e.ef);
+    evenements.push(quoi==='nait'?['nait',naissance(m)]:[quoi,m.id,d]);if(quoi==='meurt')recompenses(m)};
+  /* chacun de ceux qui ont frappé, ou soigné quelqu'un qui frappait, reçoit une part égale et son propre butin ; être plusieurs rapporte un peu plus au total */
+  function recompenses(m){const L=new Set([...m.par].filter(h=>HEROS.includes(h)));for(const h of [...L])for(const [a,t] of h.soutiens)if(temps-t<30&&HEROS.includes(a))L.add(a);
+    const n=L.size,part=(1+.25*(n-1))/n;for(const h of L)if(cheb(h,m)<=24)pour(h,()=>h.dire(['gain',m.id,Math.ceil(m.d.xp*part),Math.ceil(m.d.jx*part),butin(m)]))}
+  for(const z of ZONES)for(let i=0;i<z.n;i++)naitre(z);evenements=[];
+  /* tout ce qu'un joueur annonce de son héros est vérifié et borné ici */
+  function lireFiche(h,f){if(!f||typeof f!=='object')return;const o=f.objets||{},p=f.perso||{};
+    h.job=JOBS[f.job]?f.job:'Novice';h.lvl=num(f.lvl,1,NIV_MAX,1)|0;h.jl=num(f.jl,1,50,1)|0;h.st={};for(const k of ['FOR','AGI','VIT','INT','DEX','CHA'])h.st[k]=num(f.st&&f.st[k],1,99,1)|0;
+    h.inv=(Array.isArray(f.inv)?f.inv:[]).filter(i=>EQUIP[i]).slice(0,200);h.eq={};for(const k in EMPL){const i=f.eq&&f.eq[k];h.eq[k]=typeof i==='string'&&EQUIP[i]?i:null}
+    h.objets={};for(const k in h.eq){const i=h.eq[k],q=i&&o[i];if(q)h.objets[i]={r:num(q.r,0,10,0)|0,c:(Array.isArray(q.c)?q.c:[]).filter(c=>ITEMS[c]&&ITEMS[c].empl).slice(0,4)}}
+    h.comp={};for(const k in f.comp||{})if(COMP[k])h.comp[k]=num(f.comp[k],0,COMP[k].max,0)|0;
+    const e={};for(const k in f.effets||{}){const q=f.effets[k];if(/^[a-z]{2,8}$/.test(k)&&q)e[k]={t:num(q.t,0,400,0),v:k==='sceau'?(ELEMENTS[q.v]?q.v:'neutre'):num(q.v,0,k==='voile'?1e5:200,0)}}const c=h.effets&&h.effets.cache;h.effets=e;if(c)h.effets.cache=c;
+    const nom=String(p.nom||'').replace(/[^\p{L}\p{N} '’-]/gu,'').trim().slice(0,14);
+    h.perso={nom,sexe:p.sexe?1:0,peau:coul(p.peau,'#e8b896'),iris:coul(p.iris,'#4f9a6a'),chev:coul(p.chev,'#4a3020'),coupe:mot(p.coupe,'court'),visage:mot(p.visage,'rien')}}
+  const vue=h=>({id:h.id,job:h.job,lvl:h.lvl,jl:h.jl,st:h.st,eq:h.eq,objets:h.objets,comp:h.comp,perso:h.perso,x:h.x,y:h.y,hp:h.hp,mh:h.mh,e:etatDe(h),f:h.face});
+  const etatDe=h=>(h.dead?1:0)+(h.effets.cache&&h.effets.cache.t>0?2:0);
+  const trouve=id=>mobs.find(m=>m.id===id&&!m.dead);
+  const ici={zone,joueurs:HEROS,
+    ajouter(h,x,y){h.x=h.rx=num(x,0,W-1,SPAWN[0])|0;h.y=h.ry=num(y,0,H-1,SPAWN[1])|0;h.soutiens=new Map();h.vu='';HEROS.push(h);
+      h.dire(['carte',zone,h.id,mobs.filter(m=>!m.dead).map(naissance),HEROS.filter(q=>q!==h).map(vue)]);evenements.push(['arrive',vue(h)])},
+    retirer(h){const i=HEROS.indexOf(h);if(i<0)return;HEROS.splice(i,1);for(const m of mobs){m.par.delete(h);if(m.cible===h)m.cible=null}for(const q of HEROS)q.soutiens.delete(h);evenements.push(['part',h.id])},
+    fiche(h,f){lireFiche(h,f);if(HEROS.includes(h))evenements.push(['fiche',vue(h)])},lireFiche,
+    recevoir(h,M){const [t,...a]=M;
+      if(t==='pos'){h.x=h.rx=num(a[0],0,W-1,h.x)|0;h.y=h.ry=num(a[1],0,H-1,h.y)|0;h.face=arr(num(a[2],-10,10,0));h.hp=num(a[3],0,1e5,1)|0;h.mh=num(a[4],1,1e5,1)|0;const e=a[5]|0;h.dead=e&1?1:0;h.effets.cache={t:e&2?1:0,v:1}}
+      else if(t==='coup'){const m=trouve(a[0]),id=COMP[a[3]]?a[3]:undefined;if(!m||h.dead||cheb(h,m)>14)return;pour(h,()=>frapperMob(m,h,num(a[1],0,baseDmg()*20+maxSp()*4+200,0),!!a[2],id))}
+      else if(t==='etat'){const m=trouve(a[0]);if(!m||h.dead||cheb(h,m)>14||!['gel','fige','poison','faible','provoque','recul'].includes(a[1]))return;const q=a[1];pour(h,()=>alterer(m,q,num(a[2],-10,q==='recul'?10:q==='faible'?.8:12,0),num(a[3],0,q==='recul'?3:q==='poison'?baseDmg():12,0)))}
+      else if(t==='geste'){if(a[0]!==''&&!COMP[a[0]])return;evenements.push(['geste',h.id,a[0],a[1]|0,arr(num(a[2],-10,10,0)),a[3]?1:0])}
+      else if(t==='aide'){const id=a[0],c=HEROS.find(q=>q.id===a[1]);if(!c||c===h||c.dead||h.dead||!COMP[id]||!COMP[id].allie||id==='sanctuaire'||cheb(c,h)>12)return;pour(h,()=>{const n=nc(id);if(!n)return;const v=COMP[id].val(n);c.soutiens.set(h,temps);evenements.push(['aide',h.id,id,c.id,id==='eauvive'?soinDe(v):v,COMP[id].duree?COMP[id].duree(n):0])})}},
+    /* un pas de temps ; rend ce que tout le monde doit savoir, ou rien si rien n'a changé */
+    avancer(dt){temps+=dt;for(const h of HEROS)for(const k in h.effets)if(k!=='cache'&&h.effets[k].t>0)h.effets[k].t-=dt;
+      for(let i=0;i<mobs.length;i++)if(!mobs[i].dead)vivre(mobs[i],dt);revenir(dt);
+      const M=[];for(const m of mobs){if(m.dead)continue;const e=[m.id,m.x,m.y,Math.ceil(m.hp),m.aggro?1:0,ref(m.cible),m.gel>0?arr(m.gel):0,m.fige>0?arr(m.fige):0],s=e.slice(1,6).join()+(e[6]>0)+(e[7]>0);if(m.dit!==s){m.dit=s;M.push(e)}}
+      const J=[];for(const h of HEROS){const e=[h.id,h.x,h.y,h.face,h.hp,h.mh,etatDe(h)],s=e.join();if(h.vu!==s){h.vu=s;J.push(e)}}
+      if(!M.length&&!J.length&&!evenements.length)return null;const r=['pas',M,J,evenements];evenements=[];return r}};
+  return ici}
+
+return ouvrirCarte(zone)}
+/* ================= Une salle : jusqu'à quatre joueurs répartis sur les cartes =================
+   Ne sait rien du réseau : on lui donne une fonction d'envoi par joueur. Sert au serveur local et à Cloudflare. */
+const PLACES=4,PAS=.1,ZONES_OUVERTES=['clairval','rousse','marais','cimes'];
+class Salle{
+  constructor(creerCarte){this.creer=creerCarte;this.cartes={};this.joueurs=new Set();this.suite=0}
+  carte(z){return this.cartes[z]||(this.cartes[z]=this.creer(z))}
+  entrer(envoyer){if(this.joueurs.size>=PLACES){envoyer(JSON.stringify(['refus','plein']));return null}
+    const h={id:++this.suite,x:24,y:24,rx:24,ry:24,face:0,hp:1,mh:1,dead:0,effets:{},soutiens:new Map(),carte:null,silence:0,credit:60,dire:M=>envoyer(JSON.stringify(M))};this.joueurs.add(h);return h}
+  sortir(h){if(!h||!this.joueurs.delete(h))return;if(h.carte)h.carte.retirer(h);h.carte=null}
+  recevoir(h,texte){h.silence=0;if(--h.credit<0||typeof texte!=='string'||texte.length>12000)return;let M;try{M=JSON.parse(texte)}catch(e){return}if(!Array.isArray(M))return;
+    for(const m of M[0]==='lot'&&Array.isArray(M[1])?M[1].slice(0,40):[M])if(Array.isArray(m))this.faire(h,m)}
+  faire(h,M){const t=M[0];
+    if(t==='entre'||t==='zone'){const [,z,x,y,f]=M;if(!ZONES_OUVERTES.includes(z)||t==='zone'&&!h.carte)return;if(h.carte)h.carte.retirer(h);const c=this.carte(z);if(t==='entre')c.lireFiche(h,f||{});h.carte=c;h.absent=false;c.ajouter(h,x,y)}
+    else if(!h.carte)return;
+    else if(t==='fiche')h.carte.fiche(h,M[1]);
+    else if(t==='ping')h.dire(['pong',M[1]]);
+    else h.carte.recevoir(h,M)}
+  /* appelée dix fois par seconde */
+  avancer(){for(const h of this.joueurs){h.credit=Math.min(60,h.credit+6);h.silence+=PAS;if(h.silence>12){h.dire(['refus','silence']);this.sortir(h);if(h.fermer)h.fermer()}}
+    for(const z in this.cartes){const c=this.cartes[z];if(!c.joueurs.length)continue;const r=c.avancer(PAS);if(r)for(const h of c.joueurs.slice())h.dire(r)}}
+}
+/* ================= Entrée Cloudflare : une salle par code de quatre lettres =================
+   L'objet vit tant que quelqu'un joue, et s'endort quand la salle est vide. */
+const ORIGINES=/^https:\/\/(flow971\.github\.io|[a-z0-9-]+\.claudeusercontent\.com|claude\.ai)$|^http:\/\/localhost(:\d+)?$/;
+export default{async fetch(req,env){const u=new URL(req.url),m=u.pathname.match(/^\/salle\/([A-Z]{4})$/);
+  if(!m)return new Response('Serveur de Glyrics',{headers:{'content-type':'text/plain; charset=utf-8'}});
+  if(req.headers.get('Upgrade')!=='websocket')return new Response('WebSocket attendu',{status:426});
+  if(!ORIGINES.test(req.headers.get('Origin')||''))return new Response('Origine refusée',{status:403});
+  return env.SALLES.get(env.SALLES.idFromName(m[1])).fetch(req)}};
+export class SalleGlyrics{
+  constructor(){this.salle=new Salle(creerCarte);this.horloge=null}
+  fetch(){const [client,serveur]=Object.values(new WebSocketPair());serveur.accept();
+    const h=this.salle.entrer(s=>{try{serveur.send(s)}catch(e){}});if(!h){serveur.close(4000,'plein');return new Response(null,{status:101,webSocket:client})}
+    h.fermer=()=>{try{serveur.close(4001,'silence')}catch(e){}};
+    const fin=()=>{this.salle.sortir(h);if(!this.salle.joueurs.size&&this.horloge){clearInterval(this.horloge);this.horloge=null}};
+    serveur.addEventListener('message',e=>this.salle.recevoir(h,e.data));serveur.addEventListener('close',fin);serveur.addEventListener('error',fin);
+    if(!this.horloge)this.horloge=setInterval(()=>{this.salle.avancer();if(!this.salle.joueurs.size){clearInterval(this.horloge);this.horloge=null}},100);
+    return new Response(null,{status:101,webSocket:client})}
+}

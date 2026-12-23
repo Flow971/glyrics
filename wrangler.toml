@@ -1,0 +1,11 @@
+name = "glyrics"
+main = "serveur/cloudflare.js"
+compatibility_date = "2026-12-01"
+
+[[durable_objects.bindings]]
+name = "SALLES"
+class_name = "SalleGlyrics"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SalleGlyrics"]
