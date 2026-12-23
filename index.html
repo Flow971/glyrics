@@ -1939,7 +1939,8 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
   float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float type(float a){return floor(a*10.+.5);}
   float qui(float a){float t=type(a);return t==1.||t==6.?max(0.,floor((a*10.-t)/.09+.5)):0.;}
-  vec3 cerne(float q){return q<1.5?vec3(1.,.97,.88):q<2.5?vec3(1.,.42,.36):q<3.5?vec3(1.,.84,.3):q<4.5?vec3(.6,.95,.9):vec3(.8,.82,.9);}
+  float tour(float a){float q=qui(a);return q<1.5?0.:q;}   // qui reçoit un cerne : tous sauf le héros
+  vec3 cerne(float q){return q<2.5?vec3(1.,.42,.36):q<3.5?vec3(1.,.84,.3):q<4.5?vec3(.6,.95,.9):vec3(.8,.82,.9);}
   void main(){
     vec2 cell=floor(gl_FragCoord.xy),uv=(cell+.5)/uGrid;
     vec4 s=texture2D(tScene,uv);float id=floor(s.a*10.+.5);vec3 c=s.rgb;float L=dot(c,vec3(.3,.59,.11));
@@ -1948,7 +1949,7 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
     vec2 gc=floor(g*uGS);float h=hash(gc),h2=hash(gc+17.3);
     vec2 px=1./uGrid;float aL=texture2D(tScene,uv-vec2(px.x,0.)).a,aR=texture2D(tScene,uv+vec2(px.x,0.)).a,aU=texture2D(tScene,uv+vec2(0.,px.y)).a,aD=texture2D(tScene,uv-vec2(0.,px.y)).a,nL=type(aL),nR=type(aR),nU=type(aU),nD=type(aD);
     // personnages : qL, qR, qU, qD disent qui se trouve à côté ; perso, qui se trouve ici
-    float perso=qui(s.a),qL=qui(aL),qR=qui(aR),qU=qui(aU),qD=qui(aD),bord=perso>1.5?(qL==1.||qR==1.||qU==1.||qD==1.?1.:0.):perso>0.?0.:max(max(qL,qR),max(qU,qD));
+    float perso=qui(s.a),qL=tour(aL),qR=tour(aR),qU=tour(aU),qD=tour(aD),bord=perso>0.?0.:max(max(qL,qR),max(qU,qD));
     if(perso>0.)L=L*.85+(perso<1.5?.2:.1);
     bool rim=(id<.5||(id>1.5&&id<4.5))&&(nL==1.||nR==1.||nU==1.||nD==1.||nL==5.||nR==5.);
     float idx=0.,gain=1.,Lb=L;vec3 col=c;
@@ -1988,9 +1989,9 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
     if(id<.5||id>1.5&&id<4.5||id>5.5&&id<6.5){for(int i=0;i<12;i++){if(uRay[i]<=0.)continue;vec2 d=(uv-uK[i].xy)*vec2(uAsp,1.);float q=length(d);if(q>.34)continue;float a=atan(d.y,d.x),f=float(i);
       float e=pow(.5+.5*sin(a*7.+uTime*.35+f*2.)*sin(a*4.-uTime*.22+f),2.)*exp(-q*8.)*uRay[i]*1.7;
       if(hash(cell+floor(uTime*3.))<e){vec2 k=abs(d);idx=k.y>k.x*2.2?22.:k.x>k.y*2.2?27.:d.x*d.y>0.?23.:24.;col=mix(uLC[i],vec3(1.),.25*e);Lb=1.;gain=.55+min(e,1.);rim=false;}}}
-    // cerne : un trait de couleur autour de chaque personnage, puis un vide sombre qui le détache du décor
-    if(bord>0.&&id!=5.){rim=false;idx=62.;col=cerne(bord);Lb=1.;gain=bord<1.5?.86:bord<2.5?.6:bord<3.5?1.:bord<4.5?.7:.4;}
-    else if(perso<=0.&&id!=5.){float q=max(max(qui(texture2D(tScene,uv+vec2(2.*px.x,0.)).a),qui(texture2D(tScene,uv-vec2(2.*px.x,0.)).a)),max(max(qui(texture2D(tScene,uv+vec2(px.x,px.y)).a),qui(texture2D(tScene,uv+vec2(-px.x,px.y)).a)),max(qui(texture2D(tScene,uv+vec2(px.x,-px.y)).a),qui(texture2D(tScene,uv-px).a))));if(q>0.)rim=true;}
+    // cerne : un trait de couleur autour des monstres et des autres personnages, jamais du héros (demande de Flow), puis un vide sombre qui le détache du décor
+    if(bord>0.&&id!=5.){rim=false;idx=62.;col=cerne(bord);Lb=1.;gain=bord<2.5?.6:bord<3.5?1.:bord<4.5?.7:.4;}
+    else if(perso<=0.&&id!=5.){float q=max(max(tour(texture2D(tScene,uv+vec2(2.*px.x,0.)).a),tour(texture2D(tScene,uv-vec2(2.*px.x,0.)).a)),max(max(tour(texture2D(tScene,uv+vec2(px.x,px.y)).a),tour(texture2D(tScene,uv+vec2(-px.x,px.y)).a)),max(tour(texture2D(tScene,uv+vec2(px.x,-px.y)).a),tour(texture2D(tScene,uv-px).a))));if(q>0.)rim=true;}
     if(rim)idx=63.;                     // 63 = case vide et sombre, le liseré des silhouettes ; 62 = case du cerne, un # sur un fond de sa couleur
     vec3 hue=col/max(max(col.r,max(col.g,col.b)),.001);
     // couleurs calmes : le décor pâlit, les personnages et les effets gardent l'essentiel des leurs
@@ -2927,7 +2928,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='5f6f11a8c565';let occupe=false;
+<script>(()=>{const V='06c8c1e373bc';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
