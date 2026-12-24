@@ -6,6 +6,7 @@ const COMMUNAUTE='';
 const SERVEUR='';
 /* ================= Réglages et données ================= */
 const W=48,H=48,SPAWN=[24,24],NPC={x:26,y:22,npc:true,name:'Marchande',feuille:'shop'},FORGE={x:22,y:22,npc:true,name:'Forgeron',feuille:'forge'},PNJ=[NPC,FORGE],WY=-.4,FOG=0x0a0d18;
+const TITRES="'Jersey 15','JetBrains Mono',ui-monospace,monospace";   // interface et chiffres ; le décor garde FONT, à chasse fixe
 const FONT="'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace";
 const T={GRASS:0,TALL:1,TREE:2,WATER:3,PATH:4,FLOWER:5,WALL:6,FLOOR:7,HOUSE:8};
 /* on traverse les arbres (choix de Flow) ; seul le bord de la carte reste fermé, voir blocked */
