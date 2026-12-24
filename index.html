@@ -372,19 +372,19 @@ const map=new Uint8Array(W*H),hash=new Float32Array(W*H),LAKES=[],HOUSES=[];
 /* Le monde : quatre cartes reliées par des passages, chacune avec son niveau, ses monstres et ses couleurs.
    mobs : zones d'apparition ; passages : case de départ, carte d'arrivée, case d'arrivée ; theme : couleurs et végétation. */
 const MONDE={
-  clairval:{nom:'Clairval',niv:'1 à 5',graine:20261223,repos:[24,24],marchande:[26,22],forgeron:[22,22],lacs:[[31,31,5],[10,37,5],[15,39,3],[40,6,3]],maisons:[[18,19],[29,19],[18,28]],
+  clairval:{nom:'Clairval',niv:'1 à 5',graine:20261223,repos:[24,24],marchande:[26,22],forgeron:[22,22],lacs:[[31,31,5],[10,37,5],[15,39,3],[40,6,3]],cascades:[[39,3,3],[9,32,2]],fleurs:{c:['#ff1a20','#ffe9cc'],s:11.65},maisons:[[18,19],[29,19],[18,28]],
     mobs:[{type:'bulbille',x0:15,y0:14,x1:33,y1:33,n:14},{type:'bulbille',x0:18,y0:33,x1:40,y1:44,n:6},{type:'moussu',x0:2,y0:4,x1:15,y1:27,n:8},{type:'moussu',x0:33,y0:10,x1:45,y1:26,n:6},{type:'golem',x0:21,y0:5,x1:27,y1:8,n:1}],
     passages:[{x:45,y:24,vers:'rousse',a:[4,24]},{x:2,y:24,vers:'marais',a:[43,20]},{x:24,y:4,vers:'cimes',a:[24,43]}],
     theme:{sol:[.38,.5,.17],chemin:[.11,.25,.3],brins:['#0d2b17','#2b9e45','#57bd5c'],haut:1,voile:[1,1,1],pins:.32,feuille:[.3,.12,.55,.34],vif:[.07,.78],eau:[.6,.4,.07]}},
-  rousse:{nom:'Combe rousse',niv:'6 à 11',graine:4107,repos:[7,24],lacs:[[34,12,4],[22,38,3]],maisons:[],clairieres:[[7,24,5],[24,22,6],[38,34,6],[14,10,5],[36,18,4]],pierres:[[37,33],[39,36],[35,35],[40,32]],
+  rousse:{nom:'Combe rousse',niv:'6 à 11',graine:4107,repos:[7,24],lacs:[[34,12,4],[22,38,3]],cascades:[[33,7,3]],fleurs:{c:['#ffa416','#fff0d0'],s:4.2},maisons:[],clairieres:[[7,24,5],[24,22,6],[38,34,6],[14,10,5],[36,18,4]],pierres:[[37,33],[39,36],[35,35],[40,32]],
     mobs:[{type:'glandin',x0:14,y0:14,x1:33,y1:32,n:12},{type:'glandin',x0:6,y0:4,x1:22,y1:15,n:6},{type:'feuillard',x0:29,y0:26,x1:45,y1:44,n:8},{type:'feuillard',x0:28,y0:8,x1:44,y1:22,n:4}],
     passages:[{x:2,y:24,vers:'clairval',a:[43,24]},{x:38,y:45,vers:'marais',a:[10,6]},{x:45,y:18,vers:'ambre',a:[6,26]}],
     theme:{sol:[.08,.45,.16],chemin:[.075,.42,.42],brins:['#2e1608','#b5602a','#e2a24a'],haut:.85,voile:[1.35,.95,.8],pins:.08,feuille:[.02,.1,.75,.42],vif:[.13,.03],sapin:[.05,.62,.26],eau:[.6,.35,.07],feuilles:'#ff9a4a'}},
-  marais:{nom:'Marais des lueurs',niv:'12 à 18',graine:9931,repos:[40,20],lacs:[[12,14,5],[20,26,5],[32,34,6],[12,38,5],[30,10,4],[40,28,3],[24,16,3]],maisons:[],clairieres:[[40,20,4],[26,22,3],[10,6,3]],champis:1,
+  marais:{nom:'Marais des lueurs',niv:'12 à 18',graine:9931,repos:[40,20],lacs:[[12,14,5],[20,26,5],[32,34,6],[12,38,5],[30,10,4],[40,28,3],[24,16,3]],cascades:[[31,27,3]],fleurs:{c:['#a45cff','#d8f4ea'],s:2.9},maisons:[],clairieres:[[40,20,4],[26,22,3],[10,6,3]],champis:1,
     mobs:[{type:'lanternin',x0:20,y0:6,x1:44,y1:26,n:12},{type:'lanternin',x0:4,y0:4,x1:18,y1:22,n:5},{type:'crapaud',x0:4,y0:22,x1:26,y1:44,n:8},{type:'crapaud',x0:26,y0:28,x1:44,y1:44,n:5}],
     passages:[{x:45,y:20,vers:'clairval',a:[4,24]},{x:10,y:3,vers:'rousse',a:[38,42]},{x:2,y:30,vers:'port',a:[41,24]}],
     theme:{sol:[.46,.4,.11],chemin:[.13,.24,.33],brins:['#06211f','#1f7a68','#58c49a'],haut:1.35,voile:[.6,1.35,1.2],pins:.12,feuille:[.42,.12,.4,.22],vif:[.75,.55],eau:[.5,.6,.08],feuilles:'#7affd8'}},
-  cimes:{nom:'Cimes de givre',niv:'20 à 30',graine:777,repos:[24,40],lacs:[[13,30,4],[36,24,5]],maisons:[],clairieres:[[24,40,5],[24,26,6],[24,10,8],[10,16,4],[38,36,4]],pierres:[[17,8],[31,8],[17,14],[31,14],[20,5],[28,5]],glace:1,dense:.6,
+  cimes:{nom:'Cimes de givre',niv:'20 à 30',graine:777,repos:[24,40],lacs:[[13,30,4],[36,24,5]],cascades:[[35,18,3]],fleurs:{c:['#5aa8ff','#ffffff'],s:5.1,seuil:.95},maisons:[],clairieres:[[24,40,5],[24,26,6],[24,10,8],[10,16,4],[38,36,4]],pierres:[[17,8],[31,8],[17,14],[31,14],[20,5],[28,5]],glace:1,dense:.6,
     mobs:[{type:'givrelin',x0:6,y0:22,x1:42,y1:40,n:14},{type:'cerf',x0:4,y0:10,x1:18,y1:26,n:5},{type:'cerf',x0:30,y0:10,x1:44,y1:26,n:5},{type:'aieul',x0:21,y0:8,x1:27,y1:12,n:1}],
     passages:[{x:24,y:45,vers:'clairval',a:[24,12]},{x:45,y:34,vers:'neige',a:[6,26]}],
     theme:{sol:[.58,.25,.42],chemin:[.6,.2,.62],brins:['#3a5570','#9fc4dc','#eef8ff'],haut:.55,voile:[1.1,1.3,1.8],pins:.92,feuille:[.5,.08,.25,.6],vif:[.55,.6],eau:[.55,.5,.12],feuilles:'#ffffff'}}
@@ -424,6 +424,7 @@ const hv=new Float32Array((W+1)*(H+1));
 /* prépare une carte : cases, relief, apparitions, passages. Rien d'affiché ici : un serveur pourra s'en servir tel quel. */
 function preparerCarte(id){const z=MONDE[id];ZONE=id;const vers=(a,b)=>{a.length=0;a.push(...b)};vers(LAKES,z.lacs);vers(HOUSES,z.maisons);vers(ZONES,z.mobs);vers(PASSAGES,z.passages);
   MURS.clear();if(z.plan)z.plan();else if(id==='clairval')genVillage();else genSauvage(z);SPAWN[0]=z.repos[0];SPAWN[1]=z.repos[1];NPC.x=z.marchande?z.marchande[0]:-99;NPC.y=z.marchande?z.marchande[1]:-99;FORGE.x=z.forgeron?z.forgeron[0]:-99;FORGE.y=z.forgeron?z.forgeron[1]:-99;if(z.gens)placerGens(z);else PNJ.length=2;if(z.lave)fermerLave();
+  for(const [x0,y0,l] of z.cascades||[]){for(let y=y0-1;y<=y0;y++)for(let x=x0-3;x<x0+l+3;x++)map[x+y*W]=T.HOUSE;for(let y=y0+1;y<=y0+3;y++)for(let x=x0-1;x<=x0+l;x++)map[x+y*W]=T.WATER}   // cascade : le rocher est fermé, un bassin à son pied
   for(const p of PASSAGES)for(let y=p.y-1;y<=p.y+1;y++)for(let x=p.x-1;x<=p.x+1;x++)if(x>0&&y>0&&x<W-1&&y<H-1&&map[x+y*W]!==T.WALL)map[x+y*W]=T.PATH;
   for(let j=0;j<=H;j++)for(let i=0;i<=W;i++)hv[i+j*(W+1)]=(tileH(i-1,j-1)+tileH(i,j-1)+tileH(i-1,j)+tileH(i,j))/4;
   // un quai reste plat jusqu'à son bord
@@ -1526,6 +1527,51 @@ function findPath(sx,sy,gx,gy){
   if(!ok)return null;const out=[];for(let c=goal;c!==prev[c];c=prev[c])out.push([c%W,(c/W)|0]);return out.reverse();
 }
 
+/* ================= Cascades et champs de fleurs =================
+   Appelés par props() (05-scene.js). L'eau qui tombe écrit le type 3 avec un reste de .03 : le filtre y fait descendre des chiffres.
+   Les pétales écrivent le type 2 avec un reste de .04 : le filtre y pose des étoiles. */
+const uJour={value:1};
+/* une cascade : z.cascades = [x, y, largeur] ; les cases du rocher sont fermées dans 02-carte.js */
+function poserCascades(Z,inst,put,c){
+  const L=Z.cascades||[];if(!L.length)return;const R=[],B=[];
+  for(const [x0,y0,l] of L){
+    for(let x=x0-3;x<x0+l+3;x++){const milieu=x>=x0&&x<x0+l,bord=Math.min(x-x0+3,x0+l+2-x),n=milieu?4:Math.min(5,2+bord);
+      for(let k=0;k<n;k++){const h=hash[(x*31+k*17+y0*7)%(W*H)],h1=hash[(x*13+k*29+y0*3)%(W*H)];
+        R.push([x+.5+(h-.5)*.5,k*.78+.1,y0+(milieu?.05:.35)+(h1-.5)*.5-k*.05,1.5+h*.5,1.15+h1*.35,1.5+h1*.4,h*6,.3+h*.14+k*.015])}
+      if(!milieu&&hash[(x*7+y0)%(W*H)]<.75)B.push([x+.5,n*.78+.05,y0+.2,1.2,.7,1.1,x])}
+    for(let i=0;i<l+5;i++){const h=hash[(i*53+y0*11+x0)%(W*H)],a=i/(l+4)*Math.PI,x=x0+l/2+Math.cos(a)*(l/2+1),z=y0+1.5+Math.sin(a)*1.2;R.push([x,WY+.05,z,.45+h*.4,.35+h*.3,.45+h*.3,h*6,.3+h*.12])}
+    chute(x0,y0,l)}
+  const teinte=Z.theme.sol[0],rr=inst('rocher',M('#ffffff',1,.05,13),R.length);R.forEach((q,n)=>{c.setHSL(Z.glace?.58:.6,Z.glace?.2:.08,q[7]+(Z.glace?.2:0));put(rr,n,...q.slice(0,7))});
+  const [fh,,fs,fl]=Z.theme.feuille,bb=inst('feuilles',M('#ffffff',6,0,11),B.length);B.forEach((q,n)=>{c.setHSL(fh+.03,fs,fl+.05);put(bb,n,...q)})}
+/* la nappe : un bord arrondi en haut, puis une chute un peu bombée ; au pied, un bouillon d'écume */
+function chute(x0,y0,l){
+  const h=3.5,nu=l*5,P=[[h+.02,-.9],[h+.08,-.2],[h-.08,.18],[h-.5,.42],[h*.6,.6],[h*.25,.7],[WY-.05,.74]],pos=[],uv=[],ix=[];
+  P.forEach(([y,z],j)=>{for(let i=0;i<=nu;i++){const u=i/nu;pos.push(x0+u*l,y,y0+.75+z+Math.sin(u*l*2.6+x0)*.1);uv.push(u*l,h-y)}});
+  for(let j=0;j<P.length-1;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+nu+1;ix.push(a,b,a+1,a+1,b,b+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);
+  const bruit='float a1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float a2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(a1(i),a1(i+vec2(1.,0.)),f.x),mix(a1(i+vec2(0.,1.)),a1(i+1.),f.x),f.y);}\n',
+    u={uT:uWind,uJ:uJour},vs='varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+  const nappe=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:u,vertexShader:vs,fragmentShader:bruit+`varying vec2 q;uniform float uT,uJ;void main(){
+    float y=q.y-uT*3.4,s=a2(vec2(q.x*7.,y*.55))*.55+a2(vec2(q.x*17.,y*1.3))*.45,b=smoothstep(0.,.25,q.x)*smoothstep(0.,.25,${l.toFixed(1)}-q.x);
+    if(s*(.45+b)<.2)discard;float e=smoothstep(.3,.7,s)+.4*smoothstep(2.8,3.6,q.y);
+    gl_FragColor=vec4(mix(vec3(.12,.21,.36),vec3(.82,.92,1.),min(e,1.))*(.5+.5*uJ),.33);}`}));
+  nappe.frustumCulled=false;decor.add(nappe);
+  const e=new THREE.PlaneGeometry(l+2.4,3.4,1,1),a=e.attributes.uv;for(let i=0;i<4;i++)a.setXY(i,a.getX(i)*2-1,a.getY(i)*2-1);
+  const ecume=new THREE.Mesh(e,new THREE.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:bruit+`varying vec2 q;uniform float uT,uJ;void main(){
+    vec2 p=vec2(q.x,q.y-.35);float d=length(p*vec2(1.,1.25)),n=a2(vec2(q.x*7.,q.y*5.+uT*1.6))*.6+a2(q*vec2(15.,10.)+uT*vec2(.4,1.1))*.4,k=(1.-smoothstep(.25,1.05,d))*(.35+n);
+    if(k<.42)discard;gl_FragColor=vec4(mix(vec3(.2,.3,.44),vec3(.85,.93,1.),smoothstep(.42,.85,k))*(.42+.58*uJ),.33);}`}));
+  ecume.rotation.x=-Math.PI/2;ecume.position.set(x0+l/2,WY+.03,y0+2.3);decor.add(ecume);LUEURS.push([x0+l/2,y0+2.4,4.5,'#9cc4ff'])}
+/* champs de fleurs : des nappes, pas un semis ; une ou deux teintes par carte */
+function poserFleurs(Z,inst,put,c){
+  const F=Z.fleurs;if(!F)return;
+  if(!GEO.fleur){const pos=[],nor=[];for(let i=0;i<5;i++){const a=i/5*6.283,k=(r,b,y)=>pos.push(Math.cos(b)*r,y,Math.sin(b)*r);k(.04,a,0);k(.34,a+.42,.1);k(.5,a,.2);k(.04,a,0);k(.5,a,.2);k(.34,a-.42,.1);for(let j=0;j<6;j++)nor.push(Math.cos(a)*.3,.95,Math.sin(a)*.3)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));GEO.fleur=g}
+  const L=[],nappe=(x,y)=>Math.sin(x*.41+F.s)*Math.cos(y*.37-F.s*1.3)+.6*Math.sin((x-y)*.23+F.s*2);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const t=map[x+y*W];if(t!==T.GRASS&&t!==T.TALL&&t!==T.FLOWER)continue;const v=nappe(x,y)-(F.seuil||.72);if(v<0)continue;
+    const n=Math.min(10,4+Math.floor(v*18));for(let k=0;k<n;k++){const h=hash[(x*17+y*131+k*37)%(W*H)],h1=hash[(x*71+y*19+k*113)%(W*H)];L.push([x+h,y+h1,h,h1,k])}}
+  const m=M('#ffffff',2.4,0,14);m.side=THREE.DoubleSide;const fl=inst('fleur',m,L.length),ti=inst('cyl',M('#ffffff',2.07,0,14),L.length);fl.castShadow=ti.castShadow=false;
+  L.forEach(([x,z,h,h1],n)=>{const y=groundY(x,z),q=.26+((h*7+h1*3)%1)*.34;c.set((h*31+h1*17)%1<.84?F.c[0]:F.c[1]);c.offsetHSL(0,0,(h1-.5)*.1);const s=.34+h1*.2;put(fl,n,x,y+q,z,s,s,s,h*6);c.setHSL(Z.theme.feuille[0],.35,.3);put(ti,n,x,y+q/2,z,.025,q,.025,0)})}
+
 /* ================= Scène 3D ================= */
 let renderer,fc=0;
 try{renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:false,alpha:false,powerPreference:'high-performance'})}catch(e){$('fail').style.display='flex';throw e}
@@ -1543,6 +1589,7 @@ const shade=g=>{g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g};
 
 /* Chaque matière écrit son « type » dans le canal alpha : le filtre s'en sert pour choisir la famille de caractères.
    1 solide · 2 herbe · 3 eau · 4 terre · 5 lueur · 6 feuillage · 7-9 ondes */
+/* det 14 : fleurs. */
 /* det = matière : 1 pierre de taille · 2 tuiles · 3 planches · 4 écorce · 5 feuillage · 6 roche · 7 tissu.
    Le relief est calculé par le programme graphique, à partir de la position dans le monde (ou dans l'objet pour le tissu). */
 const DETAIL=`
@@ -1620,6 +1667,10 @@ function uber(){const m=new THREE.MeshLambertMaterial({vertexColors:true}),qui=m
         {float sp=max(dot(n,normalize(v+vec3(-.48,.81,.34))),0.);gl_FragColor.rgb+=(k==9.?vec3(1.,.97,.9)*pow(sp,26.)*.95:k==10.?vec3(.5)*pow(sp,14.)*.3:k==0.?(gl_FragColor.rgb+.12)*pow(sp,18.)*.7:vec3(0.));}
         if(vM.x<1.5)gl_FragColor.rgb+=(gl_FragColor.rgb*.8+.1)*pow(1.-abs(dot(n,v)),2.5)*.6;}
         float code=uQui;
+        if(uQui>.5&&uFiche<.5&&vM.x<1.5){vec3 n=normalize(vWN),v=normalize(uEye-vWP),q=reflect(-v,n);float k=floor(vM.z+.5);   // en jeu : reflets du métal, plis du tissu, mèches
+          if(k==9.){float e=smoothstep(.45,.85,dot(q,normalize(vec3(-.5,.6,.6))))*1.1+smoothstep(.75,.95,dot(q,normalize(vec3(.8,.3,.5))))*.7;gl_FragColor.rgb=gl_FragColor.rgb*(.72+.75*e)+vec3(.9,.95,1.)*pow(e,2.)*.13;}
+          else if(k==7.)gl_FragColor.rgb*=.72+.62*smoothstep(.25,.75,dn(vec3(vOP.x*14.,vOP.y*2.2,vOP.z*14.)));
+          else if(k==8.)gl_FragColor.rgb*=.78+.5*smoothstep(.35,.7,dn(vec3(atan(vOP.x,vOP.z)*8.,vOP.y*2.5,1.)));}
         if(uFiche>.5&&vM.x<1.5){vec3 n=normalize(vWN),v=normalize(uEye-vWP),q=reflect(-v,n),B=vColor;float k=floor(vM.z+.5),fr=pow(1.-abs(dot(n,v)),3.),
           cle=max(dot(n,normalize(vec3(-.55,.6,.6))),0.),contre=max(dot(n,normalize(vec3(.85,.35,-.35))),0.),g=dot(B,vec3(.3,.59,.11));
           if(k==9.){code=1.;float e=smoothstep(.35,.8,dot(q,normalize(vec3(-.5,.55,.65))))*1.15+smoothstep(.8,.95,dot(q,normalize(vec3(.8,.25,.5))))*.8+smoothstep(.1,.5,q.y)*.16;e*=.82+.3*dn(vOP*22.);gl_FragColor.rgb=mix(vec3(g),B,.75)*(.05+e)+vec3(.9,.95,1.)*(pow(max(e-.6,0.),2.)*.7+fr*.22);}
@@ -1742,6 +1793,7 @@ function props(){const Z=MONDE[ZONE],th=Z.theme,[fh,fv,fs,fl]=th.feuille;
   if((Z.champis||Z.glace)&&!Z.sansPics){const L=[];for(let i=0;i<N;i++)if((map[i]===T.GRASS||map[i]===T.TALL)&&((hash[i]*977)%1)<(Z.champis?.05:.045))L.push(i);
     if(Z.champis){const pied=inst('cyl',M('#c9e8dc',1,.2),L.length),cha=inst('cap',M('#ffffff',5,.75),L.length),taches=inst('sph',M('#eafff8',5,1),L.length*3);L.forEach((i,n)=>{const [x,z]=at(i),y=groundY(x,z),h=(hash[i]*13)%1,k=.35+h*.9;c.set('#b8d8cc');put(pied,n,x,y+.45*k,z,.13*k,.95*k,.13*k,0);c.setHSL(.46+h*.36,.75,.5);put(cha,n,x,y+.82*k,z,.8*k,.62*k,.8*k,h*6);c.set('#eafff8');for(let q=0;q<3;q++)put(taches,n*3+q,x+Math.sin(q*2.1+h*6)*.22*k,y+1.02*k,z+Math.cos(q*2.1+h*6)*.22*k,.12*k,.08*k,.12*k,0);if(k>.8)LUEURS.push([x,z,2.6*k,h>.5?'#c08aff':'#5affd0'])})}
     else{const gl=inst('oct',M('#ffffff',1,.45,9),L.length*3);L.forEach((i,n)=>{const [x,z]=at(i),y=groundY(x,z),h=(hash[i]*13)%1;for(let q=0;q<3;q++){c.setHSL(.54+h*.1,.6,.62+q*.08);d.rotation.set(0,0,0);put(gl,n*3+q,x+(q-1)*.26,y+.3+(q===1?.35:0),z+((q*7+h*5)%1-.5)*.4,.28,(q===1?1.7:.95)*(.6+h*.8),.28,h*6+q)}if(h>.6)LUEURS.push([x,z,2.2,'#8fdcff'])})}}
+  poserCascades(Z,inst,put,c);poserFleurs(Z,inst,put,c);
   if(Z.ville)decorVille(Z);
   if(Z.terres)decorTerres(Z,at,h2);
   if(FORGE.x>0){const x=FORGE.x+.9,z=FORGE.y+1.25,g=pivot(decor,x,groundY(x,z),z),f=M('#5a6078',1,.12,9),b=M('#6b4527',1,.12,4);part(g,'cyl',b,.5,.42,.5,0,.21,0);part(g,'box',f,.3,.16,.26,0,.5,0);part(g,'box',f,.62,.16,.3,0,.65,0);part(g,'cone',f,.2,.3,.2,.42,.66,0).rotation.z=-1.57;const h=pivot(decor,x-2,groundY(x-2,z-1),z-1.2),r=M('#8d93b3',1,.1,1);part(h,'box',r,.95,.8,.8,0,.4,0);part(h,'box',M('#ff8a3c',5,1),.62,.1,.5,0,.83,0);shade(g);shade(h);LUEURS.push([x-2,z-1.2,3.4,'#ff8a3c'])}
@@ -3587,6 +3639,7 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
     else if(id<1.5){idx=clamp(floor(pow(L,.62)*23.),2.,20.);
       if(idx>9.&&hash(cell+3.7)>.55)idx=32.+1.+floor(hash(cell+9.1)*14.);
       Lb=L*min(1.,.2+L*1.9);gain=perso>0.?1.12:1.;}   // le modelé : plus d'écart entre la lumière et l'ombre, puisque rien ne souligne les bords
+    else if(id<2.5&&o>2.8){idx=h2<.6?25.:26.;gain=1.35;Lb=max(L*2.2,.42);}      // pétales
     else if(id<2.5&&abs(o)>.5){idx=o<-1.4?24.:o>1.4?23.:22.;gain=1.12;if(L<.02)idx=1.;
       float ff=hash(gc+91.7);if(uNight>.3&&ff>.9988&&sin(uTime*1.7+ff*900.)>.2){idx=25.;col=vec3(1.,.93,.45);gain=2.6*uNight;Lb=1.;}
       float fl=hash(gc+5.13);if(fl>.9955){idx=25.;col=vec3(1.);gain=1.7;Lb=max(L,.4);}else if(fl>.9948){idx=26.;col=vec3(.85,.95,1.);gain=1.4;Lb=max(L,.35);}}
@@ -3601,8 +3654,11 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
       float sdw=smoothstep(.12,.04,L);if(h2<sdw*.75)idx=h<.5?1.:2.;
       float ff=hash(gc+91.7);if(uNight>.3&&ff>.9985&&sin(uTime*1.7+ff*900.)>.2){idx=25.;col=vec3(1.,.93,.45);gain=2.6*uNight;Lb=1.;}
       float fl=hash(gc+5.13);if(fl>.996){idx=25.;col=vec3(1.);gain=1.9;Lb=max(L,.35);}else if(fl>.9955){idx=26.;col=vec3(.85,.95,1.);gain=1.5;Lb=max(L,.3);}}
+    else if(id<3.5&&o>1.5){float v=9.+9.*hash(vec2(cell.x,3.)),k=floor(cell.y+uTime*v),q=hash(vec2(cell.x,k));   // eau qui tombe : des chiffres descendent dans chaque colonne
+      idx=L<.16?(q<.5?1.:22.):q<.46?22.:q<.62?27.:33.+floor(hash(vec2(cell.x+9.,k))*10.);gain=1.25;Lb=L*(.75+.4*q);}
     else if(id<3.5){float sh=sin(g.y*5.+g.x*1.5+uTime*1.3+h*3.);
-      idx=L<.03?(h>.9?1.:0.):L<.085?(sh>.2?28.:sh<-.5?0.:27.):L<.17?(sh>0.?28.:27.):L<.3?28.:29.;col=c+vec3(0.,.015,.04);gain=1.35;}
+      idx=L<.03?(h>.9?1.:0.):L<.085?(sh>.2?28.:sh<-.5?0.:27.):L<.17?(sh>0.?28.:27.):L<.3?28.:29.;col=c+vec3(0.,.015,.04);gain=1.35;
+      float sr=hash(vec2(cell.y,7.)),sg=floor(cell.x/(5.+6.*sr)+sr*40.),ec=smoothstep(.72,1.,sin(uTime*(.5+.6*sr)+hash(vec2(sg,cell.y))*6.28))*step(.8,hash(vec2(sg,cell.y+3.)));if(ec>.01){idx=ec>.5?29.:28.;col+=vec3(.16,.2,.26)*ec;Lb=max(L,.3*ec);}}   // éclats : de courtes lignes qui s'allument et s'éteignent
     else if(id<4.5){float l=L*(.6+.8*h);idx=l<.03?0.:l<.075?1.:l<.13?(h2<.5?3.:2.):l<.2?(h2<.5?4.:3.):l<.29?(h2<.6?6.:27.):l<.42?(h2<.5?7.:8.):l<.6?26.:12.;Lb=L*min(1.,.1+L*1.3);gain=.8;}
     else if(id<5.5){float m=max(c.r,max(c.g,c.b)),f=hash(cell),v=hash(cell+floor(uTime*1.4+f*7.));   // lueurs : du point au signe plein selon l'intensité ; chaque case change à son tour
       idx=m<.12?1.:m<.24?3.:m<.4?6.:o>.5?(f>.35?23.:27.):m<.62?25.:v>.6?25.:v>.3?26.:17.;gain=.45+1.7*m;Lb=m;}
@@ -3614,15 +3670,15 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
       float hr=abs(fract(hash(cell)+uTime*.1)*2.-1.);if(hr<e){vec2 k=abs(d);idx=k.y>k.x*2.2?22.:k.x>k.y*2.2?27.:d.x*d.y>0.?23.:24.;col=mix(uLC[i],vec3(1.),.25*e);Lb=1.;gain=(.45+min(e,1.))*smoothstep(0.,.18,e-hr);}}}
     vec3 hue=col/max(max(col.r,max(col.g,col.b)),.001);
     // couleurs calmes : le décor pâlit, les personnages et les effets gardent l'essentiel des leurs
-    {float sat=perso>0.?.78:id>4.5&&id<5.5?.95:id>6.5?.75:id>2.5&&id<3.5?.6:.42+.5*smoothstep(.5,.85,max(c.r,max(c.g,c.b)));hue=mix(hue,mix(vec3(dot(hue,vec3(.3,.59,.11))),hue,sat),uCalme);}
+    {float sat=perso>0.?.78:id>4.5&&id<5.5?.95:id>6.5?.75:id>2.5&&id<3.5?.6:id>1.5&&id<2.5&&o>2.8?1.:.42+.5*smoothstep(.5,.85,max(c.r,max(c.g,c.b)));hue=mix(hue,mix(vec3(dot(hue,vec3(.3,.59,.11))),hue,sat),uCalme);}
     // la cible prend une teinte dorée, un monstre qui attaque une teinte rouge
     if(perso>1.5&&perso<3.5)hue=mix(hue,perso>2.5?vec3(1.,.86,.42):vec3(1.,.5,.42),perso>2.5?.3:.24);
-    float br=clamp(pow(max(Lb,0.),.42)*1.2,0.,1.)*gain;
+    float br=clamp(perso>0.&&id<1.5?.1+pow(max(Lb,0.),.72)*1.22:pow(max(Lb,0.),.42)*1.2,0.,1.)*gain;   // personnages : plus d'écart entre clair et sombre, pour lire les matières
     // noir et blanc : uNoir = force, part de teinte laissée au décor, part laissée aux personnages. Les lumières gardent leur couleur.
     if(uNoir.x>0.&&!(id>4.5&&id<5.5)&&id<6.5){float g=dot(hue,vec3(.3,.59,.11));vec3 n;
       if(perso>0.){n=mix(vec3(mix(g,1.,.45)),hue,perso<1.5?uNoir.z:perso>3.5&&perso<4.5?uNoir.z*.7:uNoir.z*.35);
         if(perso>2.5&&perso<3.5)n=mix(n,vec3(1.,.8,.3),.5);else if(perso>1.5&&perso<2.5)n=mix(n,vec3(1.,.36,.28),.55);br*=1.14;}
-      else{n=mix(vec3(g),hue,uNoir.y);br*=mix(1.,.52+.58*br,uNoir.x);}
+      else{n=mix(vec3(g),hue,id>1.5&&id<2.5&&o>2.8?min(1.,uNoir.y*2.9):id>2.5&&id<3.5&&o>1.5?min(1.,uNoir.y*2.):uNoir.y);br*=mix(1.,.52+.58*br,uNoir.x);}
       hue=mix(hue,n,uNoir.x);}
     gl_FragColor=vec4(min(hue*br,1.),(idx*4.+2.)/255.);
   }`});
@@ -3711,7 +3767,7 @@ const litMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
     if(uQ>.5){
       // brume : des nappes qui dérivent au ras du sol, plus denses au loin
       float nap=n2(g*.17+uT*vec2(.09,.03))*.62+n2(g*.43-uT*vec2(.05,.07))*.38,loin=smoothstep(uFar*.95,uFar*1.9,dist);
-      float b=uBru.w*(smoothstep(.42,.78,nap)*(sol?.62:.24)+loin*.85);
+      float b=uBru.w*(smoothstep(.42,.78,nap)*(sol?.62:.24)+loin*.85);if(id>1.5&&id<2.5&&s.a>.236)b*=.2;   // les pétales gardent leur teinte sous la brume
       c=mix(c,uBru.rgb*(.42+.5*nap)*(.45+.55*max(uDay,.3)),clamp(b,0.,.8));
       // rayons autour des lumières vives
       for(int i=0;i<${NL};i++){if(uRay[i]<=0.)continue;vec2 d=(vU-uK[i].xy)*vec2(uAsp,1.);float q=length(d),a=atan(d.y,d.x),f=float(i);
@@ -3784,7 +3840,7 @@ function sync(t,dt){
   marquer(hero.mats,1);if(!film)hero.g.visible=!cache();tirerChariot(px,pz,dt);
   lamp.position.set(px,py+3,pz+.5);
   dayK=window.__day!==undefined?window.__day:.5+.5*Math.sin(t/200*6.2832+.5);const nk=1-(film?dayK=film.p.jour:civil?dayK=civil.jour:MONDE[ZONE].salle?dayK=.66:MONDE[ZONE].terres?dayK=Math.max(dayK,.42):dayK);
-  hemi.intensity=.34+.74*dayK+wardK*(.65-.55*dayK);sun.intensity=.22+.68*dayK;sun.color.copy(C_MOON).lerp(C_SUN,dayK);lamp.intensity=.45+1.5*nk;
+  hemi.intensity=.34+.74*dayK+wardK*(.65-.55*dayK);sun.intensity=.22+.68*dayK;uJour.value=dayK;sun.color.copy(C_MOON).lerp(C_SUN,dayK);lamp.intensity=.45+1.5*nk;
   fogCol.copy(C_NF).lerp(C_DF,dayK);skyCol.copy(C_NS).lerp(C_DS,dayK);{const v=MONDE[ZONE].theme.voile;fogCol.r*=v[0];fogCol.g*=v[1];fogCol.b*=v[2];skyCol.r*=v[0];skyCol.g*=v[1];skyCol.b*=v[2]}scene.fog.color.copy(fogCol);waterMat.uniforms.uFog.value.copy(fogCol);
   sun.position.set(px-10,17,pz+7);sun.target.position.set(px,0,pz);sun.target.updateMatrixWorld();
   {const c=sun.shadow.camera,q=clamp(zoom.v*1.75,10,24);if(c.right!==q){c.left=c.bottom=-q;c.right=c.top=q;c.updateProjectionMatrix()}}   // de près, l'ombre gagne en finesse
@@ -5081,7 +5137,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='eb0da1bd201f';let occupe=false;
+<script>(()=>{const V='0fc66a63ef63';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
