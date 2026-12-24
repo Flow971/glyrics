@@ -683,10 +683,10 @@ function fx(x,y,col,maxR,life){vague(x+.5,y+.5,maxR,col,(life||.5)*1.7);light(x,
 function sfx(f,d,type,vol,to){if(mute||!AC)return;try{son.ton(f,d,type,vol,to)}catch(e){}}   // voir 10b-son.js
 function buzz(ms){if(fantome)return;try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
 /* zoom : distance de la caméra, continue. v = valeur du moment, cible = valeur voulue ; de près, les lettres grandissent aussi (voir grille) */
-const ZOOMS=[['Proche',6.5],['Normal',14],['Éloigné',21]];
-const zoom={v:14,cible:14,MIN:4.4,MAX:21,
+const ZOOMS=[['Proche',6.5],['Normal',11],['Éloigné',21]];
+const zoom={v:11,cible:11,MIN:4.4,MAX:21,
   vers(z){this.cible=clamp(z,this.MIN,this.MAX);clearTimeout(this.tard);this.tard=setTimeout(()=>{try{localStorage.setItem('glyphe-zoom',this.cible.toFixed(2))}catch(e){}},500)},
-  lire(){let z=14;try{z=+localStorage.getItem('glyphe-zoom')||14}catch(e){}this.v=this.cible=clamp(z,this.MIN,this.MAX)},
+  lire(){let z=11;try{z=+localStorage.getItem('glyphe-zoom')||11}catch(e){}this.v=this.cible=clamp(z,this.MIN,this.MAX)},
   rang(){let b=0;ZOOMS.forEach((z,i)=>{if(Math.abs(Math.log(this.cible/z[1]))<Math.abs(Math.log(this.cible/ZOOMS[b][1])))b=i});return b},
   maj(dt){if(this.v===this.cible)return;this.v+=(this.cible-this.v)*Math.min(1,dt*14);if(Math.abs(this.v-this.cible)<.01)this.v=this.cible;grille()}};
 
@@ -1551,7 +1551,7 @@ function poserCascades(Z,inst,put,c){
       if(!milieu&&hash[(x*7+y0)%(W*H)]<.75)B.push([x+.5,n*.78+.05,y0+.2,1.2,.7,1.1,x])}
     for(let i=0;i<l+5;i++){const h=hash[(i*53+y0*11+x0)%(W*H)],a=i/(l+4)*Math.PI,x=x0+l/2+Math.cos(a)*(l/2+1),z=y0+1.5+Math.sin(a)*1.2;R.push([x,WY+.05,z,.45+h*.4,.35+h*.3,.45+h*.3,h*6,.3+h*.12])}
     chute(x0,y0,l)}
-  const teinte=Z.theme.sol[0],rr=inst('rocher',M('#ffffff',1,.05,13),R.length);R.forEach((q,n)=>{c.setHSL(Z.glace?.58:.6,Z.glace?.2:.08,q[7]+(Z.glace?.2:0));put(rr,n,...q.slice(0,7))});
+  const teinte=Z.theme.sol[0],rr=inst('rocher',M('#ffffff',.9,.05,13),R.length);R.forEach((q,n)=>{c.setHSL(Z.glace?.58:.6,Z.glace?.2:.08,q[7]+(Z.glace?.2:0));put(rr,n,...q.slice(0,7))});
   const [fh,,fs,fl]=Z.theme.feuille,bb=inst('feuilles',M('#ffffff',6,0,11),B.length);B.forEach((q,n)=>{c.setHSL(fh+.03,fs,fl+.05);put(bb,n,...q)})}
 /* la nappe : un bord arrondi en haut, puis une chute un peu bombée ; au pied, un bouillon d'écume */
 function chute(x0,y0,l){
@@ -1624,7 +1624,7 @@ const BODY={1:`vec2 q=abs(n.x)>.5?p.zy:abs(n.y)>.5?p.xz:p.xy;q*=vec2(2.2,3.6);q.
 function M(color,id,glow,det){const m=new THREE.MeshLambertMaterial({color});if(glow){m.emissive=new THREE.Color(color).multiplyScalar(glow);m.userData.e=m.emissive.clone()}
   det=det||0;m.userData.spec={id,glow:glow||0,det};const rimK=id===1?(det===7||!det?.34:.12):0;
   m.customProgramCacheKey=()=>'m'+det+(rimK?'r'+rimK:'');
-  m.onBeforeCompile=s=>{s.uniforms.uId={value:id/10};s.uniforms.uWind=uWind;s.uniforms.uSee=uSee;s.uniforms.uEye=uEye;s.uniforms.uMousse=uMousse;
+  m.onBeforeCompile=s=>{s.uniforms.uId={value:id/10};s.uniforms.uWind=uWind;s.uniforms.uSee=uSee;s.uniforms.uEtir=uEtir;s.uniforms.uEye=uEye;s.uniforms.uMousse=uMousse;
     s.vertexShader='varying vec3 vWP,vOP,vWN;uniform float uWind;\n'+(det===5?DETAIL:'')+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vOP=position;vec4 wq=vec4(transformed,1.);vec3 wn=objectNormal;
       #ifdef USE_INSTANCING
@@ -1633,16 +1633,17 @@ function M(color,id,glow,det){const m=new THREE.MeshLambertMaterial({color});if(
       wq=modelMatrix*wq;vWP=wq.xyz;vWN=normalize(mat3(modelMatrix)*wn);
       ${det===11||det===12?`transformed.x+=(sin(uWind*1.6+vWP.x*.8+vWP.z)*.016+sin(uWind*4.1+position.x*21.+position.z*17.)*.007)*vWP.y;transformed.y+=sin(uWind*3.3+position.z*19.+position.x*9.)*.012;`:''}${det===5?`float bump=dn(vWP*2.6)-.5;transformed+=objectNormal*bump*.34;transformed.x+=sin(uWind*1.6+vWP.x*.8+vWP.z)*.018*vWP.y;`:''}`);
     const body=BODY[det]||'';
-    s.fragmentShader='uniform float uId;uniform vec3 uMousse;uniform vec4 uSee[2];uniform vec3 uEye;varying vec3 vWP,vOP,vWN;\n'+(det?DETAIL:'')+s.fragmentShader
+    s.fragmentShader='uniform float uId;uniform vec3 uMousse;uniform vec4 uSee[2];uniform float uEtir;uniform vec3 uEye;varying vec3 vWP,vOP,vWN;\n'+(det?DETAIL:'')+s.fragmentShader
       .replace('#include <dithering_fragment>',`#include <dithering_fragment>
         {float d=1.;vec3 p=vWP,o=vOP,n=normalize(vWN),v=normalize(uEye-vWP);
-        ${det>0&&det<6||det>10?`float cd=distance(uEye,p);for(int i=0;i<2;i++){vec4 h=uSee[i];if(h.z>0.&&cd<h.w-.9){float q=length((gl_FragCoord.xy-h.xy)*vec2(1.,1.6))/h.z;if(q<1.&&dh(floor(gl_FragCoord.xy)*.713)>smoothstep(.55,1.,q)*.9+.05)discard;}}`:''}
+        ${det>0&&det<6||det>10?`float cd=distance(uEye,p);for(int i=0;i<2;i++){vec4 h=uSee[i];if(h.z>0.&&cd<h.w-.9){float q=length((gl_FragCoord.xy-h.xy)*vec2(1.,uEtir))/h.z;if(q<1.&&dh(floor(gl_FragCoord.xy)*.713)>smoothstep(.55,1.,q)*.9+.05)discard;}}`:''}
         ${body}
         gl_FragColor.rgb*=d;${rimK?`gl_FragColor.rgb+=(gl_FragColor.rgb*.8+.12)*pow(1.-abs(dot(n,v)),2.5)*${rimK*2};`:''}}
         gl_FragColor.a=uId;`)};return m}
 const uMousse={value:new THREE.Color()};      // mousse des rochers, ou neige
 const uWind={value:0},uEye={value:new THREE.Vector3()};      // three.js ne donne pas cameraPosition aux matières Lambert : on la fournit
 /* percée : le décor s'ajoure devant le héros et sa cible (x, y et rayon en cellules, w = distance à la caméra) */
+const uEtir={value:1.6};   // hauteur d'un point de l'image par rapport à sa largeur
 const uSee={value:[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)]};
 const GEO={box:new THREE.BoxGeometry(1,1,1),sph:new THREE.SphereGeometry(.5,14,10),cyl:new THREE.CylinderGeometry(.5,.5,1,14),cone:new THREE.ConeGeometry(.5,1,8),pin:new THREE.ConeGeometry(.5,1,12,4),
   roof:new THREE.ConeGeometry(.5,1,4),oct:new THREE.OctahedronGeometry(.5),cap:new THREE.SphereGeometry(.5,16,8,0,6.2832,0,1.5708),frust:new THREE.CylinderGeometry(.32,.5,1,14),chest:new THREE.CylinderGeometry(.5,.37,1,14),ico:new THREE.IcosahedronGeometry(.5,2),rock:new THREE.IcosahedronGeometry(.5,0),bow:new THREE.TorusGeometry(.4,.04,4,10,Math.PI)};
@@ -1792,7 +1793,7 @@ function props(){const Z=MONDE[ZONE],th=Z.theme,[fh,fv,fs,fl]=th.feuille;
   walls.forEach((i,n)=>{const h=1.4+hash[i]*1.3,x=i%W+.5,z=((i/W)|0)+.5;c.setHSL(.65,.16,.42+hash[i]*.14);put(wall,n*2,x,h/2,z,1,h,1,0);
     c.offsetHSL(0,0,.08);put(wall,n*2+1,x+(h2(i)-.5)*.2,h+.12,z,.7+h2(i)*.3,.24,.75,0)});
   // rochers, buissons, roseaux
-  const rock=inst('rocher',M('#ffffff',1,.06,13),rocks.length*2);
+  const rock=inst('rocher',M('#ffffff',.9,.06,13),rocks.length*2);
   rocks.forEach((i,n)=>{const [x,z]=at(i),y=groundY(x,z),h=hash[i];if(Z.terres)c.setHSL(...(Z.terres==='cendres'?[.05,.1,.26+h*.12]:Z.terres==='noire'?[.72,.1,.26+h*.12]:[th.sol[0],.1,th.sol[2]+.06+h*.12]));else c.setHSL(.62,.1,.45+h*.15);put(rock,n*2,x,y+.16,z,.6+h*.3,.4+h*.2,.55,h*6);c.offsetHSL(0,0,-.08);put(rock,n*2+1,x+.32,y+.08,z+.12,.3,.22,.3,h*3)});
   const bush=inst('feuilles',M('#ffffff',6,0,11),bushes.length*2);
   bushes.forEach((i,n)=>{const [x,z]=at(i),y=groundY(x,z),h=hash[i];c.setHSL(fh+.03+h*fv,fs,fl-.04+h*.12);put(bush,n*2,x,y+.22,z,.75,.5,.7,h*6);c.offsetHSL(0,0,.07);put(bush,n*2+1,x+.25,y+.3,z-.1,.5,.42,.5,h*2)});
@@ -2648,10 +2649,10 @@ function flambee(x,z,r,col,life){const g=groundY(x,z);embrase(x,g+.45,z,r*.75,co
 /* ================= Le temps qu'il fait et la vie du décor =================
    Pluie, neige, feuilles et spores sont calculées par la carte graphique : elles ne coûtent presque rien au téléphone.
    Le niveau d'image (Réglages) règle leur nombre, la brume, les rayons et les petites bêtes. */
-const NIVEAUX=['Légère','Équilibrée','Riche'];
-const image={choix:'auto',n:2,lire(){try{const c=localStorage.getItem('glyphe-image');if(c==='0'||c==='1'||c==='2')this.choix=c}catch(e){}this.poser(this.choix==='auto'?2:+this.choix)},
-  suivant(){this.choix={auto:'2','2':'1','1':'0','0':'auto'}[this.choix];try{localStorage.setItem('glyphe-image',this.choix)}catch(e){}this.poser(this.choix==='auto'?2:+this.choix);resize()},
-  poser(n){this.n=n;herbe.share=[.45,.8,1][n];dprCap=[2,2.5,3][n]},nom(){return this.choix==='auto'?'Automatique ('+NIVEAUX[this.n].toLowerCase()+')':NIVEAUX[this.n]}};
+const NIVEAUX=['Légère','Équilibrée','Riche','Très fine'];
+const image={choix:'auto',n:2,lire(){try{const c=localStorage.getItem('glyphe-image');if(c==='0'||c==='1'||c==='2'||c==='3')this.choix=c}catch(e){}this.poser(this.choix==='auto'?2:+this.choix)},
+  suivant(){this.choix={auto:'3','3':'2','2':'1','1':'0','0':'auto'}[this.choix];try{localStorage.setItem('glyphe-image',this.choix)}catch(e){}this.poser(this.choix==='auto'?2:+this.choix);resize()},
+  poser(n){this.n=n;herbe.share=[.45,.8,1,1][n];dprCap=[2,2.5,3,3][n]},nom(){return this.choix==='auto'?'Automatique ('+NIVEAUX[this.n].toLowerCase()+')':NIVEAUX[this.n]}};
 /* par carte : brume [couleur, densité], ce qui tombe, et part du temps passée sous la pluie */
 const CLIMAT={clairval:{brume:['#8fb0d8',.34],pluie:.28},rousse:{brume:['#e0a070',.3],chute:'feuilles',pluie:.18},marais:{brume:['#6ad8c0',.62],chute:'spores',pluie:.3},cimes:{brume:['#c8dcff',.42],chute:'neige',pluie:0},port:{brume:['#a8bccc',.5],pluie:.2},ambre:{brume:['#e8c08a',.26],chute:'feuilles',pluie:.1},neige:{brume:['#c8dcff',.36],chute:'neige',pluie:0},cendres:{brume:['#8a5a48',.5],chute:'cendre',pluie:0},noire:{brume:['#6a4a90',.5],chute:'feuilles',pluie:0},noyees:{brume:['#6aa0a8',.5],chute:'spores',pluie:0},ambrees:{brume:['#b08a58',.4],pluie:0},glacier:{brume:['#c8dcf0',.42],chute:'neige',pluie:0},envers:{brume:['#c8bca8',.4],chute:'feuilles',pluie:0},arene:{brume:['#8a1424',.2],pluie:0},ville:{brume:['#aab0c4',.3],pluie:0},salle:{brume:['#000000',0],pluie:0}};
 const CHUTES={pluie:{n:1500,v:15,t:[.055,.75],vent:2.6,balance:0,col:'#a8c8f0',id:.2192},neige:{n:900,v:1.5,t:[.13,.12],vent:.7,balance:.5,col:'#f4f8ff',id:.6},feuilles:{n:170,v:1,t:[.26,.2],vent:1,balance:1.1,col:'#ff9a4a',id:.6},cendre:{n:460,v:.8,t:[.12,.1],vent:.9,balance:.7,col:'#b8a89c',id:.6},spores:{n:190,v:-.42,t:[.12,.1],vent:.15,balance:.6,col:'#9affe0',id:.5}};
@@ -3619,10 +3620,16 @@ function salves(n,r,dt,v,b,id,col,suit){const x0=P.x,y0=P.y;P.toupie=n*dt;for(le
 const GLYPHS=" .,:;!+ixzXO0Q8&$#MW@'|/\\*o-~=()_ZSNHEKDBRA4569%esc";      // les 32 premiers ont un rôle fixe ; ensuite, lettres et chiffres pour varier les matières
 const stage=$('stage'),ov=$('ov'),octx=ov.getContext('2d');octx.lineJoin='round';
 let odpr=1,dpr=1,devW=0,devH=0,cellW=8,cellH=13,cols=1,rows=1,gridW=1,gridH=1,atlasTex=null;
+/* taille des signes du décor naturel (sol, herbe, arbres, rochers), en cases. Personnages, monstres, bâtiments, eau, cascades et fleurs restent à 1. */
+const uGros={value:1};
+/* rendu épuré : une image douce dessous, et des signes seulement là où la lumière accroche. Le sol reste calme. */
+const uPur={value:1};
+/* finesse de l'image sous les signes : nombre de points par case, dans les deux sens */
+const fin={x:2,y:2};
 const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
-  uniforms:{tScene:{value:rtScene.texture},tBloom:{value:null},tAtlas:{value:null},uCell:{value:new THREE.Vector2(8,13)},uGrid:{value:new THREE.Vector2(1,1)},uTime:{value:0},uN:{value:GLYPHS.length},uInvVP:{value:new THREE.Matrix4()},uCam:{value:new THREE.Vector3()},uNight:{value:0},uCalme:{value:1},uNoir:{value:new THREE.Vector3(0,0,0)},uFiche,uGS:{value:new THREE.Vector2(20,14)},},
+  uniforms:{tScene:{value:rtScene.texture},tBloom:{value:null},tAtlas:{value:null},uCell:{value:new THREE.Vector2(8,13)},uGrid:{value:new THREE.Vector2(1,1)},uTime:{value:0},uN:{value:GLYPHS.length},uInvVP:{value:new THREE.Matrix4()},uCam:{value:new THREE.Vector3()},uNight:{value:0},uCalme:{value:1},uNoir:{value:new THREE.Vector3(0,0,0)},uFiche,uGros,uPur,uGS:{value:new THREE.Vector2(20,14)},},
   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`precision highp float;uniform sampler2D tScene;uniform vec2 uGrid;uniform float uTime,uN,uNight,uCalme,uFiche;uniform vec3 uNoir;uniform vec2 uGS;uniform mat4 uInvVP;uniform vec3 uCam;uniform vec4 uK[12];uniform float uRay[12];uniform vec3 uLC[12];uniform float uAsp;
+  fragmentShader:`precision highp float;uniform sampler2D tScene;uniform vec2 uGrid;uniform float uTime,uN,uNight,uCalme,uFiche,uGros,uPur;uniform vec3 uNoir;uniform vec2 uGS;uniform mat4 uInvVP;uniform vec3 uCam;uniform vec4 uK[12];uniform float uRay[12];uniform vec3 uLC[12];uniform float uAsp;
   float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float type(float a){return floor(a*10.+.5);}
   float qui(float a){float t=type(a);return t==1.||t==6.?max(0.,floor((a*10.-t)/.09+.5)):0.;}
@@ -3643,12 +3650,16 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
     else{i=clamp(floor(pow(l,.75)*24.),1.,20.);f=.1+pow(l,.65)*1.15;}
     return vec4(min(hue*f,1.),(i*4.+2.)/255.);}
   void main(){
-    vec2 cell=floor(gl_FragCoord.xy),uv=(cell+.5)/uGrid;
+    vec2 cell=floor(gl_FragCoord.xy),uv=(cell+.6)/uGrid;
     if(uFiche>.5){gl_FragColor=cabine(cell);return;}
-    vec4 s=texture2D(tScene,uv);float id=floor(s.a*10.+.5);vec3 c=s.rgb;float L=dot(c,vec3(.3,.59,.11));
+    vec4 s=texture2D(tScene,uv);float gr=1.;
+    if(uGros>1.5){vec2 b=floor(cell/uGros)*uGros;vec3 m=vec3(0.);bool nat=true;float n=0.;   // un bloc entier de décor naturel prend une grande lettre ; s'il touche autre chose, il garde les petites
+      for(int j=0;j<3;j++)for(int i=0;i<3;i++){if(float(i)>=uGros||float(j)>=uGros)continue;vec4 t=texture2D(tScene,(b+vec2(float(i),float(j))+.5)/uGrid);float k=type(t.a);if(k==1.&&t.a>.095||k==3.||k==5.||k>6.5||k==2.&&t.a>.236||qui(t.a)>0.)nat=false;m+=t.rgb;n+=1.;}
+      if(nat){gr=uGros;uv=(b+uGros*.5)/uGrid;s=vec4(m/n,texture2D(tScene,(b+floor(uGros*.5)+.5)/uGrid).a);cell=floor(cell/uGros);}}
+float id=floor(s.a*10.+.5);vec3 c=s.rgb;float L=dot(c,vec3(.3,.59,.11));
     vec4 wp=uInvVP*vec4(uv*2.-1.,.5,1.);vec3 dir=normalize(wp.xyz/wp.w-uCam);
     vec2 g=uCam.xz+dir.xz*(-uCam.y/min(dir.y,-.001));
-    vec2 gc=floor(g*uGS);float h=hash(gc),h2=hash(gc+17.3);
+    vec2 gc=floor(g*uGS/gr);float h=hash(gc),h2=hash(gc+17.3);
     float perso=qui(s.a);      // 0 : décor ; sinon le rôle du personnage
     if(perso>0.)L=L*.95+(perso<1.5?.1:.07);
     float idx=0.,gain=1.,Lb=L;vec3 col=c;
@@ -3691,31 +3702,42 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
     {float sat=perso>0.?.78:id>4.5&&id<5.5?.95:id>6.5?.75:id>2.5&&id<3.5?.6:id>1.5&&id<2.5&&o>2.8?1.:.42+.5*smoothstep(.5,.85,max(c.r,max(c.g,c.b)));hue=mix(hue,mix(vec3(dot(hue,vec3(.3,.59,.11))),hue,sat),uCalme);}
     // la cible prend une teinte dorée, un monstre qui attaque une teinte rouge
     if(perso>1.5&&perso<3.5)hue=mix(hue,perso>2.5?vec3(1.,.86,.42):vec3(1.,.5,.42),perso>2.5?.3:.24);
-    float br=clamp(perso>0.&&id<1.5?.1+pow(max(Lb,0.),.72)*1.22:pow(max(Lb,0.),.42)*1.2,0.,1.)*gain;   // personnages : plus d'écart entre clair et sombre, pour lire les matières
+    float br=clamp(perso>1.5&&(id<1.5||id>5.5)?.1+.86*pow(clamp(Lb,0.,1.),1.25):perso>0.&&id<1.5?(uPur>.5?.06+.86*clamp(Lb,0.,1.):.1+pow(max(Lb,0.),.72)*1.22):pow(max(Lb,0.),.42)*1.2,0.,1.)*gain;   // personnages : plus d'écart entre clair et sombre, pour lire les matières
     // noir et blanc : uNoir = force, part de teinte laissée au décor, part laissée aux personnages. Les lumières gardent leur couleur.
     if(uNoir.x>0.&&!(id>4.5&&id<5.5)&&id<6.5){float g=dot(hue,vec3(.3,.59,.11));vec3 n;
-      if(perso>0.){n=mix(vec3(mix(g,1.,.45)),hue,perso<1.5?uNoir.z:perso>3.5&&perso<4.5?uNoir.z*.7:uNoir.z*.35);
+      if(perso>0.){n=mix(vec3(mix(g,1.,.3)),hue,perso<1.5?uNoir.z:perso>3.5&&perso<4.5?uNoir.z*.7:uNoir.z*.62);
         if(perso>2.5&&perso<3.5)n=mix(n,vec3(1.,.8,.3),.5);else if(perso>1.5&&perso<2.5)n=mix(n,vec3(1.,.36,.28),.55);br*=1.14;}
       else{n=mix(vec3(g),hue,id>1.5&&id<2.5&&o>2.8?min(1.,uNoir.y*2.9):id>2.5&&id<3.5&&o>1.5?min(1.,uNoir.y*2.):uNoir.y);br*=mix(1.,.52+.58*br,uNoir.x);}
       hue=mix(hue,n,uNoir.x);}
-    gl_FragColor=vec4(min(hue*br,1.),(idx*4.+2.)/255.);
+    if(uPur>.5&&perso<.5&&id<6.5&&!(id>4.5&&id<5.5)){float t=hash(gc+41.7),p;   // part des cases qui gardent leur signe, selon la matière et la lumière
+      if(id>3.5&&id<4.5)p=.05+.5*smoothstep(.22,.42,L);
+      else if(id>1.5&&id<2.5)p=o>2.8?1.:.1+.75*smoothstep(.07,.26,L);
+      else if(id>2.5&&id<3.5)p=o>1.5?.25+.5*smoothstep(.3,.8,L):idx>28.5?1.:.02+.7*smoothstep(.12,.3,L);
+      else if(id>5.5)p=.08+.85*smoothstep(.16,.42,L);
+      else p=.15+.75*smoothstep(.12,.4,L);
+      if(t>p)idx=0.;br=min(br*1.15,1.);}
+    gl_FragColor=vec4(min(hue*br,1.),(idx*4.+(gr>1.5?3.:2.))/255.);
   }`});
 /* Deux temps : le choix du signe et de sa couleur se fait une fois par caractère (postMat, vers rtCell) ;
    la passe finale, à la définition de l'écran, ne fait que poser le dessin du signe. */
 const rtCell=new THREE.WebGLRenderTarget(8,8,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false});
 const finalMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
-  uniforms:{tCell:{value:rtCell.texture},tLit:{value:null},tBloom:postMat.uniforms.tBloom,tAtlas:postMat.uniforms.tAtlas,uCell:postMat.uniforms.uCell,uGrid:postMat.uniforms.uGrid,uN:postMat.uniforms.uN,uCalme:postMat.uniforms.uCalme,uNoir:postMat.uniforms.uNoir,uFiche},
+  uniforms:{tCell:{value:rtCell.texture},tLit:{value:null},tBloom:postMat.uniforms.tBloom,tAtlas:postMat.uniforms.tAtlas,uCell:postMat.uniforms.uCell,uGrid:postMat.uniforms.uGrid,uN:postMat.uniforms.uN,uCalme:postMat.uniforms.uCalme,uNoir:postMat.uniforms.uNoir,uFiche,uGros,uPur,uFin:{value:new THREE.Vector2(1,1)}},
   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`precision highp float;uniform sampler2D tCell,tLit,tBloom,tAtlas;uniform vec2 uCell,uGrid;uniform float uN,uCalme,uFiche;uniform vec3 uNoir;
-  void main(){vec2 q=gl_FragCoord.xy/uCell,loc=fract(q),uv=(floor(q)+.5)/uGrid;vec4 g=texture2D(tCell,uv);float val=floor(g.a*255.+.5),idx=floor(val*.25);if(val-idx*4.>2.5)loc=(mod(floor(q),2.)+loc)*.5;   // grande lettre : elle couvre quatre cases
+  fragmentShader:`precision highp float;uniform sampler2D tCell,tLit,tBloom,tAtlas;uniform vec2 uCell,uGrid;uniform float uN,uCalme,uFiche,uGros,uPur;uniform vec3 uNoir;uniform vec2 uFin;
+  vec3 doux(vec2 p){p-=.5;vec2 i=floor(p),f=smoothstep(0.,1.,p-i);vec2 e=vec2(1.,0.);   // image lissée entre les cases
+    return mix(mix(texture2D(tLit,(i+.5)/uFin).rgb,texture2D(tLit,(i+e+.5)/uFin).rgb,f.x),mix(texture2D(tLit,(i+e.yx+.5)/uFin).rgb,texture2D(tLit,(i+1.5)/uFin).rgb,f.x),f.y);}
+  void main(){vec2 q=gl_FragCoord.xy/uCell,loc=fract(q),uv=(floor(q)+.5)/uGrid;vec4 g=texture2D(tCell,uv);float val=floor(g.a*255.+.5),idx=floor(val*.25);if(val-idx*4.>2.5){float n=uFiche>.5?2.:uGros;loc=(mod(floor(q),n)+loc)/n;}   // grande lettre : elle couvre plusieurs cases
     float m=texture2D(tAtlas,vec2((idx+loc.x)/uN,loc.y)).r;
-    vec3 bg=texture2D(tLit,uv).rgb*.26,bl=texture2D(tBloom,q/uGrid).rgb;bg=mix(bg,mix(vec3(dot(bg,vec3(.3,.59,.11))),bg,.4),uCalme);bg=mix(bg,mix(vec3(dot(bg,vec3(.3,.59,.11))),bg,uNoir.y),uNoir.x);if(uFiche>.5){bg*=.2;bl*=.8;}
+    bool pur=uPur>.5&&uFiche<.5;vec3 bg=pur?doux(q/uGrid*uFin):texture2D(tLit,uv).rgb*.26,bl=texture2D(tBloom,q/uGrid).rgb;bg=mix(bg,mix(vec3(dot(bg,vec3(.3,.59,.11))),bg,.4),uCalme);bg=mix(bg,mix(vec3(dot(bg,vec3(.3,.59,.11))),bg,uNoir.y),uNoir.x);if(uFiche>.5){bg*=.2;bl*=.8;}
+    if(pur){float l=dot(bg,vec3(.3,.59,.11));vec2 d=(q/uGrid-vec2(.5,.52))*vec2(1.5,1.);float v=1.12-.5*smoothstep(.2,.95,length(d));   // contraste : les bords se calment, le héros reste dans la lumière
+      bg*=(.34+.36*smoothstep(.04,.8,l))*v;bg+=vec3(.034,.04,.048);g.rgb*=v*clamp(l/max(dot(texture2D(tLit,(floor(q)+.6)/uGrid).rgb,vec3(.3,.59,.11)),.02),.45,1.4);}   // le signe suit le modelé fin de l'image
     vec3 c=mix(bg,g.rgb,m)+bl*(.45+.9*m);float mx=max(c.r,max(c.g,c.b));   // trop de lumière : la teinte reste, au lieu de virer au blanc
     gl_FragColor=vec4(mx>1.?mix(c/mx,vec3(1.),min(.3,(mx-1.)*.22)):c,1.);}`});
 const postScene=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),finalMat);quad.frustumCulled=false;postScene.add(quad);
 function buildAtlas(){
-  const n=GLYPHS.length,k=uFiche.value?2:1,w=cellW*k,h=cellH*k,cv=document.createElement('canvas');cv.width=n*w;cv.height=h;const x=cv.getContext('2d');   // cabine : dessin deux fois plus fin, pour les grandes lettres
+  const n=GLYPHS.length,k=uFiche.value?2:uGros.value,w=cellW*k,h=cellH*k,cv=document.createElement('canvas');cv.width=n*w;cv.height=h;const x=cv.getContext('2d');   // cabine : dessin deux fois plus fin, pour les grandes lettres
   x.fillStyle='#000';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
   x.font=(cellW<7?'700 ':'800 ')+Math.min(h*.95,w/.6)+'px '+FONT;
   for(let i=0;i<n;i++){x.save();x.beginPath();x.rect(i*w,0,w,h);x.clip();x.fillText(GLYPHS[i],i*w+w/2,h/2+.5);x.restore()}
@@ -3742,9 +3764,10 @@ function resize(){
 function grille(force){
   const c=uFiche.value?Math.max(4,1.6*dpr):Math.max(4,Math.round(1.75*dpr))*Math.pow(Math.max(1,14/zoom.v),.62);if(cellW&&!force&&Math.abs(c-cellW)<.62)return;
   cellW=Math.round(c);cellH=Math.round(cellW*1.6);cols=Math.ceil(devW/cellW);rows=Math.ceil(devH/cellH);gridW=cols*cellW;gridH=rows*cellH;
-  rtScene.setSize(cols,rows);rtRefl.setSize(cols,rows);rtCell.setSize(cols,rows);sizeLights();
+  [fin.x,fin.y]=[[1,1],[1,1],[2,2],[3,5]][image.n];uEtir.value=1.6*fin.x/fin.y;   // une case est plus haute que large : « Très fine » y met des points presque carrés
+  rtScene.setSize(cols*fin.x,rows*fin.y);rtRefl.setSize(cols,rows);rtCell.setSize(cols,rows);sizeLights();
   camera.aspect=camR.aspect=gridW/gridH;camera.updateProjectionMatrix();camR.updateProjectionMatrix();
-  postMat.uniforms.uCell.value.set(cellW,cellH);postMat.uniforms.uGrid.value.set(cols,rows);waterMat.uniforms.uRes.value.set(cols,rows);buildAtlas();
+  postMat.uniforms.uCell.value.set(cellW,cellH);postMat.uniforms.uGrid.value.set(cols,rows);waterMat.uniforms.uRes.value.set(cols*fin.x,rows*fin.y);finalMat.uniforms.uFin.value.set(cols*fin.x,rows*fin.y);buildAtlas();
 }
 const _v=new THREE.Vector3(),ray=new THREE.Raycaster(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0),_hit=new THREE.Vector3();
 function scr(x,y,z){_v.set(x,y,z).project(camera);return [(_v.x+1)/2*gridW/dpr,(devH-(_v.y+1)/2*gridH)/dpr,_v.z<1]}
@@ -3810,7 +3833,7 @@ const blurMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniform
 const passScene=new THREE.Scene(),passQuad=new THREE.Mesh(quad.geometry,litMat);passQuad.frustumCulled=false;passScene.add(passQuad);
 function pass(mat,rt){passQuad.material=mat;renderer.setRenderTarget(rt);renderer.render(passScene,postCam)}
 postMat.uniforms.tScene.value=finalMat.uniforms.tLit.value=rtLit.texture;postMat.uniforms.tBloom.value=rtB1.texture;
-function sizeLights(){rtLit.setSize(cols,rows);const w=Math.max(1,cols>>1),h=Math.max(1,rows>>1);rtB1.setSize(w,h);rtB2.setSize(w,h);haloA.setSize(w,h);haloB.setSize(w,h);brightMat.uniforms.uPx.value.set(1/cols,1/rows);brightMat.uniforms.uAsp.value=litMat.uniforms.uAsp.value=gridW/gridH;litMat.uniforms.uPx.value.set(1/cols,1/rows)}
+function sizeLights(){rtLit.setSize(cols*fin.x,rows*fin.y);const w=Math.max(1,cols>>1),h=Math.max(1,rows>>1);rtB1.setSize(w,h);rtB2.setSize(w,h);haloA.setSize(w,h);haloB.setSize(w,h);brightMat.uniforms.uPx.value.set(1/cols,1/rows);brightMat.uniforms.uAsp.value=litMat.uniforms.uAsp.value=gridW/gridH;litMat.uniforms.uPx.value.set(1/cols,1/rows)}
 Object.assign(postMat.uniforms,{uK:litMat.uniforms.uK,uRay:litMat.uniforms.uRay,uLC:litMat.uniforms.uLC,uAsp:litMat.uniforms.uAsp});
 /* appelé à chaque image : lumières brèves d'abord, puis celles du décor et des êtres, les plus proches en premier */
 function lightPasses(t){
@@ -3890,7 +3913,7 @@ function sync(t,dt){
   camera.lookAt(camT);camera.updateMatrixWorld();
   scene.fog.near=dist+5;scene.fog.far=dist+36;waterMat.uniforms.uFogN.value=dist+5;waterMat.uniforms.uFogF.value=dist+36;
 }
-const see=(v,x,y,z,r)=>{const [sx,sy]=scr(x,y,z);v.set(sx*dpr/cellW,(devH-sy*dpr)/cellH,r*rows*7/viewD,camera.position.distanceTo(_v.set(x,y,z)))};
+const see=(v,x,y,z,r)=>{const [sx,sy]=scr(x,y,z);v.set(sx*dpr/cellW*fin.x,(devH-sy*dpr)/cellH*fin.y,r*rows*fin.x*7/viewD,camera.position.distanceTo(_v.set(x,y,z)))};
 function render(t){
   {const f=ward===true&&wardK>.45?1:0;if(f!==uFiche.value){uFiche.value=f;grille(true)}}
   const see0=()=>{const ab=P.abri=(P.abri||0)+((map[P.x+P.y*W]===T.TREE?1:0)-(P.abri||0))*.12;see(uSee.value[0],hero.g.position.x,hero.g.position.y+1.1,hero.g.position.z,.5+ab*.3);uSee.value[0].w+=ab*.85;   // sous un arbre, le feuillage s'ouvre davantage
@@ -5142,7 +5165,8 @@ function start(d){
       saveT+=dt;if(saveT>6){saveT=0;save()}
     }
     zoom.maj(Math.min(.05,raw/1000));sync(t,dt);render(t);overlay(t);son.tick(dt);
-    fN++;fT+=dt;if(fT>3){slow=fN/fT<22?slow+1:0;if(fN/fT<27&&image.choix==='auto'&&image.n>0&&!window.__noAdapt){image.poser(image.n-1);resize()}else if(fN/fT<27&&herbe.share>.45&&!window.__noAdapt)herbe.share=Math.max(.4,herbe.share-.15);if(slow>=2&&dprCap>2&&!window.__noAdapt){dprCap=Math.max(2,Math.min(dprCap,window.devicePixelRatio||1)-.5);resize();slow=0}fN=0;fT=0}
+    fN++;fT+=dt;if(fT>3){slow=fN/fT<22?slow+1:0;if(fN/fT<27&&image.choix==='auto'&&image.n>0&&!window.__noAdapt){image.poser(image.n-1);resize()}else if(fN/fT<27&&herbe.share>.45&&!window.__noAdapt)herbe.share=Math.max(.4,herbe.share-.15);if(slow>=2&&image.n===3&&!window.__noAdapt){image.choix='2';image.poser(2);try{localStorage.setItem('glyphe-image','2')}catch(e){}resize();slow=0;say('Image très fine trop lourde ici : retour à Riche.')}
+    if(slow>=2&&dprCap>2&&!window.__noAdapt){dprCap=Math.max(2,Math.min(dprCap,window.devicePixelRatio||1)-.5);resize();slow=0}fN=0;fT=0}
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -5155,7 +5179,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='355cc13264e6';let occupe=false;
+<script>(()=>{const V='507bb20816c5';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}

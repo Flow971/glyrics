@@ -110,19 +110,19 @@ const map=new Uint8Array(W*H),hash=new Float32Array(W*H),LAKES=[],HOUSES=[];
 /* Le monde : quatre cartes reliées par des passages, chacune avec son niveau, ses monstres et ses couleurs.
    mobs : zones d'apparition ; passages : case de départ, carte d'arrivée, case d'arrivée ; theme : couleurs et végétation. */
 const MONDE={
-  clairval:{nom:'Clairval',niv:'1 à 5',graine:20261223,repos:[24,24],marchande:[26,22],forgeron:[22,22],lacs:[[31,31,5],[10,37,5],[15,39,3],[40,6,3]],maisons:[[18,19],[29,19],[18,28]],
+  clairval:{nom:'Clairval',niv:'1 à 5',graine:20261223,repos:[24,24],marchande:[26,22],forgeron:[22,22],lacs:[[31,31,5],[10,37,5],[15,39,3],[40,6,3]],cascades:[[39,3,3],[9,32,2]],fleurs:{c:['#ff1a20','#ffe9cc'],s:11.65},maisons:[[18,19],[29,19],[18,28]],
     mobs:[{type:'bulbille',x0:15,y0:14,x1:33,y1:33,n:14},{type:'bulbille',x0:18,y0:33,x1:40,y1:44,n:6},{type:'moussu',x0:2,y0:4,x1:15,y1:27,n:8},{type:'moussu',x0:33,y0:10,x1:45,y1:26,n:6},{type:'golem',x0:21,y0:5,x1:27,y1:8,n:1}],
     passages:[{x:45,y:24,vers:'rousse',a:[4,24]},{x:2,y:24,vers:'marais',a:[43,20]},{x:24,y:4,vers:'cimes',a:[24,43]}],
     theme:{sol:[.38,.5,.17],chemin:[.11,.25,.3],brins:['#0d2b17','#2b9e45','#57bd5c'],haut:1,voile:[1,1,1],pins:.32,feuille:[.3,.12,.55,.34],vif:[.07,.78],eau:[.6,.4,.07]}},
-  rousse:{nom:'Combe rousse',niv:'6 à 11',graine:4107,repos:[7,24],lacs:[[34,12,4],[22,38,3]],maisons:[],clairieres:[[7,24,5],[24,22,6],[38,34,6],[14,10,5],[36,18,4]],pierres:[[37,33],[39,36],[35,35],[40,32]],
+  rousse:{nom:'Combe rousse',niv:'6 à 11',graine:4107,repos:[7,24],lacs:[[34,12,4],[22,38,3]],cascades:[[33,7,3]],fleurs:{c:['#ffa416','#fff0d0'],s:4.2},maisons:[],clairieres:[[7,24,5],[24,22,6],[38,34,6],[14,10,5],[36,18,4]],pierres:[[37,33],[39,36],[35,35],[40,32]],
     mobs:[{type:'glandin',x0:14,y0:14,x1:33,y1:32,n:12},{type:'glandin',x0:6,y0:4,x1:22,y1:15,n:6},{type:'feuillard',x0:29,y0:26,x1:45,y1:44,n:8},{type:'feuillard',x0:28,y0:8,x1:44,y1:22,n:4}],
     passages:[{x:2,y:24,vers:'clairval',a:[43,24]},{x:38,y:45,vers:'marais',a:[10,6]},{x:45,y:18,vers:'ambre',a:[6,26]}],
     theme:{sol:[.08,.45,.16],chemin:[.075,.42,.42],brins:['#2e1608','#b5602a','#e2a24a'],haut:.85,voile:[1.35,.95,.8],pins:.08,feuille:[.02,.1,.75,.42],vif:[.13,.03],sapin:[.05,.62,.26],eau:[.6,.35,.07],feuilles:'#ff9a4a'}},
-  marais:{nom:'Marais des lueurs',niv:'12 à 18',graine:9931,repos:[40,20],lacs:[[12,14,5],[20,26,5],[32,34,6],[12,38,5],[30,10,4],[40,28,3],[24,16,3]],maisons:[],clairieres:[[40,20,4],[26,22,3],[10,6,3]],champis:1,
+  marais:{nom:'Marais des lueurs',niv:'12 à 18',graine:9931,repos:[40,20],lacs:[[12,14,5],[20,26,5],[32,34,6],[12,38,5],[30,10,4],[40,28,3],[24,16,3]],cascades:[[31,27,3]],fleurs:{c:['#a45cff','#d8f4ea'],s:2.9},maisons:[],clairieres:[[40,20,4],[26,22,3],[10,6,3]],champis:1,
     mobs:[{type:'lanternin',x0:20,y0:6,x1:44,y1:26,n:12},{type:'lanternin',x0:4,y0:4,x1:18,y1:22,n:5},{type:'crapaud',x0:4,y0:22,x1:26,y1:44,n:8},{type:'crapaud',x0:26,y0:28,x1:44,y1:44,n:5}],
     passages:[{x:45,y:20,vers:'clairval',a:[4,24]},{x:10,y:3,vers:'rousse',a:[38,42]},{x:2,y:30,vers:'port',a:[41,24]}],
     theme:{sol:[.46,.4,.11],chemin:[.13,.24,.33],brins:['#06211f','#1f7a68','#58c49a'],haut:1.35,voile:[.6,1.35,1.2],pins:.12,feuille:[.42,.12,.4,.22],vif:[.75,.55],eau:[.5,.6,.08],feuilles:'#7affd8'}},
-  cimes:{nom:'Cimes de givre',niv:'20 à 30',graine:777,repos:[24,40],lacs:[[13,30,4],[36,24,5]],maisons:[],clairieres:[[24,40,5],[24,26,6],[24,10,8],[10,16,4],[38,36,4]],pierres:[[17,8],[31,8],[17,14],[31,14],[20,5],[28,5]],glace:1,dense:.6,
+  cimes:{nom:'Cimes de givre',niv:'20 à 30',graine:777,repos:[24,40],lacs:[[13,30,4],[36,24,5]],cascades:[[35,18,3]],fleurs:{c:['#5aa8ff','#ffffff'],s:5.1,seuil:.95},maisons:[],clairieres:[[24,40,5],[24,26,6],[24,10,8],[10,16,4],[38,36,4]],pierres:[[17,8],[31,8],[17,14],[31,14],[20,5],[28,5]],glace:1,dense:.6,
     mobs:[{type:'givrelin',x0:6,y0:22,x1:42,y1:40,n:14},{type:'cerf',x0:4,y0:10,x1:18,y1:26,n:5},{type:'cerf',x0:30,y0:10,x1:44,y1:26,n:5},{type:'aieul',x0:21,y0:8,x1:27,y1:12,n:1}],
     passages:[{x:24,y:45,vers:'clairval',a:[24,12]},{x:45,y:34,vers:'neige',a:[6,26]}],
     theme:{sol:[.58,.25,.42],chemin:[.6,.2,.62],brins:['#3a5570','#9fc4dc','#eef8ff'],haut:.55,voile:[1.1,1.3,1.8],pins:.92,feuille:[.5,.08,.25,.6],vif:[.55,.6],eau:[.55,.5,.12],feuilles:'#ffffff'}}
@@ -159,9 +159,20 @@ function genSauvage(z){const r=mulberry(z.graine),s=z.graine%97,dense=(x,y)=>Mat
 /* relief : hauteur par case, puis par sommet */
 const tileH=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return .4;const t=map[x+y*W];if(t===T.WATER)return -1;if(t===T.PATH||t===T.FLOOR||t===T.WALL||t===T.HOUSE)return 0;return .1+.55*((Math.sin(x*.45)+Math.cos(y*.38)+Math.sin((x+y)*.21))/6+.5)};
 const hv=new Float32Array((W+1)*(H+1));
+/* sentiers : des cascades et des coins de chasse vers le chemin le plus proche. Le tracé évite l'eau et serpente un peu ; il ne change que l'aspect et le relief, tout y reste praticable. */
+function tracerSentiers(z){
+  const s=(z.graine||7)%89,pas=(x,y)=>{const t=map[x+y*W];return x>1&&y>1&&x<W-2&&y<H-2&&t!==T.WATER&&t!==T.HOUSE&&t!==T.WALL},prix=(x,y)=>1+2.4*(.5+.5*Math.sin(x*.8+s)*Math.cos(y*.7-s))+(map[x+y*W]===T.TREE?1.5:0);
+  const buts=[...(z.cascades||[]).map(c=>[c[0]+(c[2]>>1),c[1]+5]),...z.mobs.map(m=>[(m.x0+m.x1)>>1,(m.y0+m.y1)>>1])];
+  for(const [bx,by] of buts){let d0=null;for(let q=0;q<9&&!d0;q++)for(let y=by-q;y<=by+q&&!d0;y++)for(let x=bx-q;x<=bx+q;x++)if(pas(x,y)){d0=[x,y];break}
+    if(!d0)continue;const D=new Float32Array(W*H).fill(1e9),V=new Int32Array(W*H).fill(-1),O=[d0[0]+d0[1]*W];D[O[0]]=0;let fin=-1;
+    while(O.length){let b=0;for(let i=1;i<O.length;i++)if(D[O[i]]<D[O[b]])b=i;const i=O.splice(b,1)[0],x=i%W,y=(i/W)|0;if(map[i]===T.PATH){fin=i;break}
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy,k=X+Y*W;if(!pas(X,Y))continue;const c=D[i]+prix(X,Y);if(c<D[k]){if(D[k]===1e9)O.push(k);D[k]=c;V[k]=i}}}
+    for(let i=fin;i>=0;i=V[i])if(map[i]!==T.FLOOR)map[i]=T.PATH}}
 /* prépare une carte : cases, relief, apparitions, passages. Rien d'affiché ici : un serveur pourra s'en servir tel quel. */
 function preparerCarte(id){const z=MONDE[id];ZONE=id;const vers=(a,b)=>{a.length=0;a.push(...b)};vers(LAKES,z.lacs);vers(HOUSES,z.maisons);vers(ZONES,z.mobs);vers(PASSAGES,z.passages);
   MURS.clear();if(z.plan)z.plan();else if(id==='clairval')genVillage();else genSauvage(z);SPAWN[0]=z.repos[0];SPAWN[1]=z.repos[1];NPC.x=z.marchande?z.marchande[0]:-99;NPC.y=z.marchande?z.marchande[1]:-99;FORGE.x=z.forgeron?z.forgeron[0]:-99;FORGE.y=z.forgeron?z.forgeron[1]:-99;if(z.gens)placerGens(z);else PNJ.length=2;if(z.lave)fermerLave();
+  for(const [x0,y0,l] of z.cascades||[]){for(let y=y0-1;y<=y0;y++)for(let x=x0-3;x<x0+l+3;x++)map[x+y*W]=T.HOUSE;for(let y=y0+1;y<=y0+3;y++)for(let x=x0-1;x<=x0+l;x++)map[x+y*W]=T.WATER}   // cascade : le rocher est fermé, un bassin à son pied
+  if(!z.plan&&!z.civil)tracerSentiers(z);
   for(const p of PASSAGES)for(let y=p.y-1;y<=p.y+1;y++)for(let x=p.x-1;x<=p.x+1;x++)if(x>0&&y>0&&x<W-1&&y<H-1&&map[x+y*W]!==T.WALL)map[x+y*W]=T.PATH;
   for(let j=0;j<=H;j++)for(let i=0;i<=W;i++)hv[i+j*(W+1)]=(tileH(i-1,j-1)+tileH(i,j-1)+tileH(i-1,j)+tileH(i,j))/4;
   // un quai reste plat jusqu'à son bord
@@ -410,10 +421,10 @@ function fx(x,y,col,maxR,life){vague(x+.5,y+.5,maxR,col,(life||.5)*1.7);light(x,
 function sfx(f,d,type,vol,to){if(mute||!AC)return;try{son.ton(f,d,type,vol,to)}catch(e){}}   // voir 10b-son.js
 function buzz(ms){if(fantome)return;try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
 /* zoom : distance de la caméra, continue. v = valeur du moment, cible = valeur voulue ; de près, les lettres grandissent aussi (voir grille) */
-const ZOOMS=[['Proche',6.5],['Normal',14],['Éloigné',21]];
-const zoom={v:14,cible:14,MIN:4.4,MAX:21,
+const ZOOMS=[['Proche',6.5],['Normal',11],['Éloigné',21]];
+const zoom={v:11,cible:11,MIN:4.4,MAX:21,
   vers(z){this.cible=clamp(z,this.MIN,this.MAX);clearTimeout(this.tard);this.tard=setTimeout(()=>{try{localStorage.setItem('glyphe-zoom',this.cible.toFixed(2))}catch(e){}},500)},
-  lire(){let z=14;try{z=+localStorage.getItem('glyphe-zoom')||14}catch(e){}this.v=this.cible=clamp(z,this.MIN,this.MAX)},
+  lire(){let z=11;try{z=+localStorage.getItem('glyphe-zoom')||11}catch(e){}this.v=this.cible=clamp(z,this.MIN,this.MAX)},
   rang(){let b=0;ZOOMS.forEach((z,i)=>{if(Math.abs(Math.log(this.cible/z[1]))<Math.abs(Math.log(this.cible/ZOOMS[b][1])))b=i});return b},
   maj(dt){if(this.v===this.cible)return;this.v+=(this.cible-this.v)*Math.min(1,dt*14);if(Math.abs(this.v-this.cible)<.01)this.v=this.cible;grille()}};
 
