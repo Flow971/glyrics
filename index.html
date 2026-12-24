@@ -1679,15 +1679,16 @@ function uber(){const m=new THREE.MeshLambertMaterial({vertexColors:true}),qui=m
         {float sp=max(dot(n,normalize(v+vec3(-.48,.81,.34))),0.);gl_FragColor.rgb+=(k==9.?vec3(1.,.97,.9)*pow(sp,26.)*.95:k==10.?vec3(.5)*pow(sp,14.)*.3:k==0.?(gl_FragColor.rgb+.12)*pow(sp,18.)*.7:vec3(0.));}
         if(vM.x<1.5)gl_FragColor.rgb+=(gl_FragColor.rgb*.8+.1)*pow(1.-abs(dot(n,v)),2.5)*.6;}
         float code=uQui;
-        if(uQui==1.&&uFiche<.5&&vM.x<1.5&&vM.y<.9){   // le héros en jeu : une lumière de studio adoucie, dosée par celle du lieu, et un code de matière négatif
+        if(uQui>.5&&uFiche<.5&&(vM.x<1.5||abs(vM.x-6.)<.5)&&vM.y<.9){   // héros, monstres et habitants en jeu : une lumière de studio adoucie, dosée par celle du lieu. Le héros porte en plus un code de matière négatif
           vec3 n=normalize(vWN),v=normalize(uEye-vWP),q=reflect(-v,n),B=vColor;float k=floor(vM.z+.5),fr=pow(1.-abs(dot(n,v)),3.),g=max(dot(B,vec3(.3,.59,.11)),.02),
             lieu=clamp(dot(gl_FragColor.rgb,vec3(.3,.59,.11))/g,.3,1.15),cle=max(dot(n,normalize(vec3(-.6,.62,.5))),0.),contre=max(dot(n,normalize(vec3(.85,.3,-.4))),0.),bas=.5+.5*smoothstep(-.6,.5,n.y);vec3 c;
           if(k==9.){code=-1.;float e=smoothstep(.4,.85,dot(q,normalize(vec3(-.5,.6,.6))))*1.1+smoothstep(.75,.95,dot(q,normalize(vec3(.8,.3,.5))))*.7+smoothstep(.1,.6,q.y)*.2;c=mix(vec3(g),B,.8)*(.26+.78*e)+vec3(.9,.95,1.)*(pow(max(e-.7,0.),2.)*.5+fr*.16);}
           else if(k==7.){code=-2.;float pli=.62+.72*smoothstep(.25,.75,dn(vec3(vOP.x*14.,vOP.y*2.2,vOP.z*14.)));c=B*(.22+.95*cle*cle+.32*contre)*pli*1.15+B*fr*.4;}
           else if(k==10.){code=-3.;c=B*(.24+.85*cle+.3*contre)+(B*.6+.1)*pow(max(dot(n,normalize(v+vec3(-.55,.6,.6))),0.),16.);}
           else if(k==8.){code=-4.;float a=1.-abs(n.y-.35);c=B*(.26+.62*cle+.35*contre)*(.55+.8*smoothstep(.3,.7,dn(vec3(atan(vOP.x,vOP.z)*9.,vOP.y*2.6,1.))))+(B*.7+.08)*pow(clamp(a,0.,1.),9.)*.5;}
+          else if(k>.5&&uQui>1.5){float a=.7+.55*smoothstep(.25,.75,dn(vOP*(k==3.?9.:14.)));c=B*(.32+.78*cle+.3*contre)*a+B*fr*.3;}   // écorce, pierre, peau tachetée
           else{code=-5.;c=B*(.46+.62*cle+.25*contre+.22*max(dot(n,v),0.));bas=mix(bas,1.,.6);}
-          gl_FragColor.rgb=mix(gl_FragColor.rgb*.8,c*lieu*bas*1.12,.8);}
+          if(uQui>1.5||vM.x>1.5)code=uQui;gl_FragColor.rgb=mix(gl_FragColor.rgb*.8,c*lieu*bas*1.12,uQui>1.5?.74:.8);}
         else if(uQui>.5&&uFiche<.5&&vM.x<1.5){vec3 n=normalize(vWN),v=normalize(uEye-vWP),q=reflect(-v,n);float k=floor(vM.z+.5);   // en jeu : reflets du métal, plis du tissu, mèches
           if(k==9.){float e=smoothstep(.45,.85,dot(q,normalize(vec3(-.5,.6,.6))))*1.1+smoothstep(.75,.95,dot(q,normalize(vec3(.8,.3,.5))))*.7;gl_FragColor.rgb=gl_FragColor.rgb*(.72+.75*e)+vec3(.9,.95,1.)*pow(e,2.)*.13;}
           else if(k==7.)gl_FragColor.rgb*=.72+.62*smoothstep(.25,.75,dn(vec3(vOP.x*14.,vOP.y*2.2,vOP.z*14.)));
@@ -3716,7 +3717,7 @@ float id=floor(s.a*10.+.5);vec3 c=s.rgb;float L=dot(c,vec3(.3,.59,.11));
     // noir et blanc : uNoir = force, part de teinte laissée au décor, part laissée aux personnages. Les lumières gardent leur couleur.
     if(uNoir.x>0.&&!(id>4.5&&id<5.5)&&id<6.5){float g=dot(hue,vec3(.3,.59,.11));vec3 n;
       if(perso>0.){n=mix(vec3(mix(g,1.,.3)),hue,perso<1.5?uNoir.z*(uPur>.5?.78:1.):perso>3.5&&perso<4.5?uNoir.z*.7:uNoir.z*.62);
-        if(perso>2.5&&perso<3.5)n=mix(n,vec3(1.,.8,.3),.5);else if(perso>1.5&&perso<2.5)n=mix(n,vec3(1.,.36,.28),.55);br*=1.14;}
+        if(perso>2.5&&perso<3.5)n=mix(n,vec3(1.,.8,.3),uPur>.5?.36:.5);else if(perso>1.5&&perso<2.5)n=mix(n,vec3(1.,.36,.28),uPur>.5?.38:.55);br*=1.14;}
       else{n=mix(vec3(g),hue,id>1.5&&id<2.5&&o>2.8?min(1.,uNoir.y*2.9):id>2.5&&id<3.5&&o>1.5?min(1.,uNoir.y*2.):uNoir.y);br*=mix(1.,.52+.58*br,uNoir.x);}
       hue=mix(hue,n,uNoir.x);}
     if(uPur>.5&&perso<.5&&id<6.5&&!(id>4.5&&id<5.5)){float t=hash(gc+41.7),p;   // part des cases qui gardent leur signe, selon la matière et la lumière
@@ -3727,6 +3728,8 @@ float id=floor(s.a*10.+.5);vec3 c=s.rgb;float L=dot(c,vec3(.3,.59,.11));
       else p=.15+.75*smoothstep(.12,.4,L);
       if(t>p)idx=0.;br=min(br*1.15,1.);}
     float ma=matiere(s.a);
+    if(uPur>.5&&perso>1.5&&(id<1.5||id>5.5&&id<6.5)){float l=clamp(L,0.,1.),p=.14+.8*smoothstep(.12,.55,l);   // monstres et habitants : même principe, une seule échelle de signes
+      if(id<1.5)idx=rampe(clamp(l*1.15,0.,1.),h);if(hash(cell+8.3)>p)idx=0.;br=min(.18+1.1*pow(l,.8),1.);}
     if(uPur>.5&&ma>.5){float t=hash(cell+8.3),l=clamp(L,0.,1.),p;   // héros : un signe par matière, et l'image douce visible entre eux
       if(ma<1.5){idx=rampe(clamp(l*1.25,0.,1.),h);p=.12+.88*smoothstep(.18,.5,l);}
       else if(ma<2.5){idx=mod(cell.x+floor(cell.y*.5),2.)<.5?(l<.2?51.:32.):h<.5?30.:31.;p=.2+.75*smoothstep(.06,.34,l);}
@@ -3743,7 +3746,10 @@ const finalMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
   uniforms:{tCell:{value:rtCell.texture},tLit:{value:null},tBloom:postMat.uniforms.tBloom,tAtlas:postMat.uniforms.tAtlas,uCell:postMat.uniforms.uCell,uGrid:postMat.uniforms.uGrid,uN:postMat.uniforms.uN,uCalme:postMat.uniforms.uCalme,uNoir:postMat.uniforms.uNoir,uFiche,uGros,uPur,uFin:{value:new THREE.Vector2(1,1)}},
   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`precision highp float;uniform sampler2D tCell,tLit,tBloom,tAtlas;uniform vec2 uCell,uGrid;uniform float uN,uCalme,uFiche,uGros,uPur;uniform vec3 uNoir;uniform vec2 uFin;
-  vec4 pt(vec2 p){vec4 t=texture2D(tLit,(p+.5)/uFin);return vec4(t.rgb,t.a>.052&&t.a<.0965?1.:0.);}      // w : ce point appartient au héros
+  // w : ce point appartient au héros, à un monstre ou à un habitant. La cible tire vers l'or, un monstre qui attaque vers le rouge.
+  vec4 pt(vec2 p){vec4 t=texture2D(tLit,(p+.5)/uFin);float a=t.a>.55&&t.a<.65?t.a-.5:t.a,w=a>.052&&a<.0965||a>.104&&a<.149?1.:0.,l=dot(t.rgb,vec3(.3,.59,.11));
+    if(a>.1)t.rgb=mix(vec3(l),t.rgb,.76);   // monstres et habitants : couleurs plus éteintes que celles du héros
+    if(a>.1135&&a<.1225)t.rgb=mix(t.rgb,l*vec3(1.75,.75,.6),.34);else if(a>.1225&&a<.1315)t.rgb=mix(t.rgb,l*vec3(1.35,1.02,.4),.36);return vec4(t.rgb,w);}
   vec4 doux(vec2 p){p-=.5;vec2 i=floor(p),f=smoothstep(0.,1.,p-i);vec2 e=vec2(1.,0.);   // image lissée entre les cases
     return mix(mix(pt(i),pt(i+e),f.x),mix(pt(i+e.yx),pt(i+1.),f.x),f.y);}
   void main(){vec2 q=gl_FragCoord.xy/uCell,loc=fract(q),uv=(floor(q)+.5)/uGrid;vec4 g=texture2D(tCell,uv);float val=floor(g.a*255.+.5),idx=floor(val*.25),heros=0.;if(val-idx*4.>2.5){float n=uFiche>.5?2.:uGros;loc=(mod(floor(q),n)+loc)/n;}   // grande lettre : elle couvre plusieurs cases
@@ -5216,7 +5222,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='44af1a04c0c8';let occupe=false;
+<script>(()=>{const V='c9ba8f497e71';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
