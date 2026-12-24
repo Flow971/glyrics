@@ -29,7 +29,12 @@ const MOBS={
   givrelin:{name:'Givrelin',el:'eau',race:'bete',gab:'petit',niv:21,fam:'quadru',col:'#9fe4ff',ecl:['#ffffff','#9fe4ff','#5fb4e8'],hp:260,atk:40,def:10,xp:210,spd:.7,aggr:false,top:1.2,loot:[['fer',0.12],['pic',.6],['potion',.25],['c_givrelin',.02]],zen:[22,40]},
   cerf:{name:'Cerf de givre',el:'eau',race:'bete',gab:'grand',niv:25,fam:'quadru',col:'#c8dcff',ecl:['#c8dcff','#8fa8e8','#ffffff'],hp:360,atk:52,def:10,xp:320,spd:.34,aggr:true,top:2.3,loot:[['fer',0.12],['ecaille',0.12],['bois',.55],['potion',.3],['c_cerf',.02]],zen:[30,60]},
   golem:{name:'Colosse de runes',el:'neutre',race:'mineral',gab:'grand',niv:12,fam:'colosse',col:'#c79bff',ecl:['#7d68b5','#57488a','#a594d6'],hp:620,atk:30,def:6,xp:420,spd:.7,aggr:true,boss:true,top:3.5,loot:[['fer',1],['ecaille',1],['rune',1],['potion',1],['c_golem',.2]],zen:[80,140]},
-  aieul:{name:'Aïeul des cimes',el:'spectre',race:'esprit',gab:'grand',niv:32,fam:'quadru',taille:1.75,col:'#7fd0ff',ecl:['#dff6ff','#7fd0ff','#8a7bff'],hp:2600,atk:78,def:14,xp:2400,spd:.5,aggr:true,boss:true,top:4,loot:[['fer',1],['ecaille',1],['bois',1],['rune',1],['potion',1],['c_aieul',.2]],zen:[250,420]}
+  aieul:{name:'Aïeul des cimes',el:'spectre',race:'esprit',gab:'grand',niv:32,fam:'quadru',taille:1.75,col:'#7fd0ff',ecl:['#dff6ff','#7fd0ff','#8a7bff'],hp:2600,atk:78,def:14,xp:2400,spd:.5,aggr:true,boss:true,top:4,loot:[['fer',1],['ecaille',1],['bois',1],['rune',1],['potion',1],['c_aieul',.2]],zen:[250,420]},
+  braisard:{name:'Braisard',el:'feu',race:'bete',gab:'moyen',niv:34,fam:'quadru',col:'#ff8a4a',ecl:['#ff8a4a','#5a4a44','#ffd08a'],hp:520,atk:68,def:14,xp:440,spd:.4,aggr:true,top:1.3,loot:[['fer',.13],['tison',.55],['potion',.3],['c_braisard',.02]],zen:[45,85]},
+  veilleur:{name:'Veilleur creux',el:'ombre',race:'mineral',gab:'grand',niv:38,fam:'bipede',col:'#a8a0b8',ecl:['#8a8494','#4a4454','#ff5a48'],hp:680,atk:86,def:24,xp:540,spd:.62,aggr:false,top:2.35,loot:[['fer',.2],['ecaille',.12],['plaque',.55],['potion',.3],['c_veilleur',.02]],zen:[55,100]},
+  corbeau:{name:'Corvencre',el:'vent',race:'bete',gab:'moyen',niv:42,fam:'vol',col:'#8a7ab8',ecl:['#2c2640','#5a4c80','#c8b8f0'],hp:760,atk:106,def:14,xp:630,spd:.38,aggr:true,top:1.9,loot:[['ecaille',.16],['plume',.55],['potion',.3],['c_corbeau',.02]],zen:[65,120]},
+  scribe:{name:'Effaceur',el:'mort',race:'esprit',gab:'grand',niv:46,fam:'bipede',col:'#d8c8b0',ecl:['#e8dcc4','#3a3044','#c8303c'],hp:1020,atk:122,def:18,xp:760,spd:.6,aggr:true,top:2.45,loot:[['fer',.16],['ecaille',.16],['page',.55],['potion',.35],['c_scribe',.02]],zen:[80,150]},
+  ozmar:{name:'Ozmar',el:'ombre',race:'esprit',gab:'grand',niv:50,fam:'roi',col:'#ff4a50',ecl:['#1c1424','#5a1020','#ff4a50'],hp:6400,atk:110,def:22,xp:5200,spd:.5,aggr:true,boss:true,roi:true,aide:'veilleur',top:3.9,loot:[['fer',1],['ecaille',1],['rune',1],['page',1],['potion',1],['c_ozmar',.2]],zen:[900,1500]}
 };
 const ITEMS={
   potion:{name:'Potion',ch:'!',col:'#ff5d5d'},
@@ -39,6 +44,7 @@ const ITEMS={
   rune:{name:'Rune ancienne',ch:'%',col:'#c79bff',val:120},
   zen:{name:'Éclats',ch:'$',col:'#ffc857'},
   gland:{name:'Gland poli',ch:'%',col:'#e09a4a',val:12},lueur:{name:'Lueur en bocal',ch:'%',col:'#6ff0d8',val:24},nenuphar:{name:'Fleur de mare',ch:'%',col:'#b8d84a',val:32},pic:{name:'Pic de givre',ch:'%',col:'#9fe4ff',val:42},bois:{name:'Bois de cristal',ch:'%',col:'#c8dcff',val:60},
+  tison:{name:'Tison dormant',ch:'%',col:'#ff8a4a',val:76},plaque:{name:'Plaque creuse',ch:'%',col:'#a8a0b8',val:88},plume:{name:'Plume d\'encre',ch:'%',col:'#8a7ab8',val:100},page:{name:'Page effacée',ch:'%',col:'#e8dcc4',val:116},
   fer:{name:'Fer stellaire',ch:'%',col:'#a8c4ff',val:60},ecaille:{name:'Écaille de lune',ch:'%',col:'#e8d8ff',val:60},
   /* cartes : à insérer dans une pièce de l'emplacement empl. b : bonus ; contre : dégâts en plus (%) ; res : dégâts reçus en moins (%) */
   c_gelee:{name:'Carte Bulbille',ch:'▪',col:'#ffe08a',card:true,empl:'armure',fx:'+80 PV',b:{hp:80}},
@@ -50,7 +56,12 @@ const ITEMS={
   c_givrelin:{name:'Carte Givrelin',ch:'▪',col:'#ffe08a',card:true,empl:'cape',fx:'-30 % de dégâts reçus de l\'eau',res:{eau:30}},
   c_cerf:{name:'Carte Cerf de givre',ch:'▪',col:'#ffe08a',card:true,empl:'acc',fx:'+4 DEX, +4 CHA',b:{DEX:4,CHA:4}},
   c_golem:{name:'Carte Colosse',ch:'▪',col:'#ffe08a',card:true,empl:'arme',fx:'+20 % contre les grands',contre:{grand:20}},
-  c_aieul:{name:'Carte Aïeul',ch:'▪',col:'#ffe08a',card:true,empl:'arme',fx:'+30 % contre les gardiens',contre:{boss:30}}
+  c_aieul:{name:'Carte Aïeul',ch:'▪',col:'#ffe08a',card:true,empl:'arme',fx:'+30 % contre les gardiens',contre:{boss:30}},
+  c_braisard:{name:'Carte Braisard',ch:'▪',col:'#ffe08a',card:true,empl:'cape',fx:'-30 % de dégâts reçus du feu',res:{feu:30}},
+  c_veilleur:{name:'Carte Veilleur creux',ch:'▪',col:'#ffe08a',card:true,empl:'bouclier',fx:'-20 % de dégâts reçus de l\'ombre',res:{ombre:20}},
+  c_corbeau:{name:'Carte Corvencre',ch:'▪',col:'#ffe08a',card:true,empl:'pieds',fx:'+6 AGI, +8 d\'esquive',b:{AGI:6,esq:8}},
+  c_scribe:{name:'Carte Effaceur',ch:'▪',col:'#ffe08a',card:true,empl:'arme',fx:'+20 % contre les esprits',contre:{esprit:20}},
+  c_ozmar:{name:'Carte Ozmar',ch:'▪',col:'#ffe08a',card:true,empl:'armure',fx:'+400 PV, +4 à FOR et INT',b:{hp:400,FOR:4,INT:4}}
 };
 /* pv, pm : croissance par niveau ; base : première classe dont elle hérite. Les noms se changent ici (et dans EQUIP, LOOKS, COMP). */
 const JOBS={
@@ -79,11 +90,13 @@ const JOBS={
 const DUR={
   pv:[1.15,1.9],atk:[1.3,1.65],          // monstres : multiplicateurs au niveau 1, puis à partir du niveau 9
   boss:{pv:2.6,atk:1.7,colere:7,annonce:1.3,force:2.2,rage:.35,renforts:.5},   // colère : un grand coup annoncé au sol, toutes les 7 secondes
+  /* le roi démon : temps entre deux grands coups selon la phase, force d'un coup, temps pour s'écarter */
+  roi:{colere:[5.2,4.4,3.4],force:1.6,phases:[.66,.33]},
   xp:[1,1.9],metier:1.5,                 // expérience demandée par niveau, au début puis à partir du niveau 12
   mort:.05,mortNiv:5,                    // part du niveau perdue à la mort, à partir du niveau 5, jamais un niveau entier
   potion:.35,potionT:2.5,prix:l=>Math.round(15+l*1.5)};   // potion : part des PV rendue, attente entre deux, prix selon le niveau
 const palier=(v,n,max)=>v[0]+(v[1]-v[0])*clamp((n-1)/(max-1),0,1);
-for(const k of ['glandin','feuillard','givrelin','cerf'])MOBS[k].bande=true;   // frappes-en un, les voisins viennent
+for(const k of ['glandin','feuillard','givrelin','cerf','braisard','corbeau'])MOBS[k].bande=true;   // frappes-en un, les voisins viennent
 for(const k in MOBS){const d=MOBS[k],B=d.boss;d.hp=Math.round(d.hp*(B?DUR.boss.pv:palier(DUR.pv,d.niv,9)));d.atk=Math.round(d.atk*(B?DUR.boss.atk:palier(DUR.atk,d.niv,9)))}
 for(const k in MOBS){const d=MOBS[k];d.esq=Math.round(d.niv*1.3);d.prec=Math.round(d.niv*1.35+3);d.mdf=d.race==='esprit'?30:d.race==='mineral'?5:12;d.jx=Math.max(3,Math.round(d.xp*.75))}
 
@@ -144,7 +157,7 @@ const tileH=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return .4;const t=map[x+y*W];if(t===
 const hv=new Float32Array((W+1)*(H+1));
 /* prépare une carte : cases, relief, apparitions, passages. Rien d'affiché ici : un serveur pourra s'en servir tel quel. */
 function preparerCarte(id){const z=MONDE[id];ZONE=id;const vers=(a,b)=>{a.length=0;a.push(...b)};vers(LAKES,z.lacs);vers(HOUSES,z.maisons);vers(ZONES,z.mobs);vers(PASSAGES,z.passages);
-  MURS.clear();if(z.plan)z.plan();else if(id==='clairval')genVillage();else genSauvage(z);SPAWN[0]=z.repos[0];SPAWN[1]=z.repos[1];NPC.x=z.marchande?z.marchande[0]:-99;NPC.y=z.marchande?z.marchande[1]:-99;FORGE.x=z.forgeron?z.forgeron[0]:-99;FORGE.y=z.forgeron?z.forgeron[1]:-99;if(z.gens)placerGens(z);else PNJ.length=2;
+  MURS.clear();if(z.plan)z.plan();else if(id==='clairval')genVillage();else genSauvage(z);SPAWN[0]=z.repos[0];SPAWN[1]=z.repos[1];NPC.x=z.marchande?z.marchande[0]:-99;NPC.y=z.marchande?z.marchande[1]:-99;FORGE.x=z.forgeron?z.forgeron[0]:-99;FORGE.y=z.forgeron?z.forgeron[1]:-99;if(z.gens)placerGens(z);else PNJ.length=2;if(z.lave)fermerLave();
   for(const p of PASSAGES)for(let y=p.y-1;y<=p.y+1;y++)for(let x=p.x-1;x<=p.x+1;x++)if(x>0&&y>0&&x<W-1&&y<H-1&&map[x+y*W]!==T.WALL)map[x+y*W]=T.PATH;
   for(let j=0;j<=H;j++)for(let i=0;i<=W;i++)hv[i+j*(W+1)]=(tileH(i-1,j-1)+tileH(i,j-1)+tileH(i-1,j)+tileH(i,j))/4;
   // un quai reste plat jusqu'à son bord
@@ -264,7 +277,11 @@ const AIDES={
   tisane:{qui:'eglantine',nom:'Tisane de givre',niv:23,faire:['donne','pic',10],xp:.45,piece:'b-laine',offre:'Dix pics de givre, encore froids. Pour une tisane. Oui, chaude. Ne pose pas de question.',fin:'Bois. Et garde cette écharpe, tu as les lèvres bleues.'},
   caillou:{qui:'pim',nom:'Un cadeau pour Titouan',niv:24,faire:['parle','titouan'],xp:.35,piece:'x-boussole',offre:'Mon ami Titouan est mousse à Port-Brume. Tu lui donnes ce caillou qui brille ? C\'est très important.',fin:'Pim s\'en est souvenu ! Tiens, prends ma boussole. Moi, je sais toujours où je suis : au port.'},
   bois:{qui:'halvard',nom:'Du bois qui ne brûle pas',niv:26,faire:['donne','bois',8],xp:.5,piece:'t-blanche',offre:'La forge froide se nourrit de bois de cristal. Huit morceaux. Les Cerfs ne les donnent pas volontiers.',fin:'Écoute-le chanter. Voilà une capuche de chez nous, elle arrête le vent et presque les coups.'},
-  charge:{qui:'eskil',nom:'Ceux qui chargent',niv:28,faire:['tue','cerf',14],xp:.55,offre:'Les Cerfs de givre descendent jusqu\'aux maisons. Quatorze, et ils remonteront.',fin:'Le silence, cette nuit. J\'avais oublié à quoi ça ressemble.'}};
+  charge:{qui:'eskil',nom:'Ceux qui chargent',niv:28,faire:['tue','cerf',14],xp:.55,offre:'Les Cerfs de givre descendent jusqu\'aux maisons. Quatorze, et ils remonteront.',fin:'Le silence, cette nuit. J\'avais oublié à quoi ça ressemble.'},
+  braises:{qui:'maelle',nom:'Un feu qui tient',niv:35,faire:['donne','tison',10],xp:.5,don:6,offre:'Mon fourneau s\'éteint chaque nuit. On raconte que les tisons de la Lande dorment des années. Dix, et je cuisine jusqu\'au printemps.',fin:'Il ronronne, tu entends ? Le premier bol est pour toi. Le deuxième aussi.'},
+  noms:{qui:'roland',nom:'Des noms sur le mur',niv:39,faire:['donne','plaque',10],xp:.55,piece:'s-creux',offre:'Mon frère est parti vers le nord avec sa compagnie. Rapporte-moi dix plaques. Même vides, je veux les accrocher.',fin:'Je reconnais les rivets. Prends ce bouclier, c\'était le sien. Il aurait aimé qu\'il serve encore.'},
+  messages:{qui:'corbin',nom:'Lire l\'ennemi',niv:43,faire:['donne','plume',12],xp:.55,offre:'Une plume de Corvencre garde l\'encre de tout ce qu\'elle a porté. Douze plumes, et je lis le courrier du roi démon.',fin:'Il écrit mal. Et il a peur. Ça, je ne m\'y attendais pas.'},
+  pages:{qui:'alienor',nom:'Ce qui reste à lire',niv:47,faire:['donne','page',12],xp:.6,apres:'nord',piece:'x-sceau',offre:'Chaque page effacée était un lieu, ou quelqu\'un. Rapporte-m\'en douze. Nous avons des scribes, nous aussi.',fin:'On lit encore un mot, ici. « Demain ». Garde mon sceau, il ouvre plus de portes qu\'une épée.'}};
 const demandeFinie=id=>(P.demandes||{})[id]===-1,demandePrise=id=>(P.demandes||{})[id]>=0,butDemande=q=>q.faire[0]==='tue'||q.faire[0]==='donne'?q.faire[2]:1;
 const faitDemande=id=>{const q=AIDES[id];return q.faire[0]==='donne'?Math.min(P.mats[q.faire[1]]||0,q.faire[2]):P.demandes[id]||0};
 /* ce qu'une personne peut proposer, attendre, ou payer */
@@ -272,6 +289,30 @@ const offresDe=n=>Object.keys(AIDES).filter(id=>AIDES[id].qui===n&&!demandePrise
 const enCoursDe=n=>Object.keys(AIDES).filter(id=>demandePrise(id)&&(AIDES[id].faire[0]==='parle'?AIDES[id].faire[1]===n||AIDES[id].qui===n:AIDES[id].qui===n));
 const payable=(id,n)=>{const q=AIDES[id];return demandePrise(id)&&(q.faire[0]==='parle'?q.faire[1]===n:q.qui===n&&faitDemande(id)>=butDemande(q))};
 const signeDe=n=>P.essai?'':enCoursDe(n).some(id=>payable(id,n))?'?':offresDe(n).some(id=>P.lvl>=AIDES[id].niv-3)?'!':'';
+
+/* ================= Les terres du roi démon : cartes et accès, sans affichage =================
+   Au nord des Cimes : la Lande de cendre, puis la Marche noire, puis la salle du trône.
+   garde : un passage reste fermé tant que son gardien n'est pas battu, ou sous un niveau donné. Noms provisoires, à changer ici. */
+MONDE.cimes.passages.push({x:37,y:3,vers:'cendres',a:[24,42],garde:{boss:'aieul'}});
+MONDE.cendres={nom:'Lande de cendre',niv:'33 à 40',graine:6613,repos:[24,40],lacs:[[12,26,4],[35,30,5],[30,13,4],[9,9,3],[40,42,3]],maisons:[],clairieres:[[24,40,5],[21,25,6],[38,18,4],[12,16,5],[24,8,5],[9,37,4]],pierres:[],lave:1,terres:'cendres',
+  mobs:[{type:'braisard',x0:6,y0:24,x1:42,y1:42,n:13},{type:'braisard',x0:28,y0:14,x1:44,y1:26,n:4},{type:'veilleur',x0:5,y0:5,x1:24,y1:22,n:8},{type:'veilleur',x0:24,y0:4,x1:42,y1:16,n:4}],
+  passages:[{x:24,y:45,vers:'cimes',a:[37,6]},{x:24,y:3,vers:'noire',a:[24,42]}],
+  theme:{sol:[.035,.2,.27],chemin:[.075,.24,.5],brins:['#2a1a14','#7a5a48','#c09a78'],haut:.26,voile:[1.5,.85,.7],pins:0,feuille:[.05,.05,.1,.15],vif:[.05,.05],eau:[.04,.8,.12],large:[.62,.13,.012],vive:1,feuilles:'#b0a59c'}};
+MONDE.noire={nom:'Marche noire',niv:'41 à 48',graine:3308,repos:[24,40],lacs:[[10,31,4],[38,27,4],[14,12,4],[36,9,3]],maisons:[],clairieres:[[24,40,5],[24,28,6],[11,21,5],[38,17,5],[24,10,7],[39,38,4],[10,40,4]],pierres:[],terres:'noire',
+  mobs:[{type:'corbeau',x0:5,y0:22,x1:43,y1:42,n:13},{type:'corbeau',x0:30,y0:10,x1:44,y1:24,n:4},{type:'scribe',x0:5,y0:6,x1:22,y1:24,n:7},{type:'scribe',x0:18,y0:7,x1:42,y1:19,n:6}],
+  passages:[{x:24,y:45,vers:'cendres',a:[24,6]},{x:24,y:3,vers:'arene',a:[24,38],garde:{niv:45}}],
+  theme:{sol:[.72,.24,.25],chemin:[.7,.14,.48],brins:['#1a1428','#4e4070','#9484bc'],haut:.42,voile:[1.35,.85,1.15],pins:0,feuille:[.7,.1,.1,.12],vif:[.95,.95],eau:[.72,.5,.06],large:[.09,.05,.17],feuilles:'#d8d0e4'}};
+/* la salle du trône : une allée bordée de piliers, l'estrade au fond */
+const ARENE={x0:14,x1:34,y0:22,y1:42};
+MONDE.arene={nom:'Le trône d\'encre',niv:'50',graine:50,repos:[24,38],lacs:[],maisons:[],mobs:[{type:'ozmar',x0:24,y0:25,x1:24,y1:26,n:1}],passages:[{x:24,y:41,vers:'noire',a:[24,6]}],terres:'arene',salle:1,
+  theme:{sol:[.66,.09,.2],chemin:[.97,.45,.26],brins:['#0a0c16','#1a2038','#2a3458'],haut:.4,voile:[1.3,.5,.7],pins:0,feuille:[.6,.1,.2,.2],vif:[.1,.1],eau:[.65,.5,.05]},
+  plan(){for(let i=0;i<W*H;i++){hash[i]=((i*37)%101)/300;const x=i%W,y=(i/W)|0;map[i]=T.FLOOR;if(x<ARENE.x0||x>ARENE.x1||y<ARENE.y0||y>ARENE.y1)MURS.add(i);else if((x===ARENE.x0||x===ARENE.x1)&&(y-ARENE.y0)%4===2)MURS.add(i)}}};
+/* la lave ne se traverse pas */
+const fermerLave=()=>{for(let i=0;i<W*H;i++)if(map[i]===T.WATER)MURS.add(i)};
+/* pourquoi ce passage est fermé ; rien s'il est ouvert */
+function passageFerme(p){const g=p.garde;if(!g||P.essai)return '';
+  if(g.boss&&!(P.ange&&P.ange.vaincus||[]).includes(g.boss))return 'Bats : '+MOBS[g.boss].name;
+  return g.niv&&P.lvl<g.niv?'Niveau '+g.niv+' demandé':''}
 
 /* ================= État du jeu ================= */
 let P={x:SPAWN[0],y:SPAWN[1],rx:SPAWN[0],ry:SPAWN[1],lvl:1,xp:0,pts:48,job:'Novice',
@@ -457,6 +498,17 @@ const piece=(id,empl,nom,b,v,o)=>{EQUIP[id]=Object.assign({id,empl,nom,b,v},o||{
   piece('c-corbeau','cape','Cape de corbeau',{def:3,atk:10,mag:10},cha('#23242e','#15161e','#c8483c',{cape:'#23242e',plastron:1}),{cout:1600});
   piece('c-automne','cape','Cape d\'automne',{def:2,AGI:2},cha('#b8502c','#6a2c1c','#ffc14d',{cape:'#b8502c',plastron:1}));
   piece('c-cire','cape','Ciré du large',{def:3,VIT:2},cha('#d8b03c','#7a6a34','#fff0c4',{cape:'#d8b03c',plastron:1}));
+  // terres du roi démon
+  piece('t-encre','tete','Chaperon d\'encre',{INT:4,AGI:3,sp:30},cha('#3a3050','#241c34','#c8303c',{capuche:'#3a3050'}),{pris:['scribe','corbeau']});
+  piece('m-vide','milieu','Bandeau sans regard',{prec:10,crit:4},{bandeau:'#c8303c'},{pris:['scribe']});
+  piece('s-creux','bouclier','Bouclier du frère',{def:8,VIT:3},cha('#6a6478','#3a3444','#c8483c',{bouclier:'ecu',metal:'#8a8498'}));
+  piece('c-cendre','cape','Cape de cendre',{def:4,VIT:3,hp:80},cha('#6a5c54','#3a302c','#ff7a2c',{cape:'#5c504a',plastron:1}),{pris:['braisard','veilleur']});
+  piece('p-braise','pieds','Bottes de braise',{def:5,AGI:3},cha('#4a3430','#2c201e','#ff7a2c',{cuir:'#3c2c28',metal:'#c8622c',jambes:1}),{pris:['braisard','veilleur']});
+  piece('x-tison','acc','Cœur de tison',{atk:14,mag:14},{pendentif:'#ff6a2c',metal:'#5a4a44'},{pris:['braisard']});
+  piece('x-plume','acc','Ailes d\'encre',{AGI:4,esq:6},{ailes:'#3a3058'},{pris:['corbeau']});
+  piece('x-sceau','acc','Sceau de la Reine',{FOR:3,INT:3,VIT:3},{brassard:'#a83c2c',c3:'#ffd35a'});
+  piece('t-ozmar','tete','Cornes d\'Ozmar',{def:7,FOR:5,INT:5,hp:120},cha('#241826','#180e1e','#ff2a30',{casque:'cornes',metal:'#3a2838'}),{pris:['ozmar']});
+  piece('c-ozmar','cape','Manteau du roi démon',{def:6,atk:20,mag:20,hp:120},cha('#5a1020','#2a0a14','#ff3a44',{cape:'#6a1424',metal:'#8a7088',plastron:1}),{pris:['ozmar']});
   piece('b-laine','bouche','Écharpe de laine',{VIT:1,hp:40},{foulard:'#d8e4e8'});
   piece('t-blanche','tete','Capuche des neiges',{def:3,VIT:3},cha('#e8eef4','#a8b8c8','#ffffff',{capuche:'#dfe8f0'}));
   piece('x-boussole','acc','Boussole de mousse',{DEX:3,CHA:3},{pendentif:'#ffd35a',metal:'#e0b860'});
@@ -715,7 +767,7 @@ function naitre(z){
     mobs.push(m);signal('nait',m);return m}
   return null}
 /* le monstre garde sa cible tant qu'elle est prête et proche ; sinon il prend le héros le plus proche */
-function cibler(m){const c=m.cible;if(c&&HEROS.includes(c)&&pret(c)&&cheb(m,c)<=13)return c;let b=null,bd=1e9;for(const h of HEROS){if(!pret(h))continue;const d=cheb(m,h)-(m.par.has(h)?20:0);if(d<bd){bd=d;b=h}}return m.cible=b}
+function cibler(m){const c=m.cible;if(c&&HEROS.includes(c)&&pret(c)&&cheb(m,c)<=(m.d.roi?24:13))return c;let b=null,bd=1e9;for(const h of HEROS){if(!pret(h))continue;const d=cheb(m,h)-(m.par.has(h)?20:0);if(d<bd){bd=d;b=h}}return m.cible=b}
 function reveiller(m,h){m.aggro=true;if(h&&(!m.cible||!pret(m.cible)||cheb(m,m.cible)>2))m.cible=h;
   if(m.d.bande){let n=0;for(const q of mobs)if(n<2&&q!==m&&!q.dead&&q.type===m.type&&cheb(q,m)<=4){if(!q.aggro){signal('appelle',q);q.cible=h||null}q.aggro=true;n++}}}
 /* un coup porté par le héros h ; brut : attaque × compétence ; id : la compétence, rien pour une attaque simple. P doit être h. */
@@ -726,7 +778,7 @@ function frapperMob(m,h,brut,crit,id){
   m.hp-=R.d;if(m.gel>0){m.gel=0;m.cold=0}
   signal('touche',m,{h,n:R.d,crit:!!crit,ef:R.ef});if(m.hp<=0)mourir(m,h)}
 function blesserMob(m,h,n){if(m.dead)return;n=Math.max(1,Math.round(n));m.hp-=n;m.aggro=true;if(h)m.par.add(h);signal('blesse',m,{n});if(m.hp<=0)mourir(m,h)}
-function mourir(m,h){m.dead=true;m.coup=m.vise=null;m.retour=m.d.boss?60:8;signal('meurt',m,{h})}
+function mourir(m,h){m.dead=true;m.coup=m.vise=m.zones=null;m.retour=m.d.boss?60:8;signal('meurt',m,{h})}
 /* ce que les talents changent chez un monstre : gel, étourdissement, poison, recul, faiblesse, provocation */
 function alterer(m,quoi,v,w){
   if(distant){distant('etat',m,quoi,v,w);return}
@@ -746,10 +798,10 @@ function vivre(m,dt){
   if(m.poison){const p=m.poison;p.t-=dt;p.e-=dt;if(p.e<=0){p.e=1;signal('poison',m);blesserMob(m,p.h,p.d)}if(p.t<=0)m.poison=null;if(m.dead)return}
   if(m.d.aggr&&!m.aggro)for(const h of HEROS)if(pret(h)&&cheb(m,h)<=5&&map[h.x+h.y*W]!==T.WATER){m.aggro=true;m.cible=h;break}
   const c=m.aggro?cibler(m):null;
-  if(m.aggro&&!c){m.aggro=false;m.vise=null;m.cible=null;if(m.d.boss&&HEROS.every(h=>h.dead)){m.hp=m.d.hp;m.rage=m.appel=false;m.par.clear()}return}
+  if(m.aggro&&!c){m.aggro=false;m.vise=null;m.cible=null;if(m.d.boss&&HEROS.every(h=>h.dead)){m.hp=m.d.hp;m.rage=m.appel=false;m.phase=0;m.zones=null;m.par.clear()}return}
   if(c){const d=cheb(m,c);
-    if(d>13){m.aggro=false;m.cible=null;m.vise=null;m.hp=Math.min(m.d.hp,m.hp+m.d.hp*.3);if(!HEROS.some(h=>cheb(h,m)<=20))m.par.clear();return}
-    if(m.d.boss&&vivreGardien(m,c,d,dt))return;
+    if(d>(m.d.roi?24:13)){m.aggro=false;m.cible=null;m.vise=null;m.hp=Math.min(m.d.hp,m.hp+m.d.hp*.3);if(!HEROS.some(h=>cheb(h,m)<=20))m.par.clear();return}
+    if(m.d.boss&&(m.d.roi?vivreRoi:vivreGardien)(m,c,d,dt))return;
     m.face=Math.atan2(c.x-m.x,c.y-m.y);
     if(d<=1){if(m.atkT<=0){m.atkT=m.d.boss?(m.rage?1.15:1.6):1.1;m.coup={t:m.d.boss?.56:.24,c};signal('arme',m,{t:m.d.boss?.8:.44})}}
     else if(m.moveT<=0){m.moveT=m.d.spd*.6;const sx=Math.sign(c.x-m.x),sy=Math.sign(c.y-m.y);
@@ -766,6 +818,27 @@ function vivreGardien(m,c,d,dt){const B=DUR.boss,f=m.hp/m.d.hp;
   m.grand=(m.grand===undefined?B.colere*.6:m.grand)-dt;
   if(m.grand<=0&&d<=5){const L=HEROS.filter(h=>pret(h)&&cheb(h,m)<=6),v=L[(Math.random()*L.length)|0]||c;m.grand=B.colere*(m.rage?.65:1);m.vise={x:v.x,y:v.y,t:B.annonce,e:0};signal('vise',m,{x:v.x,y:v.y,c:v});return true}
   return false}
+/* ----- le roi démon : trois phases, quatre grands coups annoncés -----
+   Chaque coup est une liste de zones au sol : centre, rayon, et ri quand le milieu est sûr. */
+const COUPS_ROI={
+  lame:(m,v)=>[{x:v.x,y:v.y,r:2.1,t:1.25}],
+  /* une croix de lames, centrée sur le héros visé */
+  croix:(m,v)=>{const L=[];for(let i=-4;i<=4;i++)for(const [a,b] of i?[[1,0],[0,1]]:[[1,0]])L.push({x:v.x+a*i*1.7,y:v.y+b*i*1.7,r:1,t:1.4});return L.filter(z=>z.x>13&&z.x<35&&z.y>21&&z.y<43)},
+  /* une pluie de gouttes d'encre, une sur chaque héros et les autres autour */
+  pluie:(m,v)=>{const L=HEROS.filter(pret).map(h=>({x:h.x,y:h.y,r:1.5,t:1.35}));for(let i=0,n=5+(m.phase||0)*2;i<n;i++){const a=rnd(0,6.283),d=rnd(2.2,6.5);L.push({x:clamp(v.x+Math.cos(a)*d,15,33),y:clamp(v.y+Math.sin(a)*d,23,41),r:1.5,t:1.35+(i%2)*.55})}return L},
+  /* tout brûle, sauf à ses pieds */
+  couronne:m=>[{x:m.x,y:m.y,r:8.5,ri:2.7,t:1.9}]};
+const SUITE_ROI=[['lame','croix','lame','pluie'],['croix','couronne','lame','pluie'],['pluie','croix','couronne','lame','croix','pluie']];
+function vivreRoi(m,c,d,dt){const B=DUR.roi,f=m.hp/m.d.hp,ph=f<=B.phases[1]?2:f<=B.phases[0]?1:0;
+  if(ph>(m.phase||0)){m.phase=ph;signal('phase',m,{n:ph});if(ph===2)m.rage=true;
+    if(ph===1||HEROS.length>1){signal('renforts',m);for(let i=0;i<1+HEROS.length;i++){const q=naitre({type:m.d.aide,renfort:true,x0:m.x-6,x1:m.x+6,y0:m.y-3,y1:m.y+6});if(q){q.aggro=true;signal('renfort',q)}}}}
+  if(m.zones){let vite=0;for(const z of m.zones){z.t-=dt;if(z.t>0){vite=1;continue}if(z.fini)continue;z.fini=1;signal('tombe',m,{x:z.x,y:z.y,r:z.r,ri:z.ri||0});
+      for(const h of HEROS){if(h.dead||m.pris&&m.pris.has(h))continue;const e=Math.hypot(h.rx-z.x,h.ry-z.y);if(e<=z.r-.1&&e>=(z.ri||0)){if(m.pris)m.pris.add(h);signal('frappe',m,{c:h,k:B.force})}}}
+    if(!vite)m.zones=null;return true}
+  m.grand=(m.grand===undefined?2.5:m.grand)-dt;
+  if(m.grand<=0){const L=HEROS.filter(pret),v=L[(Math.random()*L.length)|0]||c,S=SUITE_ROI[m.phase||0],n=S[(m.rang=(m.rang===undefined?-1:m.rang)+1)%S.length];m.grand=B.colere[m.phase||0];m.pris=new Set();m.zones=COUPS_ROI[n](m,v);m.face=Math.atan2(v.x-m.x,v.y-m.y);
+    signal('menace',m,{n:['lame','croix','pluie','couronne'].indexOf(n),t:m.zones[0]?m.zones[0].t:1});for(const z of m.zones)signal('marque',m,{x:z.x,y:z.y,r:z.r,ri:z.ri||0,t:z.t});return true}
+  return false}
 /* les morts reviennent, sauf les renforts */
 function revenir(dt){for(let i=mobs.length-1;i>=0;i--){const m=mobs[i];if(!m.dead||m.retour===undefined)continue;m.retour-=dt;if(m.retour<=0){mobs.splice(i,1);signal('ote',m);if(!m.z.renfort)naitre(m.z)}}}
 /* le butin de P sur ce monstre : [genre, quantité] */
@@ -779,7 +852,7 @@ function ouvrirCarte(zone){
   const num=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d},coul=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,mot=(v,d)=>typeof v==='string'&&/^[a-zé]{1,14}$/i.test(v)?v:d,arr=v=>Math.round(v*10)/10;
   const ref=h=>h?h.id:0,pour=(h,fn)=>{const s=P;P=h;try{return fn()}finally{P=s}};
   const naissance=m=>[m.id,m.type,m.x,m.y,Math.ceil(m.hp),m.z.renfort?1:0,m.aggro?1:0,ref(m.cible)];
-  signal=(quoi,m,e)=>{e=e||{};const d={};if(e.h)d.h=ref(e.h);if(e.c)d.c=ref(e.c);for(const k of ['n','k','t','x','y','nul','crit'])if(e[k])d[k]=typeof e[k]==='number'?arr(e[k]):1;if(e.ef!==undefined)d.ef=arr(e.ef);
+  signal=(quoi,m,e)=>{e=e||{};const d={};if(e.h)d.h=ref(e.h);if(e.c)d.c=ref(e.c);for(const k of ['n','k','t','x','y','r','ri','nul','crit'])if(e[k])d[k]=typeof e[k]==='number'?arr(e[k]):1;if(e.ef!==undefined)d.ef=arr(e.ef);
     evenements.push(quoi==='nait'?['nait',naissance(m)]:[quoi,m.id,d]);if(quoi==='meurt')recompenses(m)};
   /* chacun de ceux qui ont frappé, ou soigné quelqu'un qui frappait, reçoit une part égale et son propre butin ; être plusieurs rapporte un peu plus au total */
   function recompenses(m){const L=new Set([...m.par].filter(h=>HEROS.includes(h)));for(const h of [...L])for(const [a,t] of h.soutiens)if(temps-t<30&&HEROS.includes(a))L.add(a);
@@ -819,7 +892,7 @@ function ouvrirCarte(zone){
 return ouvrirCarte(zone)}
 /* ================= Une salle : jusqu'à quatre joueurs répartis sur les cartes =================
    Ne sait rien du réseau : on lui donne une fonction d'envoi par joueur. Sert au serveur local et à Cloudflare. */
-const PLACES=4,PAS=.1,ZONES_OUVERTES=['clairval','rousse','marais','cimes','port','ambre','neige'];
+const PLACES=4,PAS=.1,ZONES_OUVERTES=['clairval','rousse','marais','cimes','port','ambre','neige','cendres','noire','arene'];
 class Salle{
   constructor(creerCarte){this.creer=creerCarte;this.cartes={};this.joueurs=new Set();this.suite=0}
   carte(z){return this.cartes[z]||(this.cartes[z]=this.creer(z))}
