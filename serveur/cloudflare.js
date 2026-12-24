@@ -155,12 +155,18 @@ let P={x:SPAWN[0],y:SPAWN[1],rx:SPAWN[0],ry:SPAWN[1],lvl:1,xp:0,pts:48,job:'Novi
   st:{FOR:1,AGI:1,VIT:1,INT:1,DEX:1,CHA:1},jl:1,jx:0,acquis:0,objets:{},inc:null,hp:1,sp:1,pot:3,zen:0,mats:{},cards:[],eq:{},inv:[],comp:{},barre:[null,null,null,null],cds:{},effets:{},
   path:null,target:null,pend:false,moveT:0,atkT:0,repT:0,hurtT:9,dead:0,flash:0,face:0,swing:0,swingD:.3,swingBig:false,walk:0,mv:0,cheer:0,hurtA:0,ripT:0};
 const mobs=[],drops=[],floats=[],parts=[],logs=[],ripples=[];
-let ward=false,marker=null,shake=0,paused=false,dirtyHud=true,zoomI=1,joy=null,AC=null,mute=false,dprCap=3,dayK=.6;
+let ward=false,marker=null,shake=0,paused=false,dirtyHud=true,joy=null,AC=null,mute=false,dprCap=3,dayK=.6;
 const perf={on:false,n:0,sum:0,max:0,fps:0,worst:0};             // mesure de fluidité, sur une seconde
 const fxs=[];function fx(x,y,col,maxR,life){fxs.push({x:x+.5,z:y+.5,age:0,life:(life||.5)*1.5,maxR,col:new THREE.Color(col)});if(fxs.length>6)fxs.shift();light(x,y,col,maxR*1.6+1.4,1.3,(life||.5)*1.4)}
 function sfx(f,d,type,vol,to){if(mute||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(vol||.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 function buzz(ms){if(fantome)return;try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
-const ZOOMS=[10,14,21];
+/* zoom : distance de la caméra, continue. v = valeur du moment, cible = valeur voulue ; de près, les lettres grandissent aussi (voir grille) */
+const ZOOMS=[['Proche',6.5],['Normal',14],['Éloigné',21]];
+const zoom={v:14,cible:14,MIN:4.4,MAX:21,
+  vers(z){this.cible=clamp(z,this.MIN,this.MAX);clearTimeout(this.tard);this.tard=setTimeout(()=>{try{localStorage.setItem('glyphe-zoom',this.cible.toFixed(2))}catch(e){}},500)},
+  lire(){let z=14;try{z=+localStorage.getItem('glyphe-zoom')||14}catch(e){}this.v=this.cible=clamp(z,this.MIN,this.MAX)},
+  rang(){let b=0;ZOOMS.forEach((z,i)=>{if(Math.abs(Math.log(this.cible/z[1]))<Math.abs(Math.log(this.cible/ZOOMS[b][1])))b=i});return b},
+  maj(dt){if(this.v===this.cible)return;this.v+=(this.cible-this.v)*Math.min(1,dt*14);if(Math.abs(this.v-this.cible)<.01)this.v=this.cible;grille()}};
 
 const stat=k=>P.st[k]+bonus(k)+(k==='AGI'?effet('aile'):k==='FOR'||k==='INT'||k==='DEX'?effet('beni'):0)+(k==='AGI'?nc('vent'):k==='DEX'?nc('oeil'):0);
 const maxHp=()=>{const l=P.lvl;return Math.round((35+l*5+JOBS[P.job].pv*l*(l+1)/2)*(1+stat('VIT')/100)*(1+nc('endurance')*.04+nc('foi')*.03+nc('refrain')*.03+nc('portefaix')*.03)+stat('VIT')*2+bonus('hp'))};
