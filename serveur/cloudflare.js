@@ -288,7 +288,7 @@ const faitDemande=id=>{const q=AIDES[id];return q.faire[0]==='donne'?Math.min(P.
 const offresDe=n=>Object.keys(AIDES).filter(id=>AIDES[id].qui===n&&!demandePrise(id)&&!demandeFinie(id)&&(!AIDES[id].apres||demandeFinie(AIDES[id].apres)));
 const enCoursDe=n=>Object.keys(AIDES).filter(id=>demandePrise(id)&&(AIDES[id].faire[0]==='parle'?AIDES[id].faire[1]===n||AIDES[id].qui===n:AIDES[id].qui===n));
 const payable=(id,n)=>{const q=AIDES[id];return demandePrise(id)&&(q.faire[0]==='parle'?q.faire[1]===n:q.qui===n&&faitDemande(id)>=butDemande(q))};
-const signeDe=n=>P.essai?'':enCoursDe(n).some(id=>payable(id,n))?'?':offresDe(n).some(id=>P.lvl>=AIDES[id].niv-3)?'!':'';
+const signeDe=n=>P.essai?'':n==='voies'?(epreuveFinie()?'?':!P.epreuve&&etapes().length?'!':''):enCoursDe(n).some(id=>payable(id,n))?'?':offresDe(n).some(id=>P.lvl>=AIDES[id].niv-3)?'!':'';
 
 /* ================= Les terres du roi démon : cartes et accès, sans affichage =================
    Au nord des Cimes : la Lande de cendre, puis la Marche noire, puis la salle du trône.
@@ -315,7 +315,7 @@ function passageFerme(p){const g=p.garde;if(!g||P.essai)return '';
   return g.niv&&P.lvl<g.niv?'Niveau '+g.niv+' demandé':''}
 
 /* ================= État du jeu ================= */
-let P={x:SPAWN[0],y:SPAWN[1],rx:SPAWN[0],ry:SPAWN[1],lvl:1,xp:0,pts:48,job:'Novice',
+let P={x:SPAWN[0],y:SPAWN[1],rx:SPAWN[0],ry:SPAWN[1],lvl:1,xp:0,pts:48,job:'Novice',haut:false,voie:null,epreuve:null,
   st:{FOR:1,AGI:1,VIT:1,INT:1,DEX:1,CHA:1},jl:1,jx:0,acquis:0,objets:{},inc:null,hp:1,sp:1,pot:3,zen:0,mats:{},cards:[],eq:{},inv:[],comp:{},barre:[null,null,null,null],cds:{},effets:{},
   vx:0,vz:0,libre:false,tenu:false,roule:0,rouleA:0,lx:-1,ly:-1,
   path:null,target:null,pend:false,moveT:0,atkT:0,repT:0,hurtT:9,dead:0,flash:0,face:0,swing:0,swingD:.3,swingBig:false,walk:0,mv:0,cheer:0,hurtA:0,ripT:0};
@@ -333,13 +333,13 @@ const zoom={v:14,cible:14,MIN:4.4,MAX:21,
   rang(){let b=0;ZOOMS.forEach((z,i)=>{if(Math.abs(Math.log(this.cible/z[1]))<Math.abs(Math.log(this.cible/ZOOMS[b][1])))b=i});return b},
   maj(dt){if(this.v===this.cible)return;this.v+=(this.cible-this.v)*Math.min(1,dt*14);if(Math.abs(this.v-this.cible)<.01)this.v=this.cible;grille()}};
 
-const stat=k=>P.st[k]+bonus(k)+(k==='AGI'?effet('aile'):k==='FOR'||k==='INT'||k==='DEX'?effet('beni'):0)+(k==='AGI'?nc('vent'):k==='DEX'?nc('oeil'):0);
-const maxHp=()=>{const l=P.lvl;return Math.round((35+l*5+JOBS[P.job].pv*l*(l+1)/2)*(1+stat('VIT')/100)*(1+nc('endurance')*.04+nc('foi')*.03+nc('refrain')*.03+nc('portefaix')*.03)+stat('VIT')*2+bonus('hp'))};
-const maxSp=()=>Math.round((12+P.lvl*JOBS[P.job].pm)*(1+stat('INT')/100)*(1+nc('esprit')*.04+nc('priere')*.05)+bonus('sp'));
-const defense=()=>bonus('def')+nc('cuir'),critique=()=>(1+stat('CHA')*.3+bonus('crit')+effet('crit')+nc('flot'))/100,forceCrit=()=>1.4+nc('cible')*.12,portee=()=>JOBS[P.job].range+(metier()==='Archer'?Math.floor(nc('oeil')/4):0);
-const need=l=>Math.round(18*Math.pow(l,1.7)*palier(DUR.xp,l,12));
-const atkDelay=()=>Math.max(.28,DELAI[typeArme()]*(1-(stat('AGI')*4+stat('DEX'))/1000)*(1-effet('vite')));
-const baseDmg=()=>(mage()?magie()*(1+nc('litanie')*.02):forceStat()+forceArme())*(1+effet('force')+effet('grav'));
+const stat=k=>P.st[k]+bonus(k)+(k==='AGI'?effet('aile'):k==='FOR'||k==='INT'||k==='DEX'?effet('beni'):0)+bon(k)+(k==='AGI'?nc('vent'):k==='DEX'?nc('oeil'):0);
+const maxHp=()=>{const l=P.lvl;return Math.round((35+l*5+JOBS[P.job].pv*l*(l+1)/2)*(1+stat('VIT')/100)*(1+nc('endurance')*.04+nc('foi')*.03+nc('refrain')*.03+nc('portefaix')*.03+bon('pv'))*(P.haut?1+PARCOURS.vie:1)+stat('VIT')*2+bonus('hp'))};
+const maxSp=()=>Math.round((12+P.lvl*JOBS[P.job].pm)*(1+stat('INT')/100)*(1+nc('esprit')*.04+nc('priere')*.05)*(P.haut?1+PARCOURS.vie:1)+bonus('sp'));
+const defense=()=>bonus('def')+nc('cuir'),critique=()=>(1+stat('CHA')*.3+bonus('crit')+effet('crit')+nc('flot')+bon('crit'))/100,forceCrit=()=>1.4+nc('cible')*.12,portee=()=>JOBS[P.job].range+(metier()==='Archer'?Math.floor(nc('oeil')/4):0);
+const need=l=>Math.round(18*Math.pow(l,1.7)*palier(DUR.xp,l,12)*(P.haut?PARCOURS.xp:1));
+const atkDelay=()=>Math.max(.28,DELAI[typeArme()]*(1-(stat('AGI')*4+stat('DEX'))/1000)*(1-effet('vite'))*(1-bon('vit')));
+const baseDmg=()=>(mage()?magie()*(1+nc('litanie')*.02):forceStat()+forceArme())*(1+effet('force')+effet('grav')+effet('mortel'));
 let civil=null;   // prologue en cours (src/11c-prologue.js)
 const inWater=()=>map[P.x+P.y*W]===T.WATER;
 
@@ -516,10 +516,10 @@ const piece=(id,empl,nom,b,v,o)=>{EQUIP[id]=Object.assign({id,empl,nom,b,v},o||{
 })();
 for(const k in EQUIP)ITEMS['e:'+k]={name:EQUIP[k].nom,ch:'¤',col:'#ffe08a',card:true,eq:k};   // au sol, une pièce brille comme une carte
 const DEPART={Novice:{armure:'a-voyageur',arme:'w-dague',pieds:'p-voyageur',acc1:'x-sacoche'},'Épéiste':{armure:'a-fer',arme:'w-epee',bouclier:'s-rond'},Mage:{armure:'a-azur',arme:'w-baton',tete:'t-mage'},Archer:{armure:'a-foret',arme:'w-arc',tete:'t-capuche',acc2:'x-carquois'},Briselame:{armure:'a-brise'},Gardelune:{armure:'a-garde'},Tempestaire:{armure:'a-tempete'},Runiste:{armure:'a-runes'},Veilleur:{armure:'a-veille'},Chantevent:{armure:'a-chant'},Sourcier:{armure:'a-source',arme:'w-sceptre',tete:'t-source'},Larron:{armure:'a-ruelle',arme:'w-jumelles',tete:'t-bandana'},Colporteur:{armure:'a-foire',arme:'w-hache',tete:'t-beret'},Auroral:{armure:'a-auror'},'Ascète':{armure:'a-ascete',arme:'w-poings'},Ombrelame:{armure:'a-ombre'},'Détrousseur':{armure:'a-detrou'},Forgefeu:{armure:'a-forge'},Distilleur:{armure:'a-distil'}};
-const permis=(id,job)=>!EQUIP[id].pour||EQUIP[id].pour.includes(job)||EQUIP[id].pour.includes(JOBS[job].base);
+const permis=(id,job)=>!EQUIP[id].pour||EQUIP[id].pour.includes(job)||EQUIP[id].pour.includes(JOBS[job].base)||EQUIP[id].pour.includes(JOBS[job].haute);
 const vaEn=(id,k)=>EQUIP[id].empl===(k.startsWith('acc')?'acc':k);
 /* P.inv contient tout ce que possède le personnage, y compris ce qu'il porte ; P.eq dit ce qui est porté, et où. */
-function doter(job){for(const [k,id] of Object.entries(DEPART[job])){if(!P.inv.includes(id))P.inv.push(id);P.eq[k]=id}for(const k in P.eq)if(P.eq[k]&&!permis(P.eq[k],job))P.eq[k]=null}
+function doter(job){for(const [k,id] of Object.entries(DEPART[job])){if(!P.inv.includes(id))P.inv.push(id);if(P.haut&&!JOBS[job].haute&&P.eq[k]&&permis(P.eq[k],job))continue;P.eq[k]=id}for(const k in P.eq)if(P.eq[k]&&!permis(P.eq[k],job))P.eq[k]=null}
 function porter(k,id){if(id&&(!P.inv.includes(id)||!permis(id,P.job)||!vaEn(id,k)))return false;if(id&&k.startsWith('acc')){const o=k==='acc1'?'acc2':'acc1';if(P.eq[o]===id)P.eq[o]=null}P.eq[k]=id||null;return true}
 const bonus=k=>{let s=bonusVille(k);for(const e in P.eq){const id=P.eq[e],q=id&&EQUIP[id];if(!q)continue;if(q.b[k])s+=q.b[k];if(k==='def'&&q.empl!=='arme')s+=defPlus(amelio(id));for(const c of cartes(id)){const b=ITEMS[c].b;if(b&&b[k])s+=b[k]}}return s};
 const ditBonus=b=>Object.entries(b).map(([k,v])=>BONUS[k]+' +'+v).join(', ');
@@ -657,24 +657,27 @@ const COMP={
 const DEBUT={'Épéiste':'frappe',Mage:'givre',Archer:'double',Briselame:'estoc',Gardelune:'croix',Tempestaire:'blizzard',Runiste:'neant',Veilleur:'rapace',Chantevent:'salve',Sourcier:'lueur',Larron:'venin',Colporteur:'obole',Auroral:'aurore','Ascète':'rafale',Ombrelame:'danse','Détrousseur':'traitrise',Forgefeu:'enclume',Distilleur:'acide'};
 const nc=id=>P.comp[id]||0;
 /* points : 1 par niveau de métier ; acquis = ceux des métiers précédents ; la première attaque de chaque classe est offerte */
-const offerts=()=>(P.job!=='Novice'?1:0)+(superieure()?1:0);
+const offerts=()=>(P.job!=='Novice'?1:0)+(superieure()?1:0)+(JOBS[P.job].haute?1:0);
 const ptsComp=()=>{let u=0;for(const k in P.comp)u+=P.comp[k];return Math.max(0,P.acquis+P.jl-1+(P.job==='Novice'?1:0)+offerts()-u)};
-const mienne=id=>{const c=COMP[id].classe;return c==='Novice'||c===P.job||c===JOBS[P.job].base};
+const mienne=id=>{const c=COMP[id].classe;return c==='Novice'||c===P.job||c===JOBS[P.job].base||!!JOBS[P.job].haute&&c===JOBS[P.job].haute};
 const ouverte=id=>{if(!mienne(id))return false;for(const r in COMP[id].req||{})if(nc(r)<COMP[id].req[r])return false;return true};
 function apprendre(id){const c=COMP[id];if(ptsComp()<1||!ouverte(id)||nc(id)>=c.max)return false;P.comp[id]=nc(id)+1;if(c.type==='a'&&!P.barre.includes(id)){const i=P.barre.indexOf(null);if(i>=0)P.barre[i]=id}return true}
 /* place une compétence sur un bouton ; si elle y était ailleurs, les deux boutons s'échangent */
 function placer(id,i){const j=P.barre.indexOf(id);if(j>=0)P.barre[j]=P.barre[i];P.barre[i]=id}
-function initComp(){if(P.job!=='Novice'&&!nc(DEBUT[P.job])){P.comp[DEBUT[P.job]]=1;if(!P.barre.includes(DEBUT[P.job])){const l=P.barre.indexOf(null);placer(DEBUT[P.job],superieure()&&l>=0?l:0)}}if(P.job==='Novice'&&!Object.keys(P.comp).length){P.comp.soin=1;P.barre[0]='soin'}}
-const cdDe=id=>COMP[id].cd(nc(id))*(1-effet('hymne')),pmDe=id=>COMP[id].pm(nc(id));
+/* la première attaque de chaque classe traversée est toujours là */
+function initComp(){if(P.job==='Novice'){if(!Object.keys(P.comp).length){P.comp.soin=1;P.barre[0]='soin'}return}
+  [metier(),JOBS[P.job].haute,P.job].forEach((j,i)=>{const a=j&&DEBUT[j];if(!a||nc(a))return;P.comp[a]=1;if(!P.barre.includes(a)){const l=P.barre.indexOf(null);placer(a,i&&l>=0?l:0)}})}
+const cdDe=id=>COMP[id].cd(nc(id))*(1-effet('hymne')),pmDe=id=>Math.round(COMP[id].pm(nc(id))*(1-bon('cout')));
 const effet=k=>P.effets[k]&&P.effets[k].t>0?P.effets[k].v:0;
 
 /* ================= Règles de combat, à la Ragnarok (avant Renewal), sans affichage ================= */
 /* --- classes : base = première classe ; pv, pm = croissance ; metier() = première classe du héros --- */
-const metier=j=>(JOBS[j||P.job].base)||(j||P.job),superieure=()=>!!JOBS[P.job].base;
+const metier=j=>(JOBS[j||P.job].base)||(j||P.job),superieure=()=>!!JOBS[P.job].base,
+  /* vrai aussi pour la haute classe qui en vient */ estJob=j=>P.job===j||JOBS[P.job].haute===j;
 /* --- stats : de plus en plus chères, comme dans Ragnarok --- */
-const coutStat=x=>Math.floor((x-1)/10)+2,ptsDuNiveau=l=>{let s=48;for(let x=1;x<l;x++)s+=Math.floor(x/5)+3;return s};
-const NIV_MAX=99,JOB_MAX=j=>j==='Novice'?10:50,JOB_CHANGE=40;
-const needJob=l=>P.job==='Novice'?5+4*l:Math.round(DUR.metier*(superieure()?26:6.5)*Math.pow(l,1.6));
+const coutStat=x=>Math.floor((x-1)/10)+2,ptsDuNiveau=l=>{let s=P.haut?PARCOURS.stats:48;for(let x=1;x<l;x++)s+=Math.floor(x/5)+3;return s};
+const NIV_MAX=99,JOB_MAX=j=>j==='Novice'?10:JOBS[j].haute?PARCOURS.metierHaut:50,JOB_CHANGE=40;
+const needJob=l=>P.job==='Novice'?5+4*l:Math.round((P.haut?PARCOURS.xp:1)*DUR.metier*(superieure()?26:6.5)*Math.pow(l,1.6));
 function monterStat(k){const c=coutStat(P.st[k]);if(P.pts<c||P.st[k]>=99)return false;P.pts-=c;P.st[k]++;return true}
 /* --- éléments : dégâts de l'attaque (ligne) contre l'élément du monstre (colonne), table de niveau 1 --- */
 const ELEMENTS={neutre:['Neutre','#d8d8d0'],eau:['Eau','#6fb4ff'],terre:['Terre','#c49a5a'],feu:['Feu','#ff7a3c'],vent:['Vent','#9fe86a'],poison:['Poison','#b06ad8'],sacre:['Sacré','#fff0a8'],ombre:['Ombre','#7a6a9a'],spectre:['Spectre','#a8d8e8'],mort:['Mort','#8a9a7a']};
@@ -686,6 +689,7 @@ const contreElement=(a,d)=>TABLE[a][ORDRE.indexOf(d)]/100,faible=d=>['eau','terr
 const GABARIT={petit:0,moyen:1,grand:2},RACES={plante:'plante',bete:'bête',esprit:'esprit',mineral:'minéral'};
 const TYPE_ARME={dague:'dague',epee:'epee',large:'lourde',runique:'lourde',baton:'baton',croissant:'baton',astral:'baton',arc:'arc',courbe:'arc',lune:'arc',sceptre:'baton',soleil:'baton',jumelles:'dague',griffes:'dague',hache:'hache',marteau:'hache',poings:'poings'};
 const TAILLE={dague:[1,.75,.5],epee:[.75,1,.75],lourde:[.75,.75,1],baton:[1,1,1],arc:[1,1,.75],hache:[.65,.85,1.05],poings:[1,.9,.7],mains:[1,1,1]},DELAI={dague:.82,epee:.95,lourde:1.08,baton:1.1,arc:1,hache:1.05,poings:.74,mains:.8};
+const typeDe=q=>TYPE_ARME[q.v.arme]||'mains';
 const typeArme=()=>{const a=P.eq.arme&&EQUIP[P.eq.arme];return a?TYPE_ARME[a.v.arme]||'mains':'mains'};
 const elArme=()=>{const s=P.effets.sceau;if(s&&s.t>0)return s.v;for(const k of ['acc1','acc2','arme']){const q=P.eq[k]&&EQUIP[P.eq[k]];if(q&&q.el)return q.el}return 'neutre'};
 const elMob=m=>m.gel>0?'eau':m.d.el;
@@ -707,12 +711,12 @@ function forger(id,h){if(!forgeable(id)||!P.inv.includes(id)||amelio(id)>=10)ret
 /* --- valeurs du héros --- */
 const carre=(v,n)=>Math.floor(v/n)**2;
 const forceStat=()=>{const F=stat('FOR'),D=stat('DEX'),c=Math.floor(stat('CHA')/5);return metier()==='Archer'?D+carre(D,10)+Math.floor(F/5)+c:F+carre(F,10)+Math.floor(D/5)+c};
-const forceArme=()=>{const a=P.eq.arme;return bonus('atk')+(a?amelio(a)*parPlus[rang(a)]:0)+nc('lame')*4+(nc('archet')+nc('crocs')+nc('finelame')+nc('metal'))*4+nc('poingsfer')*5};
-const magie=()=>{const I=stat('INT'),a=P.eq.arme;return I+(carre(I,7)+carre(I,5))/2+bonus('mag')+(nc('savoir')+nc('clarte'))*3+(a&&typeArme()==='baton'?amelio(a)*parPlus[rang(a)]:0)};
-const mage=()=>metier()==='Mage'||metier()==='Sourcier'&&P.job!=='Ascète';
-const precision=()=>P.lvl+stat('DEX')+bonus('prec')+nc('metal')*2,esquive=()=>P.lvl+stat('AGI')+bonus('esq')+nc('leste')*3+nc('flot')*2,parfaite=()=>1+stat('CHA')/10;
+const forceArme=()=>{const a=P.eq.arme;return bonus('atk')+(a?amelio(a)*parPlus[rang(a)]:0)+nc('lame')*4+(nc('archet')+nc('crocs')+nc('finelame')+nc('metal'))*4+nc('poingsfer')*5+bon('atk')};
+const magie=()=>{const I=stat('INT'),a=P.eq.arme;return I+(carre(I,7)+carre(I,5))/2+bonus('mag')+bon('mag')+(nc('savoir')+nc('clarte'))*3+(a&&typeArme()==='baton'?amelio(a)*parPlus[rang(a)]:0)};
+const mage=()=>metier()==='Mage'||metier()==='Sourcier'&&!estJob('Ascète');
+const precision=()=>P.lvl+stat('DEX')+bonus('prec')+nc('metal')*2,esquive=()=>P.lvl+stat('AGI')+bonus('esq')+nc('leste')*3+nc('flot')*2+bon('esq'),parfaite=()=>1+stat('CHA')/10;
 const defVit=()=>Math.floor(stat('VIT')*.8)+nc('egard')*2,resist=k=>cartesPortees().reduce((s,c)=>s+(c.res&&c.res[k]||0),resVille(k));
-const incant=id=>{const c=COMP[id];return c.inc?c.inc(nc(id))*Math.max(0,1-stat('DEX')/150)*(1-nc('elan')*.05)*(1-nc('canal')*.04)*(1-effet('hymne')):0};
+const incant=id=>{const c=COMP[id];return c.inc?c.inc(nc(id))*Math.max(0,1-stat('DEX')/150)*(1-nc('elan')*.05)*(1-nc('canal')*.04)*(1-bon('inc'))*(1-effet('hymne')):0};
 /* chance de toucher un monstre, chance qu'il te touche (nb : combien t'entourent) */
 const touche=m=>clamp(80+precision()-m.d.esq,5,100)/100,toucheMob=(m,nb)=>clamp(80+m.d.prec-esquive()*(1-Math.max(0,(nb||1)-2)*.1),5,95)/100;
 /* dégâts infligés : brut = attaque du héros × compétence ; rend aussi l'efficacité de l'élément */
@@ -724,19 +728,163 @@ function degats(m,brut,crit,id){const c=id?COMP[id]:null,mg=c&&c.mag!==undefined
   d*=ef;if(!(c&&c.brut)&&(!crit||id)){const D=mg?m.d.mdf:m.d.def;d=d*(1-Math.min(80,D)/100)-m.d.niv*(mg?.15:.3)}
   return {d:ef===0?0:Math.max(1,Math.round(d)),ef,el,mg}}
 /* dégâts reçus */
-const recus=m=>{let a=m.d.atk*rnd(.85,1.15);a*=1-Math.min(75,defense())/100;a*=1-Math.min(80,resist(m.d.race)+resist(m.d.el)+nc('foi')*(m.d.el==='ombre'||m.d.el==='mort'?5:1))/100;return Math.max(1,Math.round(a-defVit()))};
+const recus=m=>{let a=m.d.atk*rnd(.85,1.15);a*=1-Math.min(75,defense())/100;a*=1-Math.min(80,resist(m.d.race)+resist(m.d.el)+nc('foi')*(m.d.el==='ombre'||m.d.el==='mort'?5:1))/100;a*=(1-bon('red'))*(1-effet('grace'))*(1-effet('rempart'));return Math.max(1,Math.round(a-defVit()))};
 /* expérience : de base et de métier */
 function gagner(xp,jx){if(effet('repos')){xp=Math.round(xp*(1+effet('repos')/100));jx=Math.round(jx*(1+effet('repos')/100))}let b=0,j=0;if(P.lvl<NIV_MAX){P.xp+=xp;while(P.lvl<NIV_MAX&&P.xp>=need(P.lvl)){P.xp-=need(P.lvl);P.pts+=Math.floor(P.lvl/5)+3;P.lvl++;b++}}
   if(P.jl<JOB_MAX(P.job)){P.jx+=jx;while(P.jl<JOB_MAX(P.job)&&P.jx>=needJob(P.jl)){P.jx-=needJob(P.jl);P.jl++;j++}if(P.jl>=JOB_MAX(P.job))P.jx=0}return {b,j}}
 /* la mort coûte une part du niveau en cours, jamais un niveau ni un objet ; les débutants n'y perdent rien */
 function perdreXp(){if(P.essai||P.job==='Novice'||P.lvl<DUR.mortNiv)return 0;const n=Math.min(P.xp,Math.round(need(P.lvl)*DUR.mort));P.xp-=n;return n}
 /* dépense les points de stats selon la classe */
-function repartir(){const S={'Épéiste':['FOR','DEX','VIT','AGI'],Mage:['INT','DEX','VIT'],Archer:['DEX','AGI','CHA','VIT'],Novice:['FOR','AGI','VIT','DEX'],Sourcier:['INT','DEX','VIT'],Larron:['FOR','AGI','DEX','CHA'],Colporteur:['FOR','VIT','DEX','AGI'],'Ascète':['FOR','AGI','DEX','VIT']}[P.job==='Ascète'?P.job:metier()];for(let g=0;g<700;g++)monterStat(S[g%7<3?0:g%7<5?1:g%7<6?2:S.length-1])}
+function repartir(){const S={'Épéiste':['FOR','DEX','VIT','AGI'],Mage:['INT','DEX','VIT'],Archer:['DEX','AGI','CHA','VIT'],Novice:['FOR','AGI','VIT','DEX'],Sourcier:['INT','DEX','VIT'],Larron:['FOR','AGI','DEX','CHA'],Colporteur:['FOR','VIT','DEX','AGI'],'Ascète':['FOR','AGI','DEX','VIT']}[estJob('Ascète')?'Ascète':metier()];for(let g=0;g<700;g++)monterStat(S[g%7<3?0:g%7<5?1:g%7<6?2:S.length-1])}
 const PREMIERES=['Épéiste','Mage','Archer','Sourcier','Larron','Colporteur'];
-const evolutions=()=>P.job==='Novice'?(P.jl>=10?PREMIERES:[]):!superieure()&&P.jl>=JOB_CHANGE?Object.keys(JOBS).filter(j=>JOBS[j].base===P.job):[];
-function changerMetier(j){if(!evolutions().includes(j))return false;P.acquis+=P.jl-1+(P.job==='Novice'?1:0);P.job=j;P.jl=1;P.jx=0;if(j==='Ascète'){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl)}doter(j);initComp();return true}
+const evolutions=()=>P.job==='Novice'?(P.jl<10?[]:P.haut?[metier(P.voie)]:PREMIERES):superieure()||P.jl<JOB_CHANGE?[]:Object.keys(JOBS).filter(j=>JOBS[j].base===P.job&&(P.haut?JOBS[j].haute===P.voie:!JOBS[j].haute));
+function changerMetier(j){if(!evolutions().includes(j))return false;P.acquis+=P.jl-1+(P.job==='Novice'?1:0);P.job=j;P.jl=1;P.jx=0;if(estJob('Ascète')){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl)}doter(j);initComp();return true}
 /* une partie d'avant ce système : stats rendues, niveau de métier déduit, cartes posées sur l'équipement porté */
 function convertir(){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl);if(P.job==='Novice'){P.jl=Math.min(10,P.lvl*3);P.acquis=0}else{P.jl=clamp(P.lvl,1,50);P.acquis=10}P.jx=0;for(const c of P.cards.slice()){const id=portees().find(i=>vaCarte(c,i));if(id)inserer(c,id)}}
+
+/* ================= Le parcours : épreuve, classe, classe supérieure, niveau 99, renaissance, haute classe =================
+   Règles et données, sans affichage. Noms PROVISOIRES : ils se changent ici.
+   Novice, niveau de métier 10 : une épreuve donne la première classe. Niveau de métier 40 à 50 : choix entre deux classes.
+   Niveau 99 et métier 50 : renaissance. On refait le même chemin, plus fort ; la haute classe est fixée par la voie de la première vie. */
+const PARCOURS={niveau:99,metier:50,stats:100,vie:.25,xp:1.25,metierHaut:70};
+/* une haute classe garde la portée, les PV et les PM de la classe dont elle vient, un peu augmentés */
+const haute=(nom,de,col,glyph,ico,desc)=>{const o=JOBS[de];JOBS[nom]={base:o.base,haute:de,range:o.range,col,glyph,ico,pv:o.pv*1.12,pm:o.pm*1.1,desc}};
+haute('Brisemonde','Briselame','#ff5a3c','‡','epee','La lame qui traverse tout, et une fureur qui ne retombe pas.');
+haute('Hautelune','Gardelune','#fff6c8','†','bouclier','Un bouclier qui ricoche, un rempart qui rend les coups.');
+haute('Cataclyste','Tempestaire','#9ab8ff','*','eclair','Plie la gravité elle-même. Un sort amplifié peut tout finir.');
+haute('Archirune','Runiste','#d8b0ff','§','rune','Enferme l\'ennemi dans ses runes, et écrit chaque sort deux fois.');
+haute('Hautregard','Veilleur','#d8f07a','}','oeil','Un seul trait, de très loin, à travers toute la meute.');
+haute('Maestral','Chantevent','#ffb0e0','♪','note','Une musique qui enfle, et des odes qui portent tout le groupe.');
+haute('Séraphin','Auroral','#fffbe8','☼','lumiere','La lumière qui juge, et la grâce qui protège les siens.');
+haute('Ascendant','Ascète','#ffd06a','☯','poing','Le poing du tigre. Son souffle ne s\'épuise jamais.');
+haute('Nuitlame','Ombrelame','#a08cff','∦','griffes','Des lames lancées depuis la nuit, et un venin mortel.');
+haute('Insaisissable','Détrousseur','#f0a0b0','¿','crane','Il est partout à la fois. Ses sosies frappent, lui vole.');
+haute('Maîtreforge','Forgefeu','#ff9050','⚒','marteau','La charrette lancée à pleine vitesse, et l\'arme chauffée à blanc.');
+haute('Philosophal','Distilleur','#c8f07a','⚗','fiole','L\'eau qui dissout tout, et des élixirs qui pleuvent.');
+/* les talents ; bon : ce que chaque niveau d'un passif ajoute (pv, sp, red, dgt, vit, inc, cout, soin en part ; le reste en points) */
+Object.assign(COMP,{
+  perce:{nom:'Percée du monde',signe:'➤',classe:'Brisemonde',type:'a',max:10,portee:5,req:{estoc:5},pm:n=>16+n*2,cd:()=>3,val:n=>2.6+n*.55,dit:n=>'Traverse 6 cases à '+pc(2.6+n*.55)},
+  furie:{nom:'Fureur rouge',signe:'!',classe:'Brisemonde',type:'a',max:10,soi:true,req:{frenesie:3},pm:n=>26+n*3,cd:()=>40,val:n=>.15+n*.04,duree:n=>20+n*3,dit:n=>'+'+pc(.15+n*.04)+' de dégâts, attaque 30 % plus vite, '+(20+n*3)+' s'},
+  sangfroid:{nom:'Sang-froid',signe:'◆',classe:'Brisemonde',type:'p',max:10,bon:{red:.01,pv:.015},dit:n=>'-'+n+' % de dégâts reçus, +'+(n*1.5).toString().replace('.',',')+' % de PV'},
+  ricochet:{nom:'Ricochet d\'argent',signe:'◉',classe:'Hautelune',type:'a',max:10,portee:6,ecu:true,req:{jet:5},pm:n=>14+n,cd:()=>3,val:n=>.7+n*.17,dit:n=>'5 rebonds du bouclier à '+pc(.7+n*.17)+'. Demande un bouclier'},
+  rempart:{nom:'Rempart de lune',signe:'▣',classe:'Hautelune',type:'a',max:10,soi:true,req:{parade:3},pm:n=>24+n*3,cd:()=>25,val:n=>.08+n*.022,duree:n=>30+n*4,dit:n=>'Reçoit '+pc(.08+n*.022)+' de dégâts en moins et en renvoie le double, '+(30+n*4)+' s'},
+  serment:{nom:'Serment',signe:'✧',classe:'Hautelune',type:'p',max:10,bon:{VIT:1,red:.005},dit:n=>'+'+n+' VIT, -'+(n/2).toString().replace('.',',')+' % de dégâts reçus'},
+  gravite:{nom:'Puits de gravité',signe:'◎',classe:'Cataclyste',type:'a',max:10,mag:true,el:'neutre',brut:true,portee:7,inc:()=>2,req:{astres:5},pm:n=>44+n*4,cd:()=>10,val:n=>.4+n*.11,dit:n=>'5 s sur 3 cases : '+pc(.4+n*.11)+' deux fois par seconde, ignore la défense'},
+  ampli:{nom:'Amplification',signe:'△',classe:'Cataclyste',type:'a',max:10,soi:true,req:{canal:3},pm:n=>12+n*2,cd:()=>9,val:n=>.1+n*.05,duree:()=>30,dit:n=>'Ton prochain sort : +'+pc(.1+n*.05)+' de dégâts'},
+  oeilcyclone:{nom:'Œil du cyclone',signe:'○',classe:'Cataclyste',type:'p',max:10,bon:{mag:4,inc:.02},dit:n=>'+'+n*4+' de magie, -'+n*2+' % d\'incantation'},
+  prison:{nom:'Prison de runes',signe:'⌗',classe:'Archirune',type:'a',max:10,mag:true,el:'spectre',portee:7,inc:()=>.5,req:{neant:5},pm:n=>22+n*2,cd:()=>6,val:n=>1.4+n*.32,dit:n=>pc(1.4+n*.32)+', enferme '+(1.5+n*.2).toFixed(1).replace('.',',')+' s, et la cible reçoit '+(10+n*2)+' % de plus pendant 8 s'},
+  reecrire:{nom:'Double écriture',signe:'‖',classe:'Archirune',type:'a',max:10,soi:true,req:{echo:3},pm:n=>30+n*3,cd:()=>12,val:n=>.25+n*.045,duree:n=>40+n*6,dit:n=>pc(.25+n*.045)+' de chances qu\'un sort parte deux fois, '+(40+n*6)+' s'},
+  marges:{nom:'Notes de marge',signe:'¶',classe:'Archirune',type:'p',max:10,bon:{mag:3,cout:.02},dit:n=>'+'+n*3+' de magie, talents '+n*2+' % moins chers en PM'},
+  faille:{nom:'Trait de faille',signe:'⇒',classe:'Hautregard',type:'a',max:10,portee:9,req:{rapace:3},pm:n=>16+n*2,cd:()=>3,val:n=>2.4+n*.5,dit:n=>'Un trait critique qui traverse 11 cases à '+pc(2.4+n*.5)},
+  acuite:{nom:'Acuité',signe:'¤',classe:'Hautregard',type:'a',max:10,soi:true,req:{regard:3},pm:n=>18+n*2,cd:()=>20,val:n=>8+n*2,duree:n=>30+n*6,dit:n=>'+'+(8+n*2)+' % de critiques et +'+(5+n*2)+' % de dégâts, '+(30+n*6)+' s'},
+  courant:{nom:'Courant porteur',signe:'≈',classe:'Hautregard',type:'p',max:10,bon:{AGI:1,DEX:1},dit:n=>'+'+n+' AGI, +'+n+' DEX'},
+  crescendo:{nom:'Crescendo',signe:'≋',classe:'Maestral',type:'a',max:10,portee:7,req:{salve:5},pm:n=>24+n*2,cd:()=>5,val:n=>.8+n*.19,dit:n=>'3 vagues de plus en plus larges : '+pc(.8+n*.19)+' chacune'},
+  ode:{nom:'Ode aux vaillants',signe:'♫',classe:'Maestral',type:'a',max:10,soi:true,allie:true,req:{hymne:5},pm:n=>26+n*3,cd:()=>12,val:n=>.06+n*.022,duree:()=>60,dit:n=>'+'+pc(.06+n*.022)+' de dégâts et +'+Math.round(3+n)+' % de critiques pendant 60 s'},
+  justesse:{nom:'Oreille absolue',signe:'♪',classe:'Maestral',type:'p',max:10,bon:{DEX:1,crit:1},dit:n=>'+'+n+' DEX, +'+n+' % de critiques'},
+  verdict:{nom:'Verdict',signe:'☀',classe:'Séraphin',type:'a',max:10,mag:true,el:'sacre',portee:7,inc:()=>1.1,req:{aurore:3},pm:n=>26+n*3,cd:()=>4,val:n=>2.6+n*.55,dit:n=>'Une colonne de lumière à '+pc(2.6+n*.55)+', la moitié autour'},
+  grace:{nom:'Grâce',signe:'◊',classe:'Séraphin',type:'a',max:10,soi:true,allie:true,req:{egide:3},pm:n=>24+n*3,cd:()=>8,val:n=>.15+n*.025,duree:n=>40+n*8,dit:n=>'-'+pc(.15+n*.025)+' de dégâts reçus pendant '+(40+n*8)+' s'},
+  source:{nom:'Source claire',signe:'○',classe:'Séraphin',type:'p',max:10,bon:{mag:3,cout:.02},dit:n=>'+'+n*3+' de magie, talents '+n*2+' % moins chers en PM'},
+  tigre:{nom:'Poing du tigre',signe:'✹',classe:'Ascendant',type:'a',max:10,portee:2,req:{rafale:5},pm:n=>18+n*2,cd:()=>3,val:n=>2.2+n*.45,dit:n=>'Tout sur 2 cases devant toi à '+pc(2.2+n*.45)+', repousse'},
+  souffles:{nom:'Cinq souffles',signe:'∞',classe:'Ascendant',type:'a',max:10,soi:true,req:{dragon:3},pm:()=>1,cd:()=>30,val:n=>.25+n*.05,dit:n=>'Rend '+pc(.25+n*.05)+' de tes PM, et +15 % de critiques pendant 12 s'},
+  coeuracier:{nom:'Cœur d\'acier',signe:'■',classe:'Ascendant',type:'p',max:10,bon:{atk:4,pv:.01},dit:n=>'+'+n*4+' d\'attaque, +'+n+' % de PV'},
+  minuit:{nom:'Lames de minuit',signe:'⁂',classe:'Nuitlame',type:'a',max:10,portee:8,req:{griffe:3},pm:n=>18+n*2,cd:()=>3.2,val:n=>.6+n*.12,dit:n=>'7 lames lancées de loin à '+pc(.6+n*.12)},
+  mortel:{nom:'Venin mortel',signe:'☠',classe:'Nuitlame',type:'a',max:10,soi:true,req:{toxines:3},pm:n=>30+n*3,cd:()=>45,val:n=>.2+n*.05,duree:n=>25+n*3,dit:n=>'+'+pc(.2+n*.05)+' de dégâts, et chaque coup empoisonne, '+(25+n*3)+' s'},
+  mainnoire:{nom:'Seconde main',signe:'∧',classe:'Nuitlame',type:'p',max:10,bon:{vit:.01,crit:1},dit:n=>'Attaque '+n+' % plus vite, +'+n+' % de critiques'},
+  sosies:{nom:'Valse des sosies',signe:'⋈',classe:'Insaisissable',type:'a',max:10,portee:5,req:{traitrise:5},pm:n=>20+n*2,cd:()=>4,val:n=>.8+n*.17,dit:n=>'5 sosies traversent la cible à '+pc(.8+n*.17)+' chacun'},
+  depouille:{nom:'Mise à nu',signe:'⊖',classe:'Insaisissable',type:'a',max:10,portee:1,req:{croche:3},pm:n=>18+n,cd:()=>10,val:n=>1.5+n*.2,dit:n=>pc(1.5+n*.2)+', et la cible reçoit '+(12+n*3)+' % de dégâts en plus 12 s'},
+  instinct:{nom:'Instinct',signe:'≈',classe:'Insaisissable',type:'p',max:10,bon:{AGI:1,esq:2},dit:n=>'+'+n+' AGI, +'+n*2+' d\'esquive'},
+  convoi:{nom:'Charrette folle',signe:'⊞',classe:'Maîtreforge',type:'a',max:10,portee:2,frais:n=>n*25,req:{enclume:5},pm:n=>20+n*2,cd:()=>4,val:n=>3+n*.65,dit:n=>pc(3+n*.65)+' sur tout ce qu\'elle percute, coûte '+n*25+' $'},
+  surchauffe:{nom:'Surchauffe',signe:'♨',classe:'Maîtreforge',type:'a',max:10,soi:true,req:{trempe:3},pm:n=>26+n*3,cd:()=>30,val:n=>.12+n*.035,duree:n=>40+n*5,dit:n=>'+'+pc(.12+n*.035)+' de dégâts pendant '+(40+n*5)+' s'},
+  brasdefer:{nom:'Bras de fer',signe:'Π',classe:'Maîtreforge',type:'p',max:10,bon:{atk:4,pv:.01},dit:n=>'+'+n*4+' d\'attaque, +'+n+' % de PV'},
+  regale:{nom:'Eau régale',signe:'⌄',classe:'Philosophal',type:'a',max:10,brut:true,portee:7,req:{acide:5},pm:n=>20+n*2,cd:()=>3.2,val:()=>1.05,nb:n=>2+Math.floor(n/2),dit:n=>(2+Math.floor(n/2))+' fioles à '+pc(1.05)+', ignorent la défense'},
+  elixirs:{nom:'Pluie d\'élixirs',signe:'⁘',classe:'Philosophal',type:'a',max:10,soi:true,allie:true,req:{elixir:3},pm:n=>16+n*2,cd:()=>14,val:n=>.12+n*.025,dit:n=>'Rend '+pc(.12+n*.025)+' des PV, puis la moitié peu à peu'},
+  grandoeuvre:{nom:'Grand œuvre',signe:'✪',classe:'Philosophal',type:'p',max:10,bon:{atk:2,INT:1,DEX:1},dit:n=>'+'+n*2+' d\'attaque, +'+n+' INT et DEX'}
+});
+Object.assign(DEBUT,{Brisemonde:'perce',Hautelune:'ricochet',Cataclyste:'gravite',Archirune:'prison',Hautregard:'faille',Maestral:'crescendo','Séraphin':'verdict',Ascendant:'tigre',Nuitlame:'minuit',Insaisissable:'sosies','Maîtreforge':'convoi',Philosophal:'regale'});
+/* somme de ce qu'ajoutent les passifs marqués « bon » */
+const BONS=Object.keys(COMP).filter(k=>COMP[k].bon);
+const bon=k=>{let s=0;for(const id of BONS){const n=P.comp[id];if(n&&COMP[id].bon[k])s+=n*COMP[id].bon[k]}return s};
+
+/* --- tenues des hautes classes : l'armure et une cape ou une coiffe, reçues au changement de classe --- */
+(function(){const T=(j,i,o)=>Object.assign({},TENUES[j][i],o),A=(id,nom,b,v,j)=>piece(id,'armure',nom,b,v,{pour:[j]}),E='Épéiste';
+  const plus=(j,ar,k,id)=>{DEPART[j]={armure:ar};if(k)DEPART[j][k]=id};
+  const cape=(id,nom,b,c1,c3,j,o)=>piece(id,'cape',nom,b,Object.assign({c1,c2:c1,c3,cuir:c1,metal:c3,cape:c1,plastron:2,runes:null},o),{pour:[j]}),tete=(id,nom,b,o,j)=>piece(id,'tete',nom,b,o,{pour:[j]});
+  A('h-brise','Harnais de Brisemonde',{def:14,FOR:5,hp:120},T(E,2,{c1:'#5a1014',c2:'#1c0c10',c3:'#ffc46a',metal:'#d8a070',pant:'#1c1016',runes:'#ff4a24',cape:null}),'Brisemonde');cape('h-brise-c','Cape de Brisemonde',{def:4,atk:15},'#7a1418','#ffb04a','Brisemonde',{runes:'#ff4a24'});plus('Brisemonde','h-brise','cape','h-brise-c');
+  A('h-lune','Cuirasse de Hautelune',{def:17,VIT:5,hp:160},T(E,1,{c1:'#f6f4ff',c2:'#c8b070',c3:'#fff0b0',metal:'#fff6e0',pant:'#8a90b8',runes:'#fff0a8',cape:null}),'Hautelune');cape('h-lune-c','Cape de Hautelune',{def:5,hp:80},'#dfe6ff','#ffe08a','Hautelune');plus('Hautelune','h-lune','cape','h-lune-c');
+  A('h-cata','Robe de Cataclyste',{def:7,mag:32,sp:90},T('Mage',2,{c1:'#e8ecff',c2:'#2438a0',c3:'#7ad8ff',lueur:'#6ac8ff',pant:'#18286a',cape:null,metal:'#bcd4ff'}),'Cataclyste');cape('h-cata-c','Manteau d\'orage',{def:3,INT:4},'#1c2c80','#8fe0ff','Cataclyste');plus('Cataclyste','h-cata','cape','h-cata-c');
+  A('h-rune','Robe d\'Archirune',{def:8,INT:5,sp:80,mag:12},T('Mage',2,{c1:'#3a1a5c',c2:'#e8d0ff',c3:'#ffd98a',lueur:'#e08aff',pant:'#2a1244',cape:null,metal:'#e8c078'}),'Archirune');tete('h-rune-t','Mitre d\'Archirune',{INT:4,sp:30},{c1:'#4a2470',c2:'#2a1244',c3:'#ffd98a',cuir:'#2a1244',metal:'#ffd98a',chapeau:'mitre',lueur:'#e08aff'},'Archirune');plus('Archirune','h-rune','tete','h-rune-t');
+  A('h-regard','Veste de Hautregard',{def:10,DEX:5,crit:5},T('Archer',2,{c1:'#2c4a34',c2:'#c8b070',c3:'#e8ffa0',cuir:'#3a2c1c',pant:'#26301c',epaules:3,metal:'#e8d090',foulard:null,cape:null}),'Hautregard');cape('h-regard-c','Cape de plumes',{def:3,AGI:4},'#5a6a34','#e8ffa0','Hautregard');plus('Hautregard','h-regard','cape','h-regard-c');
+  A('h-maestral','Habit de Maestral',{def:9,AGI:3,DEX:4},T('Archer',2,{c1:'#fff0f8',c2:'#a82c74',c3:'#ffd98a',cuir:'#5c2448',pant:'#5a1c48',foulard:'#ff8ac8',metal:'#ffd98a',cape:null}),'Maestral');tete('h-maestral-t','Feutre de Maestral',{DEX:3,crit:4},{c1:'#a82c74',c2:'#5a1c48',c3:'#ffe9a8',cuir:'#5a1c48',metal:'#ffd98a',chapeau:'plume'},'Maestral');plus('Maestral','h-maestral','tete','h-maestral-t');
+  A('h-seraphin','Chasuble de Séraphin',{def:9,mag:26,sp:100},T('Sourcier',2,{c1:'#ffffff',c2:'#c84a4a',c3:'#ffe08a',cape:null,lueur:'#fff0a8',pant:'#d8c8a8',metal:'#ffe9a8'}),'Séraphin');piece('h-seraphin-x','acc','Ailes de Séraphin',{INT:4,sp:40},{ailes:'#fffaf0'},{pour:['Séraphin']});plus('Séraphin','h-seraphin','acc2','h-seraphin-x');
+  A('h-ascendant','Tenue d\'Ascendant',{def:13,FOR:5,AGI:2},T('Larron',0,{c1:'#fff4dc',c2:'#c8501c',c3:'#ffd35a',cuir:'#7a3418',pant:'#c8501c',foulard:'#ff8a2c',epaules:4,metal:'#ffe08a',chapeau:null}),'Ascendant');cape('h-ascendant-c','Étole du tigre',{def:3,FOR:3},'#d8641c','#fff0c4','Ascendant');plus('Ascendant','h-ascendant','cape','h-ascendant-c');
+  A('h-nuit','Habit de Nuitlame',{def:11,AGI:5,crit:6},T('Larron',2,{c1:'#14101f',c2:'#4a1830',c3:'#c8a0ff',pant:'#100c1a',metal:'#9a8cd0',cape:null,runes:'#a07aff'}),'Nuitlame');cape('h-nuit-c','Voile de Nuitlame',{def:3,esq:10},'#241a40','#a08cff','Nuitlame');plus('Nuitlame','h-nuit','cape','h-nuit-c');
+  A('h-insaisi','Manteau d\'Insaisissable',{def:11,AGI:4,CHA:4},T('Larron',1,{c1:'#2c2434',c2:'#d8506a',c3:'#ffe0c8',cuir:'#3a2028',pant:'#241c2a',metal:'#e8b0a8',cape:null}),'Insaisissable');tete('h-insaisi-t','Feutre d\'Insaisissable',{AGI:3,CHA:3},{c1:'#2c2434',c2:'#1c1622',c3:'#ff7a90',cuir:'#1c1622',metal:'#e8b0a8',chapeau:'plume'},'Insaisissable');plus('Insaisissable','h-insaisi','tete','h-insaisi-t');
+  A('h-forge','Armure de Maîtreforge',{def:16,FOR:5,hp:100},T('Colporteur',2,{c1:'#2c2422',c2:'#c84a1c',c3:'#ffc46a',metal:'#e8a060',pant:'#241c1a',hotte:null,runes:'#ff5a1c',plastron:2,epaules:2}),'Maîtreforge');cape('h-forge-c','Tablier de braise',{def:4,atk:15},'#8a2c14','#ffb04a','Maîtreforge',{runes:'#ff7a2c'});plus('Maîtreforge','h-forge','cape','h-forge-c');
+  A('h-philo','Blouse de Philosophal',{def:10,INT:4,DEX:4,atk:15},T('Colporteur',1,{c1:'#fff8e0',c2:'#3c6a34',c3:'#d8ff8a',pant:'#2c4428',metal:'#e8e0a0',hotte:'#4a6a3c',lueur:'#c8ff6a'}),'Philosophal');piece('h-philo-t','milieu','Verres de Philosophal',{DEX:3,atk:10},{verre:'#c8ff6a',metal:'#e8d890'},{pour:['Philosophal']});plus('Philosophal','h-philo','milieu','h-philo-t');
+  for(const k in EQUIP)if(!ITEMS['e:'+k])ITEMS['e:'+k]={name:EQUIP[k].nom,ch:'¤',col:'#ffe08a',card:true,eq:k}})();
+
+/* --- épreuves : une quête à chaque étape, donnée par le Maître des voies, à Clairval ---
+   La clé est la classe visée, ou « renaissance ». Dans la deuxième vie, la première classe se regagne par la même épreuve.
+   faire : tue (genre), donne (butin), lance (talent), roule (coups esquivés en roulant), nu (monstres vaincus sans arme), or (argent) */
+const EPREUVES={
+  'Épéiste':{nom:'Tenir debout',faire:['tue','moussu',8],texte:'Les Moussus cognent fort et ne reculent pas. Bats-en huit, et ne recule pas non plus.'},
+  Mage:{nom:'Lire la mousse',faire:['donne','spore',5],texte:'La magie commence dans ce que personne ne regarde. Rapporte-moi cinq touffes de mousse, prises aux Moussus.'},
+  Archer:{nom:'Plus loin que la lance',faire:['tue','glandin',6],texte:'Les Glandins de la Combe rousse tiennent tout le monde à distance. Bats-en six, et tu sauras faire pareil.'},
+  Sourcier:{nom:'Rester en vie',faire:['lance','soin',6],texte:'On ne soigne pas les autres avant de savoir se soigner. Lance Soin six fois, là où tu en as besoin.'},
+  Larron:{nom:'Pas là',faire:['roule','',4],texte:'Le meilleur coup est celui qui ne te touche pas. Esquive quatre coups en roulant.'},
+  Colporteur:{nom:'La première bourse',faire:['or','',300],texte:'Gagne trois cents pièces et apporte-les-moi. Je les garde : c\'est la leçon.'},
+  // classes supérieures
+  Briselame:{nom:'Plus lourd que toi',faire:['tue','veilleur',10],texte:'Dans la Lande de cendre, des armures marchent toutes seules. Ouvres-en dix.'},
+  Gardelune:{nom:'La lumière sous la cendre',faire:['tue','braisard',12],texte:'Protéger, c\'est aller devant. Les Braisards menacent la route des Cimes. Bats-en douze.'},
+  Tempestaire:{nom:'Un morceau d\'hiver',faire:['donne','pic',10],texte:'Rapporte dix pics de Givrelin. Tu apprendras à en faire tomber du ciel.'},
+  Runiste:{nom:'Lire sur la glace',faire:['tue','cerf',12],texte:'Les bois des Cerfs de givre portent des runes très anciennes. Affrontes-en douze, et regarde bien.'},
+  Veilleur:{nom:'La longue piste',faire:['tue','cerf',14],texte:'Un Cerf de givre t\'entend avant que tu le voies. Suis-en quatorze, jusqu\'au bout.'},
+  Chantevent:{nom:'Garder le rythme',faire:['lance','double',50],texte:'Double tir, cinquante fois, sur de vraies cibles. À la cinquantième, tu entendras la musique.'},
+  Auroral:{nom:'Repousser la nuit',faire:['lance','lueur',50],texte:'Lance Lueur cinquante fois contre ce qui te menace. La lumière est une habitude.'},
+  'Ascète':{nom:'Les mains vides',faire:['nu','',12],texte:'Pose ton sceptre. Retire ton arme, et bats douze monstres sans elle. Commence petit.'},
+  Ombrelame:{nom:'Entre deux coups',faire:['roule','',15],texte:'Esquive quinze coups en roulant. À la fin, tu ne les verras plus comme des coups.'},
+  'Détrousseur':{nom:'Une somme indécente',faire:['or','',4000],texte:'Quatre mille pièces, sur ma table. Je ne veux pas savoir d\'où elles viennent.'},
+  Forgefeu:{nom:'Le feu qui dort',faire:['donne','tison',8],texte:'Une forge se rallume avec des Tisons dormants. Il m\'en faut huit, pris aux Braisards.'},
+  Distilleur:{nom:'Première infusion',faire:['donne','nenuphar',14],texte:'Quatorze fleurs de mare. On en tire une goutte d\'essence. Une seule. Voilà le métier.'},
+  // la deuxième vie
+  renaissance:{nom:'Effacer celui qui efface',faire:['tue','ozmar',1],texte:'{ange} dit que ta page est pleine. Retourne voir {demon}, bats-le une dernière fois, et je l\'ouvrirai à la première ligne.'},
+  Brisemonde:{nom:'Tout ce qui est debout',faire:['tue','veilleur',30],texte:'Trente Veilleurs creux. La première vie t\'a appris à les ouvrir. La deuxième, à les traverser.'},
+  Hautelune:{nom:'Une seule nuit',faire:['tue','scribe',20],texte:'Vingt Effaceurs de moins, et leurs villages tiendront une nuit de plus. Une nuit, c\'est beaucoup.'},
+  Cataclyste:{nom:'Écrire l\'orage',faire:['donne','page',15],texte:'Quinze pages arrachées aux Effaceurs. On va écrire dessus quelque chose de plus fort.'},
+  Archirune:{nom:'La langue du vide',faire:['donne','page',15],texte:'Ils effacent. Toi, tu vas lire ce qu\'il reste. Rapporte-moi quinze de leurs pages.'},
+  Hautregard:{nom:'Au-dessus de la Marche',faire:['tue','corbeau',30],texte:'Trente Corvencres, en plein vol. Personne ne vise plus haut que ça.'},
+  Maestral:{nom:'Plumes et cordes',faire:['donne','plume',15],texte:'Il faut quinze plumes de Corvencre pour accorder ce que tu vas jouer.'},
+  'Séraphin':{nom:'Là où il n\'y a plus de lumière',faire:['tue','scribe',20],texte:'Les Effaceurs craignent une seule chose. Va leur montrer. Vingt fois.'},
+  Ascendant:{nom:'Encore les mains vides',faire:['nu','',30],texte:'Trente monstres, sans arme. Tu connais déjà la leçon. Cette fois, tu vas l\'aimer.'},
+  Nuitlame:{nom:'Rien ne te touche',faire:['roule','',35],texte:'Trente-cinq coups esquivés en roulant. La nuit ne prend pas de coups.'},
+  Insaisissable:{nom:'Voler leurs ailes',faire:['donne','plume',15],texte:'Quinze plumes prises à des Corvencres. Ils ne les donnent pas, tu t\'en doutes.'},
+  'Maîtreforge':{nom:'Le grand feu',faire:['donne','tison',25],texte:'Vingt-cinq Tisons dormants. Cette forge-là, on ne la rallume qu\'une fois par génération.'},
+  Philosophal:{nom:'La dernière goutte',faire:['donne','plaque',15],texte:'Quinze plaques de Veilleur creux, à dissoudre entièrement. Si ça marche, tu sauras tout dissoudre.'}};
+const ditEpreuve=j=>{const [k,a,n]=EPREUVES[j].faire;return (k==='tue'?MOBS[a].name:k==='donne'?ITEMS[a].name:k==='lance'?'Lance '+COMP[a].nom:k==='roule'?'Coups esquivés en roulant':k==='nu'?'Monstres vaincus sans arme':'Pièces')+(n>1?' × '+n:'')};
+/* étapes ouvertes au héros : les classes possibles, ou la renaissance */
+const etapes=()=>peutRenaitre()?['renaissance']:evolutions();
+const butEpreuve=()=>EPREUVES[P.epreuve.j].faire[2];
+const faitEpreuve=()=>{const [k,a,n]=EPREUVES[P.epreuve.j].faire;return Math.min(n,k==='donne'?P.mats[a]||0:k==='or'?P.zen:P.epreuve.n)};
+const epreuveFinie=()=>!!P.epreuve&&faitEpreuve()>=butEpreuve();
+function choisirEpreuve(j){if(!etapes().includes(j)||!EPREUVES[j])return false;P.epreuve={j,n:0};return true}
+/* appelé par fait() */
+function compterEpreuve(k,a){const e=P.epreuve;if(!e)return false;const [g,b,n]=EPREUVES[e.j].faire;
+  if(g==='donne')return k==='prend'&&a===b&&(P.mats[a]||0)===n?'fini':false;
+  if(e.n>=n)return false;if(g===k&&(g==='roule'||a===b)||g==='nu'&&k==='tue'&&!P.eq.arme){e.n++;return e.n>=n?'fini':true}return false}
+/* rend la classe gagnée, « renaissance », ou rien */
+function finirEpreuve(){if(!epreuveFinie()||!etapes().includes(P.epreuve.j))return null;const j=P.epreuve.j,[k,a,n]=EPREUVES[j].faire;if(k==='donne')P.mats[a]-=n;if(k==='or')P.zen-=n;P.epreuve=null;return (j==='renaissance'?renaitre():changerMetier(j))?j:null}
+const lireEpreuve=e=>e&&EPREUVES[e.j]?{j:e.j,n:Math.max(0,e.n|0)}:null;
+/* nom affiché d'une classe : « Sans classe » avant la première, et la marque de la deuxième vie */
+const nomClasse=(j,h)=>(j==='Novice'?'Sans classe':j)+(h&&!JOBS[j].haute?' · 2e vie':'');
+
+/* --- renaissance --- */
+const peutRenaitre=()=>superieure()&&!P.haut&&P.lvl>=PARCOURS.niveau&&P.jl>=PARCOURS.metier;
+function renaitre(){if(!peutRenaitre())return false;Object.assign(P,{voie:P.job,haut:true,lvl:1,xp:0,job:'Novice',jl:1,jx:0,acquis:0,comp:{},barre:[null,null,null,null],cds:{},effets:{},inc:null,epreuve:null});for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(1);doter('Novice');initComp();return true}
+
+/* le Maître des voies habite Clairval */
+GENS.voies=Object.assign({id:'voies',nom:'Orsane',role:'Maître des voies',x:21,y:26,metier:'voies',dit:'Tout le monde arrive ici sans savoir quoi devenir. C\'est la meilleure façon d\'arriver.',
+  look:{s:1,c1:'#6a7a5a',c2:'#3c4636',c3:'#e8dcb0',cape:'#4a5640',chev:'#d8d4c8',coupe:'long',peau:'#b97a50',robe:1}},{ville:'clairval'});
+MONDE.clairval.gens=[GENS.voies];if(ZONE==='clairval')placerGens(MONDE.clairval);
 
 /* ================= Occupation et chemins ================= */
 function mobAt(x,y){for(const m of mobs)if(!m.dead&&m.x===x&&m.y===y)return m;return null}
@@ -860,14 +1008,14 @@ function ouvrirCarte(zone){
   for(const z of ZONES)for(let i=0;i<z.n;i++)naitre(z);evenements=[];
   /* tout ce qu'un joueur annonce de son héros est vérifié et borné ici */
   function lireFiche(h,f){if(!f||typeof f!=='object')return;const o=f.objets||{},p=f.perso||{};
-    h.job=JOBS[f.job]?f.job:'Novice';h.lvl=num(f.lvl,1,NIV_MAX,1)|0;h.jl=num(f.jl,1,50,1)|0;h.st={};for(const k of ['FOR','AGI','VIT','INT','DEX','CHA'])h.st[k]=num(f.st&&f.st[k],1,99,1)|0;
+    h.job=JOBS[f.job]?f.job:'Novice';h.lvl=num(f.lvl,1,NIV_MAX,1)|0;h.jl=num(f.jl,1,70,1)|0;h.haut=!!f.haut;h.st={};for(const k of ['FOR','AGI','VIT','INT','DEX','CHA'])h.st[k]=num(f.st&&f.st[k],1,99,1)|0;
     h.inv=(Array.isArray(f.inv)?f.inv:[]).filter(i=>EQUIP[i]).slice(0,200);h.eq={};for(const k in EMPL){const i=f.eq&&f.eq[k];h.eq[k]=typeof i==='string'&&EQUIP[i]?i:null}
     h.objets={};for(const k in h.eq){const i=h.eq[k],q=i&&o[i];if(q)h.objets[i]={r:num(q.r,0,10,0)|0,c:(Array.isArray(q.c)?q.c:[]).filter(c=>ITEMS[c]&&ITEMS[c].empl).slice(0,4)}}
     h.comp={};for(const k in f.comp||{})if(COMP[k])h.comp[k]=num(f.comp[k],0,COMP[k].max,0)|0;
     const e={};for(const k in f.effets||{}){const q=f.effets[k];if(/^[a-z]{2,8}$/.test(k)&&q)e[k]={t:num(q.t,0,400,0),v:k==='sceau'?(ELEMENTS[q.v]?q.v:'neutre'):num(q.v,0,k==='voile'?1e5:200,0)}}const c=h.effets&&h.effets.cache;h.effets=e;if(c)h.effets.cache=c;
     const nom=String(p.nom||'').replace(/[^\p{L}\p{N} '’-]/gu,'').trim().slice(0,14);
     h.perso={nom,sexe:p.sexe?1:0,peau:coul(p.peau,'#e8b896'),iris:coul(p.iris,'#4f9a6a'),chev:coul(p.chev,'#4a3020'),coupe:mot(p.coupe,'court'),visage:mot(p.visage,'rien')}}
-  const vue=h=>({id:h.id,job:h.job,lvl:h.lvl,jl:h.jl,st:h.st,eq:h.eq,objets:h.objets,comp:h.comp,perso:h.perso,x:h.x,y:h.y,hp:h.hp,mh:h.mh,e:etatDe(h),f:h.face});
+  const vue=h=>({id:h.id,job:h.job,lvl:h.lvl,jl:h.jl,haut:h.haut,st:h.st,eq:h.eq,objets:h.objets,comp:h.comp,perso:h.perso,x:h.x,y:h.y,hp:h.hp,mh:h.mh,e:etatDe(h),f:h.face});
   const etatDe=h=>(h.dead?1:0)+(h.effets.cache&&h.effets.cache.t>0?2:0);
   const trouve=id=>mobs.find(m=>m.id===id&&!m.dead);
   const ici={zone,joueurs:HEROS,
