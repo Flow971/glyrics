@@ -155,6 +155,7 @@ preparerCarte('clairval');
 /* ================= État du jeu ================= */
 let P={x:SPAWN[0],y:SPAWN[1],rx:SPAWN[0],ry:SPAWN[1],lvl:1,xp:0,pts:48,job:'Novice',
   st:{FOR:1,AGI:1,VIT:1,INT:1,DEX:1,CHA:1},jl:1,jx:0,acquis:0,objets:{},inc:null,hp:1,sp:1,pot:3,zen:0,mats:{},cards:[],eq:{},inv:[],comp:{},barre:[null,null,null,null],cds:{},effets:{},
+  vx:0,vz:0,libre:false,tenu:false,roule:0,rouleA:0,lx:-1,ly:-1,
   path:null,target:null,pend:false,moveT:0,atkT:0,repT:0,hurtT:9,dead:0,flash:0,face:0,swing:0,swingD:.3,swingBig:false,walk:0,mv:0,cheer:0,hurtA:0,ripT:0};
 const mobs=[],drops=[],floats=[],parts=[],logs=[],ripples=[];
 let ward=false,marker=null,shake=0,paused=false,dirtyHud=true,joy=null,AC=null,mute=false,dprCap=3,dayK=.6;
