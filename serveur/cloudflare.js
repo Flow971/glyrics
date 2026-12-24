@@ -8,7 +8,8 @@ const SERVEUR='';
 const W=48,H=48,SPAWN=[24,24],NPC={x:26,y:22,npc:true,name:'Marchande',feuille:'shop'},FORGE={x:22,y:22,npc:true,name:'Forgeron',feuille:'forge'},PNJ=[NPC,FORGE],WY=-.4,FOG=0x0a0d18;
 const FONT="'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace";
 const T={GRASS:0,TALL:1,TREE:2,WATER:3,PATH:4,FLOWER:5,WALL:6,FLOOR:7,HOUSE:8};
-const solidP=t=>t===T.TREE||t===T.WALL||t===T.HOUSE,solidM=t=>solidP(t)||t===T.WATER;
+/* on traverse les arbres (choix de Flow) ; seul le bord de la carte reste fermé, voir blocked */
+const solidP=t=>t===T.WALL||t===T.HOUSE,solidM=t=>solidP(t)||t===T.WATER;
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -551,9 +552,9 @@ function convertir(){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl);if(P
 
 /* ================= Occupation et chemins ================= */
 function mobAt(x,y){for(const m of mobs)if(!m.dead&&m.x===x&&m.y===y)return m;return null}
-function blocked(x,y,mob){return x<0||y<0||x>=W||y>=H||(mob?solidM:solidP)(map[x+y*W])||MURS.has(x+y*W)||PNJ.some(n=>x===n.x&&y===n.y)||!!mobAt(x,y)}
+function blocked(x,y,mob){return x<1||y<1||x>=W-1||y>=H-1||(mob?solidM:solidP)(map[x+y*W])||MURS.has(x+y*W)||PNJ.some(n=>x===n.x&&y===n.y)||!!mobAt(x,y)}
 function findPath(sx,sy,gx,gy){
-  if(gx<0||gy<0||gx>=W||gy>=H||solidP(map[gx+gy*W]))return null;
+  if(gx<1||gy<1||gx>=W-1||gy>=H-1||solidP(map[gx+gy*W]))return null;
   const prev=new Int32Array(W*H).fill(-1),q=[sx+sy*W],goal=gx+gy*W;prev[q[0]]=q[0];let ok=false;
   for(let i=0;i<q.length;i++){const c=q[i];if(c===goal){ok=true;break}const cx=c%W,cy=(c/W)|0;
     for(const [dx,dy] of DIRS){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=nx+ny*W;if(prev[n]!==-1)continue;
@@ -573,7 +574,7 @@ const pret=h=>!h.dead&&!(h.effets&&h.effets.cache&&h.effets.cache.t>0);
 const surHeros=(x,y)=>HEROS.some(h=>h.x===x&&h.y===y);
 function naitre(z){
   for(let k=0;k<40;k++){const x=(rnd(z.x0,z.x1+1))|0,y=(rnd(z.y0,z.y1+1))|0;
-    if(blocked(x,y,true)||HEROS.some(h=>Math.hypot(x-h.x,y-h.y)<5))continue;
+    if(blocked(x,y,true)||map[x+y*W]===T.TREE||HEROS.some(h=>Math.hypot(x-h.x,y-h.y)<5))continue;
     const d=MOBS[z.type],m={id:++numero,zone:ZONE,type:z.type,d,z,x,y,rx:x,ry:y,hp:d.hp,moveT:rnd(0,1),atkT:0,aggro:false,cible:null,coup:null,flash:0,dead:false,pop:0,seed:rnd(0,6),face:rnd(0,6),par:new Set()};
     mobs.push(m);signal('nait',m);return m}
   return null}
