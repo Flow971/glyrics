@@ -97,8 +97,10 @@ const DUR={
   potion:.35,potionT:2.5,prix:l=>Math.round(15+l*1.5)};   // potion : part des PV rendue, attente entre deux, prix selon le niveau
 const palier=(v,n,max)=>v[0]+(v[1]-v[0])*clamp((n-1)/(max-1),0,1);
 for(const k of ['glandin','feuillard','givrelin','cerf','braisard','corbeau'])MOBS[k].bande=true;   // frappes-en un, les voisins viennent
-for(const k in MOBS){const d=MOBS[k],B=d.boss;d.hp=Math.round(d.hp*(B?DUR.boss.pv:palier(DUR.pv,d.niv,9)));d.atk=Math.round(d.atk*(B?DUR.boss.atk:palier(DUR.atk,d.niv,9)))}
-for(const k in MOBS){const d=MOBS[k];d.esq=Math.round(d.niv*1.3);d.prec=Math.round(d.niv*1.35+3);d.mdf=d.race==='esprit'?30:d.race==='mineral'?5:12;d.jx=Math.max(3,Math.round(d.xp*.75))}
+/* une créature écrite en valeurs de base devient prête à combattre */
+function reglerMob(d){const B=d.boss;d.hp=Math.round(d.hp*(B?DUR.boss.pv:palier(DUR.pv,d.niv,9)));d.atk=Math.round(d.atk*(B?DUR.boss.atk:palier(DUR.atk,d.niv,9)));
+  d.esq=Math.round(d.niv*1.3);d.prec=Math.round(d.niv*1.35+3);d.mdf=d.race==='esprit'?30:d.race==='mineral'?5:12;d.jx=Math.max(3,Math.round(d.xp*.75))}
+for(const k in MOBS)reglerMob(MOBS[k]);
 
 /* ================= Carte (graine fixe) ================= */
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -293,7 +295,7 @@ const signeDe=n=>P.essai?'':n==='voies'?(epreuveFinie()?'?':!P.epreuve&&etapes()
 /* ================= Les terres du roi démon : cartes et accès, sans affichage =================
    Au nord des Cimes : la Lande de cendre, puis la Marche noire, puis la salle du trône.
    garde : un passage reste fermé tant que son gardien n'est pas battu, ou sous un niveau donné. Noms provisoires, à changer ici. */
-MONDE.cimes.passages.push({x:37,y:3,vers:'cendres',a:[24,42],garde:{boss:'aieul'}});
+MONDE.cimes.passages.push({x:37,y:3,vers:'cendres',a:[24,42]});
 MONDE.cendres={nom:'Lande de cendre',niv:'33 à 40',graine:6613,repos:[24,40],lacs:[[12,26,4],[35,30,5],[30,13,4],[9,9,3],[40,42,3]],maisons:[],clairieres:[[24,40,5],[21,25,6],[38,18,4],[12,16,5],[24,8,5],[9,37,4]],pierres:[],lave:1,terres:'cendres',
   mobs:[{type:'braisard',x0:6,y0:24,x1:42,y1:42,n:13},{type:'braisard',x0:28,y0:14,x1:44,y1:26,n:4},{type:'veilleur',x0:5,y0:5,x1:24,y1:22,n:8},{type:'veilleur',x0:24,y0:4,x1:42,y1:16,n:4}],
   passages:[{x:24,y:45,vers:'cimes',a:[37,6]},{x:24,y:3,vers:'noire',a:[24,42]}],
@@ -313,6 +315,61 @@ const fermerLave=()=>{for(let i=0;i<W*H;i++)if(map[i]===T.WATER)MURS.add(i)};
 function passageFerme(p){const g=p.garde;if(!g||P.essai)return '';
   if(g.boss&&!(P.ange&&P.ange.vaincus||[]).includes(g.boss))return 'Bats : '+MOBS[g.boss].name;
   return g.niv&&P.lvl<g.niv?'Niveau '+g.niv+' demandé':''}
+
+/* ================= Les profondeurs : quatre cartes de chasse, du niveau 50 au niveau 99 =================
+   Une sous chaque ville, la dernière au bord de la Marche noire. Aucune n'est fermée : seuls leurs monstres arrêtent.
+   Données seulement, sans affichage : le serveur s'en sert aussi. Noms et textes provisoires, à changer ici. */
+Object.assign(MOBS,{
+  nacrier:{name:'Nacrier',el:'eau',race:'bete',gab:'moyen',niv:52,fam:'quadru',col:'#9ac8c8',ecl:['#dfe8e4','#7aa8b0','#c89aa8'],hp:970,atk:117,def:26,xp:1000,spd:.75,aggr:false,top:1.7,loot:[['fer',.18],['nacre',.55],['potion',.35],['c_nacrier',.02]],zen:[95,170]},
+  voilune:{name:'Voilune',el:'vent',race:'esprit',gab:'moyen',niv:58,fam:'vol',col:'#a8c0f0',ecl:['#dce8ff','#8aa4dc','#b8f0e8'],hp:1120,atk:130,def:14,xp:1180,spd:.55,aggr:true,top:2.4,loot:[['ecaille',.18],['voile',.55],['potion',.35],['c_voilune',.02]],zen:[105,190]},
+  scarambre:{name:'Scarambre',el:'terre',race:'bete',gab:'moyen',niv:64,fam:'quadru',col:'#d89a48',ecl:['#d89a48','#5a3c20','#f0cc88'],hp:1410,atk:144,def:31,xp:1400,spd:.5,aggr:true,top:1.5,loot:[['fer',.2],['resine',.55],['potion',.35],['c_scarambre',.02]],zen:[120,210]},
+  gisant:{name:'Gisant doré',el:'mort',race:'esprit',gab:'grand',niv:71,fam:'bipede',col:'#d8c08a',ecl:['#d8c08a','#6a5a44','#8ad0b0'],hp:1760,atk:162,def:22,xp:1650,spd:.62,aggr:true,top:2.4,loot:[['fer',.16],['ecaille',.18],['masque',.55],['potion',.4],['c_gisant',.02]],zen:[140,240]},
+  lynx:{name:'Lynx d\'écho',el:'eau',race:'bete',gab:'moyen',niv:77,fam:'quadru',col:'#b8d0e8',ecl:['#e4f0fa','#8aa8c8','#b8d0e8'],hp:2010,atk:177,def:20,xp:1880,spd:.34,aggr:true,top:1.8,loot:[['ecaille',.2],['griffe',.55],['potion',.4],['c_lynx',.02]],zen:[155,265]},
+  harfang:{name:'Harfang de verre',el:'spectre',race:'esprit',gab:'grand',niv:84,fam:'vol',col:'#c8dcec',ecl:['#f0f8ff','#98b8d4','#d8e4f0'],hp:2340,atk:197,def:19,xp:2130,spd:.42,aggr:true,top:2.5,loot:[['ecaille',.22],['verre',.55],['potion',.4],['c_harfang',.02]],zen:[170,290]},
+  rature:{name:'Rature',el:'ombre',race:'esprit',gab:'moyen',niv:90,fam:'quadru',col:'#7a7288',ecl:['#2a2634','#5a5268','#b84a48'],hp:2660,atk:214,def:22,xp:2380,spd:.4,aggr:true,top:1.7,loot:[['fer',.22],['encre',.55],['potion',.45],['c_rature',.02]],zen:[190,320]},
+  vergeure:{name:'Garde-page',el:'sacre',race:'mineral',gab:'grand',niv:96,fam:'bipede',col:'#e0d8c4',ecl:['#efe8d8','#b0a488','#b84a48'],hp:3200,atk:233,def:34,xp:2700,spd:.6,aggr:true,top:2.6,loot:[['fer',.22],['ecaille',.22],['velin',.55],['potion',.45],['c_vergeure',.02]],zen:[210,350]}
+});
+for(const k of ['voilune','scarambre','lynx','rature'])MOBS[k].bande=true;
+for(const k of ['nacrier','voilune','scarambre','gisant','lynx','harfang','rature','vergeure'])reglerMob(MOBS[k]);
+{const o=(name,col,val)=>({name,ch:'%',col,val}),c=(name,empl,fx,x)=>Object.assign({name:'Carte '+name,ch:'▪',col:'#ffe08a',card:true,empl,fx},x);
+Object.assign(ITEMS,{
+  nacre:o('Éclat de nacre','#c8dcd8',134),voile:o('Voile de lune','#b8ccf4',150),resine:o('Larme d\'ambre','#e0a050',168),masque:o('Masque funéraire','#d8c08a',188),
+  griffe:o('Griffe d\'écho','#b8d0e8',206),verre:o('Plume de verre','#dcecf8',226),encre:o('Encre vive','#7a7288',246),velin:o('Vélin intact','#efe8d8',270),
+  c_nacrier:c('Nacrier','armure','+400 PV, +3 VIT',{b:{hp:400,VIT:3}}),
+  c_voilune:c('Voilune','tete','+5 INT, +60 PM',{b:{INT:5,sp:60}}),
+  c_scarambre:c('Scarambre','bouclier','-25 % de dégâts reçus des bêtes',{res:{bete:25}}),
+  c_gisant:c('Gisant doré','cape','-30 % de dégâts reçus des morts',{res:{mort:30}}),
+  c_lynx:c('Lynx d\'écho','pieds','+6 AGI, +5 de critique',{b:{AGI:6,crit:5}}),
+  c_harfang:c('Harfang de verre','acc','+5 DEX, +5 CHA',{b:{DEX:5,CHA:5}}),
+  c_rature:c('Rature','arme','+25 % contre les ombres',{contre:{ombre:25}}),
+  c_vergeure:c('Garde-page','acc','+5 FOR, +5 INT',{b:{FOR:5,INT:5}})
+})}
+MONDE.port.passages.push({x:9,y:28,vers:'noyees',a:[24,42]});
+MONDE.noyees={nom:'Grottes noyées',niv:'50 à 61',graine:5050,repos:[24,39],lacs:[[11,28,5],[36,31,5],[25,18,4],[10,11,4],[39,12,4],[40,41,3]],maisons:[],clairieres:[[24,39,5],[23,28,6],[13,19,5],[36,20,5],[24,9,6],[9,39,4]],pierres:[],terres:'noyees',
+  mobs:[{type:'nacrier',x0:6,y0:22,x1:42,y1:42,n:13},{type:'nacrier',x0:28,y0:14,x1:44,y1:26,n:3},{type:'voilune',x0:5,y0:5,x1:24,y1:22,n:8},{type:'voilune',x0:24,y0:4,x1:42,y1:17,n:5}],
+  passages:[{x:24,y:45,vers:'port',a:[13,29]}],
+  theme:{sol:[.54,.2,.26],chemin:[.55,.14,.44],brins:['#122a30','#3a6a70','#7aa8a4'],haut:.3,voile:[.75,1.1,1.2],pins:0,feuille:[.5,.1,.1,.14],vif:[.5,.5],eau:[.5,.5,.16],large:[.07,.26,.3],feuilles:'#a8d0cc'}};
+MONDE.ambre.passages.push({x:24,y:37,vers:'ambrees',a:[24,42]});
+MONDE.ambrees={nom:'Catacombes d\'ambre',niv:'62 à 74',graine:6262,repos:[24,39],lacs:[[12,30,3],[37,25,3],[14,12,3]],maisons:[],clairieres:[[24,39,5],[24,29,5],[11,22,5],[37,17,5],[24,10,7],[38,37,5],[10,39,4]],pierres:[],terres:'ambrees',
+  mobs:[{type:'scarambre',x0:5,y0:22,x1:43,y1:42,n:14},{type:'scarambre',x0:30,y0:12,x1:44,y1:24,n:3},{type:'gisant',x0:5,y0:5,x1:22,y1:23,n:7},{type:'gisant',x0:20,y0:5,x1:42,y1:18,n:6}],
+  passages:[{x:24,y:45,vers:'ambre',a:[24,32]}],
+  theme:{sol:[.08,.26,.26],chemin:[.095,.26,.46],brins:['#2a1e10','#7a5c34','#b89864'],haut:.2,voile:[1.25,.98,.7],pins:0,feuille:[.09,.1,.1,.14],vif:[.1,.1],eau:[.09,.6,.12],large:[.36,.2,.05]}};
+MONDE.neige.passages.push({x:38,y:27,vers:'glacier',a:[24,42]});
+MONDE.glacier={nom:'Glacier des échos',niv:'75 à 87',graine:7577,repos:[24,39],lacs:[[13,31,4],[36,28,4],[12,12,4],[37,10,3]],maisons:[],clairieres:[[24,39,5],[24,26,6],[10,21,5],[38,18,5],[24,10,6],[39,38,5],[9,40,4]],pierres:[],terres:'glacier',
+  mobs:[{type:'lynx',x0:5,y0:22,x1:43,y1:42,n:14},{type:'lynx',x0:30,y0:12,x1:44,y1:25,n:3},{type:'harfang',x0:5,y0:5,x1:22,y1:23,n:7},{type:'harfang',x0:20,y0:5,x1:42,y1:18,n:6}],
+  passages:[{x:24,y:45,vers:'neige',a:[34,27]}],
+  theme:{sol:[.57,.2,.56],chemin:[.58,.14,.68],brins:['#4a6078','#9ab4c8','#e4eef6'],haut:.24,voile:[.95,1.1,1.4],pins:0,feuille:[.56,.1,.4,.2],vif:[.56,.56],eau:[.56,.4,.3],large:[.16,.3,.4],feuilles:'#ffffff'}};
+MONDE.noire.passages.push({x:3,y:26,vers:'envers',a:[24,42]});
+MONDE.envers={nom:'L\'Envers',niv:'88 à 99',graine:9909,repos:[24,39],lacs:[[11,29,4],[37,30,4],[13,11,3],[36,11,4]],maisons:[],clairieres:[[24,39,5],[24,27,6],[10,20,5],[38,21,5],[24,10,7],[40,39,4],[9,39,5]],pierres:[],terres:'envers',
+  mobs:[{type:'rature',x0:5,y0:22,x1:43,y1:42,n:14},{type:'rature',x0:30,y0:12,x1:44,y1:25,n:3},{type:'vergeure',x0:5,y0:5,x1:22,y1:23,n:7},{type:'vergeure',x0:20,y0:5,x1:42,y1:18,n:6}],
+  passages:[{x:24,y:45,vers:'noire',a:[6,26]}],
+  theme:{sol:[.105,.3,.5],chemin:[.11,.3,.64],brins:['#4a4450','#8a8078','#d8ccb4'],haut:.2,voile:[1.3,1.12,.85],pins:0,feuille:[.1,.05,.5,.2],vif:[.1,.1],eau:[.7,.2,.05],large:[.06,.05,.09],feuilles:'#efe8d8'}};
+
+/* le point de retour : une ville. La mort y ramène, comme son cristal quand on le touche. */
+const PORTS_RETOUR=['clairval',...VILLES];
+/* sur place dans une partie d'essai, à plusieurs, et devant le roi démon */
+const retourVille=()=>!P.essai&&!distant&&!MONDE[ZONE].salle;
+const retour=()=>PORTS_RETOUR.includes(P.retour)?P.retour:'clairval';
 
 /* ================= État du jeu ================= */
 let P={x:SPAWN[0],y:SPAWN[1],rx:SPAWN[0],ry:SPAWN[1],lvl:1,xp:0,pts:48,job:'Novice',haut:false,voie:null,epreuve:null,
@@ -509,6 +566,18 @@ const piece=(id,empl,nom,b,v,o)=>{EQUIP[id]=Object.assign({id,empl,nom,b,v},o||{
   piece('x-sceau','acc','Sceau de la Reine',{FOR:3,INT:3,VIT:3},{brassard:'#a83c2c',c3:'#ffd35a'});
   piece('t-ozmar','tete','Cornes d\'Ozmar',{def:7,FOR:5,INT:5,hp:120},cha('#241826','#180e1e','#ff2a30',{casque:'cornes',metal:'#3a2838'}),{pris:['ozmar']});
   piece('c-ozmar','cape','Manteau du roi démon',{def:6,atk:20,mag:20,hp:120},cha('#5a1020','#2a0a14','#ff3a44',{cape:'#6a1424',metal:'#8a7088',plastron:1}),{pris:['ozmar']});
+  // les profondeurs, du niveau 50 au niveau 99
+  piece('s-nacre','bouclier','Valve de nacre',{def:12,VIT:4,hp:150},cha('#c8dcd8','#6a9aa0','#e8c8d0',{bouclier:'rond',metal:'#dfe8e4'}),{pris:['nacrier']});
+  piece('c-lune','cape','Voile de lune',{def:5,INT:5,AGI:4},cha('#a8bce8','#5a70a8','#dce8ff',{cape:'#a8bce8',plastron:1}),{pris:['voilune']});
+  piece('p-ambre','pieds','Jambières d\'ambre',{def:8,VIT:4,FOR:3},cha('#6a4a28','#3a2816','#e0a050',{cuir:'#4a3420',metal:'#d8953c',jambes:1}),{pris:['scarambre']});
+  piece('m-gisant','milieu','Bandeau du gisant',{prec:14,crit:6,DEX:3},{bandeau:'#d8c08a'},{pris:['gisant']});
+  piece('t-gisant','tete','Couronne du gisant',{def:8,VIT:5,INT:4},cha('#d8c08a','#6a5a44','#8ad0b0',{casque:'couronne',metal:'#d8c08a'}),{pris:['gisant']});
+  piece('x-echo','acc','Collier d\'écho',{atk:26,mag:26,AGI:3},{pendentif:'#b8dcf4',metal:'#8aa8c8'},{pris:['lynx']});
+  piece('p-echo','pieds','Bottes d\'écho',{def:7,AGI:7,esq:6},cha('#b8d0e8','#5a7898','#e4f0fa',{cuir:'#7a98b8',metal:'#dcecf8',jambes:1}),{pris:['lynx']});
+  piece('x-verre','acc','Ailes de verre',{AGI:5,DEX:5,esq:6},{ailes:'#c8dcec'},{pris:['harfang']});
+  piece('c-rature','cape','Cape raturée',{def:7,atk:28,mag:28},cha('#2e2a38','#1c1824','#b84a48',{cape:'#2e2a38',plastron:1}),{pris:['rature']});
+  piece('t-page','tete','Heaume de vélin',{def:10,FOR:5,INT:5,hp:200},cha('#efe8d8','#b0a488','#b84a48',{casque:'cornes',metal:'#efe8d8'}),{pris:['vergeure']});
+  piece('s-page','bouclier','Pavois de vélin',{def:15,VIT:5,hp:250},cha('#efe8d8','#b0a488','#b84a48',{bouclier:'ecu',metal:'#e0d8c4'}),{pris:['vergeure']});
   piece('b-laine','bouche','Écharpe de laine',{VIT:1,hp:40},{foulard:'#d8e4e8'});
   piece('t-blanche','tete','Capuche des neiges',{def:3,VIT:3},cha('#e8eef4','#a8b8c8','#ffffff',{capuche:'#dfe8f0'}));
   piece('x-boussole','acc','Boussole de mousse',{DEX:3,CHA:3},{pendentif:'#ffd35a',metal:'#e0b860'});
