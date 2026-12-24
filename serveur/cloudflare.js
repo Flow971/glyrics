@@ -380,7 +380,7 @@ const mobs=[],drops=[],floats=[],parts=[],logs=[],ripples=[];
 let ward=false,marker=null,shake=0,paused=false,dirtyHud=true,joy=null,AC=null,mute=false,dprCap=3,dayK=.6;
 const perf={on:false,n:0,sum:0,max:0,fps:0,worst:0};             // mesure de fluidité, sur une seconde
 function fx(x,y,col,maxR,life){vague(x+.5,y+.5,maxR,col,(life||.5)*1.7);light(x,y,col,maxR*1.6+1.4,1.3,(life||.5)*1.4)}
-function sfx(f,d,type,vol,to){if(mute||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(vol||.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function sfx(f,d,type,vol,to){if(mute||!AC)return;try{son.ton(f,d,type,vol,to)}catch(e){}}   // voir 10b-son.js
 function buzz(ms){if(fantome)return;try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
 /* zoom : distance de la caméra, continue. v = valeur du moment, cible = valeur voulue ; de près, les lettres grandissent aussi (voir grille) */
 const ZOOMS=[['Proche',6.5],['Normal',14],['Éloigné',21]];
