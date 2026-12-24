@@ -617,7 +617,7 @@ const vaEn=(id,k)=>EQUIP[id].empl===(k.startsWith('acc')?'acc':k);
 /* P.inv contient tout ce que possède le personnage, y compris ce qu'il porte ; P.eq dit ce qui est porté, et où. */
 function doter(job){for(const [k,id] of Object.entries(DEPART[job])){if(!P.inv.includes(id))P.inv.push(id);if(P.haut&&!JOBS[job].haute&&P.eq[k]&&permis(P.eq[k],job))continue;P.eq[k]=id}for(const k in P.eq)if(P.eq[k]&&!permis(P.eq[k],job))P.eq[k]=null}
 function porter(k,id){if(id&&(!P.inv.includes(id)||!permis(id,P.job)||!vaEn(id,k)))return false;if(id&&k.startsWith('acc')){const o=k==='acc1'?'acc2':'acc1';if(P.eq[o]===id)P.eq[o]=null}P.eq[k]=id||null;return true}
-const bonus=k=>{let s=bonusVille(k);for(const e in P.eq){const id=P.eq[e],q=id&&EQUIP[id];if(!q)continue;if(q.b[k])s+=q.b[k];if(k==='def'&&q.empl!=='arme')s+=defPlus(amelio(id));for(const c of cartes(id)){const b=ITEMS[c].b;if(b&&b[k])s+=b[k]}}return s};
+const bonus=k=>{let s=bonusVille(k)+bonusFam(k);for(const e in P.eq){const id=P.eq[e],q=id&&EQUIP[id];if(!q)continue;if(q.b[k])s+=q.b[k];if(k==='def'&&q.empl!=='arme')s+=defPlus(amelio(id));for(const c of cartes(id)){const b=ITEMS[c].b;if(b&&b[k])s+=b[k]}}return s};
 const ditBonus=b=>Object.entries(b).map(([k,v])=>BONUS[k]+' +'+v).join(', ');
 
 /* ================= Compétences : règles et données, sans affichage ================= */
@@ -1139,6 +1139,43 @@ Object.assign(EPREUVES,{
   piece('c-relieur','cape','Manteau relié',{def:11,atk:36,mag:36,hp:300},cha('#efe8d8','#b0a488','#c84a40',{cape:'#e8dcc4',plastron:1}),{pris:['relieur']});
   for(const k in EQUIP)if(!ITEMS['e:'+k])ITEMS['e:'+k]={name:EQUIP[k].nom,ch:'¤',col:'#ffe08a',card:true,eq:k};
 })();
+
+/* ================= Les familiers : règles =================
+   Comme dans Ragnarok : un appât utilisé qu'il marche ou non, plus de chances sur un monstre affaibli, puis la faim et l'attachement.
+   Rien d'affiché ici : le serveur s'en sert aussi. mange : le butin que ce familier aime ; b : ce qu'il apporte quand il est complice. */
+const FAMILIERS={
+  bulbille:{mange:'spore',b:{hp:60}},moussu:{mange:'gelee',b:{def:4}},glandin:{mange:'gelee',b:{DEX:4}},feuillard:{mange:'gland',b:{AGI:5}},
+  lanternin:{mange:'nenuphar',b:{INT:6}},crapaud:{mange:'lueur',b:{VIT:6}},givrelin:{mange:'nenuphar',b:{esq:10}},cerf:{mange:'pic',b:{FOR:7}},
+  braisard:{mange:'plume',b:{atk:25}},veilleur:{mange:'tison',b:{def:12}},corbeau:{mange:'page',b:{crit:6}},scribe:{mange:'plume',b:{mag:30}},
+  nacrier:{mange:'voile',b:{hp:400}},voilune:{mange:'nacre',b:{sp:80}},scarambre:{mange:'masque',b:{VIT:10}},gisant:{mange:'resine',b:{INT:10}},
+  lynx:{mange:'verre',b:{AGI:10}},harfang:{mange:'griffe',b:{CHA:12}},rature:{mange:'velin',b:{atk:45,mag:45}},vergeure:{mange:'encre',b:{hp:300,def:18}}};
+/* un appât par race ; il se trouve aussi, rarement, sur les monstres de cette race */
+const APPATS={plante:'a_plante',bete:'a_bete',esprit:'a_esprit',mineral:'a_mineral'};
+Object.assign(ITEMS,{
+  a_plante:{name:'Terreau sucré',ch:'%',col:'#a8c878',val:20,appat:'les plantes'},
+  a_bete:{name:'Friandise salée',ch:'%',col:'#e0a878',val:20,appat:'les bêtes'},
+  a_esprit:{name:'Grelot d\'argent',ch:'%',col:'#a8c8e0',val:20,appat:'les esprits'},
+  a_mineral:{name:'Éclat chantant',ch:'%',col:'#c8b8d8',val:20,appat:'les minéraux'}});
+for(const k in FAMILIERS)MOBS[k].loot.push([APPATS[MOBS[k].race],.04]);
+const FAM={faim:45,jeune:20,repas:20,lien:45,gave:100,mort:20,depart:250,coup:2.6,force:.25};   // faim : secondes par point perdu ; jeune : secondes entre deux pertes d'attachement, ventre vide
+const LIENS=[[900,'Fidèle'],[750,'Complice'],[250,'Confiant'],[100,'Timide'],[0,'Méfiant']],FAIMS=[[91,'Gavé'],[76,'Rassasié'],[26,'Bien'],[11,'A faim'],[0,'Affamé']];
+const motDe=(L,v)=>L.find(l=>v>=l[0])[1];
+const lireFam=f=>{const r={L:{},actif:null,cadeau:f&&f.cadeau?1:0};for(const k in f&&f.L||{})if(FAMILIERS[k]){const q=f.L[k]||{};r.L[k]={n:String(q.n||MOBS[k].name).slice(0,14),a:clamp(+q.a||0,0,1000),f:clamp(+q.f||0,0,100)}}if(f&&r.L[f.actif])r.actif=f.actif;return r};
+P.fam=lireFam();
+const familier=()=>P.fam&&P.fam.actif?P.fam.L[P.fam.actif]:null;
+/* la moitié de l'apport dès qu'il est timide, la totalité quand il est complice */
+function bonusFam(k){const f=familier();if(!f||f.a<100||f.f<=0)return 0;const v=FAMILIERS[P.fam.actif].b[k]||0;return f.a>=750?v:Math.floor(v/2)}
+const appatDe=m=>APPATS[m.d.race],prixAppat=()=>60+6*P.lvl,prixRepas=k=>ITEMS[k].val*2;
+const domptable=m=>!!(m&&!m.npc&&!m.dead&&!m.leurre&&FAMILIERS[m.type]&&P.fam&&!P.fam.L[m.type]&&!distant);
+/* chance de réussite : le monstre à terre double presque ses chances d'être pris */
+function chanceFam(m){const base=20-m.d.niv*.12+(P.lvl-m.d.niv)*.3+stat('CHA')*.2;return clamp(base*(200-100*m.hp/m.d.hp)/100,2,80)/100}
+/* donne un repas au familier : 'ok', 'peu' s'il n'a plus très faim, 'trop' s'il est gavé, '' si rien à donner */
+function nourrirFam(){const f=familier();if(!f)return '';const k=FAMILIERS[P.fam.actif].mange;if(!(P.mats[k]>0))return '';P.mats[k]--;
+  const r=f.f>90?'trop':f.f>75?'peu':'ok';f.a=clamp(f.a+(r==='trop'?-FAM.gave:r==='peu'?FAM.lien/2:FAM.lien),0,1000);f.f=Math.min(100,f.f+FAM.repas);return r}
+/* le temps passe : rend 'faim' quand il commence à avoir faim, 'part' quand il rentre dans sa cachette ; il n'est jamais perdu */
+function vivreFam(dt){const f=familier();if(!f)return '';const a=f.f;f.f=Math.max(0,f.f-dt/FAM.faim);if(f.f<=0){f.a=Math.max(0,f.a-5*dt/FAM.jeune);if(f.a<=0){f.a=60;f.f=30;P.fam.actif=null;return 'part'}}return a>25&&f.f<=25||a>10&&f.f<=10?'faim':''}
+/* ce que la Marchande n'achète pas : le minerai, les appâts et le repas du familier qui t'accompagne */
+const garde=k=>k==='fer'||k==='ecaille'||!!ITEMS[k].appat||!!familier()&&FAMILIERS[P.fam.actif].mange===k;
 
 /* ================= Occupation et chemins ================= */
 function mobAt(x,y){for(const m of mobs)if(!m.dead&&m.x===x&&m.y===y)return m;return null}

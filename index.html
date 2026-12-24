@@ -92,6 +92,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 #bS3{right:calc(163px + var(--sr,0px));bottom:calc(80px + var(--sb,0px));width:54px;height:54px}
 #bPot{right:calc(163px + var(--sr,0px));bottom:calc(18px + var(--sb,0px));width:54px;height:54px}
 #pad #bPot{color:var(--danger)} #pad #bPot .px{width:56%;height:56%;position:relative;top:-3px}
+#bFam{right:calc(163px + var(--sr,0px));bottom:calc(142px + var(--sb,0px));width:54px;height:54px} #bFam[hidden]{display:none} #pad #bFam{color:var(--amber)} #bFam small{white-space:nowrap} #pad #bFam .px{position:relative;top:-4px}
 #pad .sk.vide{color:#8d947f;background:rgba(30,35,28,.62);box-shadow:inset 0 0 0 2px #565e4c} #pad .sk.vide b{font-size:25px}
 #pad .sk.vise{box-shadow:var(--cadre),inset 0 0 0 3px var(--os)}
 #fail{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--dim);line-height:1.6;white-space:normal}
@@ -114,6 +115,8 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 #card button:disabled{opacity:.32}
 .close{position:sticky;top:0;float:right;z-index:2;width:46px;height:46px;margin:0 0 0 8px;padding:0 0 3px;border:0;font-size:30px;line-height:1;background:var(--touche);box-shadow:var(--cadre),var(--relief)}
 .onglets+.close{margin-top:-58px}
+.fam input{width:100%;height:40px;padding:0 10px;margin-bottom:4px;border:0;color:var(--amber);background:var(--creux);font:inherit;font-size:20px} .fam small b{color:var(--ink)}
+.actes{display:flex;gap:10px;margin:10px 0} .actes button{flex:1;min-height:46px;border:0;background:var(--touche);box-shadow:var(--cadre),var(--relief)} .actes .go{color:#1b1f18;background:var(--os);box-shadow:var(--cadre),inset 2px 2px 0 #fffdf4,inset -2px -4px 0 #b3aa8e}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));column-gap:12px}
 .bourse{display:flex;align-items:center;gap:7px;font-size:22px} .bourse .px{width:22px;height:22px} .bourse b{color:var(--amber)}
 
@@ -233,6 +236,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
     <button id="bS1" class="sk" type="button"></button>
     <button id="bS2" class="sk" type="button"></button>
     <button id="bS3" class="sk" type="button"></button>
+    <button id="bFam" type="button" hidden></button>
     <button id="bRoule" type="button" aria-label="Roulade"></button>
     <button id="bAtk" type="button" aria-label="Attaquer"></button>
   </nav>
@@ -875,7 +879,7 @@ const vaEn=(id,k)=>EQUIP[id].empl===(k.startsWith('acc')?'acc':k);
 /* P.inv contient tout ce que possède le personnage, y compris ce qu'il porte ; P.eq dit ce qui est porté, et où. */
 function doter(job){for(const [k,id] of Object.entries(DEPART[job])){if(!P.inv.includes(id))P.inv.push(id);if(P.haut&&!JOBS[job].haute&&P.eq[k]&&permis(P.eq[k],job))continue;P.eq[k]=id}for(const k in P.eq)if(P.eq[k]&&!permis(P.eq[k],job))P.eq[k]=null}
 function porter(k,id){if(id&&(!P.inv.includes(id)||!permis(id,P.job)||!vaEn(id,k)))return false;if(id&&k.startsWith('acc')){const o=k==='acc1'?'acc2':'acc1';if(P.eq[o]===id)P.eq[o]=null}P.eq[k]=id||null;return true}
-const bonus=k=>{let s=bonusVille(k);for(const e in P.eq){const id=P.eq[e],q=id&&EQUIP[id];if(!q)continue;if(q.b[k])s+=q.b[k];if(k==='def'&&q.empl!=='arme')s+=defPlus(amelio(id));for(const c of cartes(id)){const b=ITEMS[c].b;if(b&&b[k])s+=b[k]}}return s};
+const bonus=k=>{let s=bonusVille(k)+bonusFam(k);for(const e in P.eq){const id=P.eq[e],q=id&&EQUIP[id];if(!q)continue;if(q.b[k])s+=q.b[k];if(k==='def'&&q.empl!=='arme')s+=defPlus(amelio(id));for(const c of cartes(id)){const b=ITEMS[c].b;if(b&&b[k])s+=b[k]}}return s};
 const ditBonus=b=>Object.entries(b).map(([k,v])=>BONUS[k]+' +'+v).join(', ');
 
 /* ================= Compétences : règles et données, sans affichage ================= */
@@ -1470,6 +1474,43 @@ Object.assign(EPREUVES,{
   piece('c-relieur','cape','Manteau relié',{def:11,atk:36,mag:36,hp:300},cha('#efe8d8','#b0a488','#c84a40',{cape:'#e8dcc4',plastron:1}),{pris:['relieur']});
   for(const k in EQUIP)if(!ITEMS['e:'+k])ITEMS['e:'+k]={name:EQUIP[k].nom,ch:'¤',col:'#ffe08a',card:true,eq:k};
 })();
+
+/* ================= Les familiers : règles =================
+   Comme dans Ragnarok : un appât utilisé qu'il marche ou non, plus de chances sur un monstre affaibli, puis la faim et l'attachement.
+   Rien d'affiché ici : le serveur s'en sert aussi. mange : le butin que ce familier aime ; b : ce qu'il apporte quand il est complice. */
+const FAMILIERS={
+  bulbille:{mange:'spore',b:{hp:60}},moussu:{mange:'gelee',b:{def:4}},glandin:{mange:'gelee',b:{DEX:4}},feuillard:{mange:'gland',b:{AGI:5}},
+  lanternin:{mange:'nenuphar',b:{INT:6}},crapaud:{mange:'lueur',b:{VIT:6}},givrelin:{mange:'nenuphar',b:{esq:10}},cerf:{mange:'pic',b:{FOR:7}},
+  braisard:{mange:'plume',b:{atk:25}},veilleur:{mange:'tison',b:{def:12}},corbeau:{mange:'page',b:{crit:6}},scribe:{mange:'plume',b:{mag:30}},
+  nacrier:{mange:'voile',b:{hp:400}},voilune:{mange:'nacre',b:{sp:80}},scarambre:{mange:'masque',b:{VIT:10}},gisant:{mange:'resine',b:{INT:10}},
+  lynx:{mange:'verre',b:{AGI:10}},harfang:{mange:'griffe',b:{CHA:12}},rature:{mange:'velin',b:{atk:45,mag:45}},vergeure:{mange:'encre',b:{hp:300,def:18}}};
+/* un appât par race ; il se trouve aussi, rarement, sur les monstres de cette race */
+const APPATS={plante:'a_plante',bete:'a_bete',esprit:'a_esprit',mineral:'a_mineral'};
+Object.assign(ITEMS,{
+  a_plante:{name:'Terreau sucré',ch:'%',col:'#a8c878',val:20,appat:'les plantes'},
+  a_bete:{name:'Friandise salée',ch:'%',col:'#e0a878',val:20,appat:'les bêtes'},
+  a_esprit:{name:'Grelot d\'argent',ch:'%',col:'#a8c8e0',val:20,appat:'les esprits'},
+  a_mineral:{name:'Éclat chantant',ch:'%',col:'#c8b8d8',val:20,appat:'les minéraux'}});
+for(const k in FAMILIERS)MOBS[k].loot.push([APPATS[MOBS[k].race],.04]);
+const FAM={faim:45,jeune:20,repas:20,lien:45,gave:100,mort:20,depart:250,coup:2.6,force:.25};   // faim : secondes par point perdu ; jeune : secondes entre deux pertes d'attachement, ventre vide
+const LIENS=[[900,'Fidèle'],[750,'Complice'],[250,'Confiant'],[100,'Timide'],[0,'Méfiant']],FAIMS=[[91,'Gavé'],[76,'Rassasié'],[26,'Bien'],[11,'A faim'],[0,'Affamé']];
+const motDe=(L,v)=>L.find(l=>v>=l[0])[1];
+const lireFam=f=>{const r={L:{},actif:null,cadeau:f&&f.cadeau?1:0};for(const k in f&&f.L||{})if(FAMILIERS[k]){const q=f.L[k]||{};r.L[k]={n:String(q.n||MOBS[k].name).slice(0,14),a:clamp(+q.a||0,0,1000),f:clamp(+q.f||0,0,100)}}if(f&&r.L[f.actif])r.actif=f.actif;return r};
+P.fam=lireFam();
+const familier=()=>P.fam&&P.fam.actif?P.fam.L[P.fam.actif]:null;
+/* la moitié de l'apport dès qu'il est timide, la totalité quand il est complice */
+function bonusFam(k){const f=familier();if(!f||f.a<100||f.f<=0)return 0;const v=FAMILIERS[P.fam.actif].b[k]||0;return f.a>=750?v:Math.floor(v/2)}
+const appatDe=m=>APPATS[m.d.race],prixAppat=()=>60+6*P.lvl,prixRepas=k=>ITEMS[k].val*2;
+const domptable=m=>!!(m&&!m.npc&&!m.dead&&!m.leurre&&FAMILIERS[m.type]&&P.fam&&!P.fam.L[m.type]&&!distant);
+/* chance de réussite : le monstre à terre double presque ses chances d'être pris */
+function chanceFam(m){const base=20-m.d.niv*.12+(P.lvl-m.d.niv)*.3+stat('CHA')*.2;return clamp(base*(200-100*m.hp/m.d.hp)/100,2,80)/100}
+/* donne un repas au familier : 'ok', 'peu' s'il n'a plus très faim, 'trop' s'il est gavé, '' si rien à donner */
+function nourrirFam(){const f=familier();if(!f)return '';const k=FAMILIERS[P.fam.actif].mange;if(!(P.mats[k]>0))return '';P.mats[k]--;
+  const r=f.f>90?'trop':f.f>75?'peu':'ok';f.a=clamp(f.a+(r==='trop'?-FAM.gave:r==='peu'?FAM.lien/2:FAM.lien),0,1000);f.f=Math.min(100,f.f+FAM.repas);return r}
+/* le temps passe : rend 'faim' quand il commence à avoir faim, 'part' quand il rentre dans sa cachette ; il n'est jamais perdu */
+function vivreFam(dt){const f=familier();if(!f)return '';const a=f.f;f.f=Math.max(0,f.f-dt/FAM.faim);if(f.f<=0){f.a=Math.max(0,f.a-5*dt/FAM.jeune);if(f.a<=0){f.a=60;f.f=30;P.fam.actif=null;return 'part'}}return a>25&&f.f<=25||a>10&&f.f<=10?'faim':''}
+/* ce que la Marchande n'achète pas : le minerai, les appâts et le repas du familier qui t'accompagne */
+const garde=k=>k==='fer'||k==='ecaille'||!!ITEMS[k].appat||!!familier()&&FAMILIERS[P.fam.actif].mange===k;
 
 /* ================= Occupation et chemins ================= */
 function mobAt(x,y){for(const m of mobs)if(!m.dead&&m.x===x&&m.y===y)return m;return null}
@@ -3067,7 +3108,7 @@ function hurtPlayer(m,k){
   if(P.effets.voile&&P.effets.voile.t>0){const v=P.effets.voile;v.v-=dmg;float(P.x,P.y,'absorbé','#bdf3ff');fx(P.x,P.y,'#5ee6ff',1.6,.3);if(v.v<=0)v.t=0;return}
   if(effet('rempart')&&cheb(m,P)<=3){choc(m,'#ffe9a8',.8);hitMob(m,dmg*2,false,'rempart')}
   rompre();P.hp-=dmg;P.hurtT=0;P.flash=ECLAT;P.hurtA=1;shake=Math.max(shake,.3);sfx(130,.12,'sawtooth',.04,60);buzz(20);if(m.d.boss)fx(P.x,P.y,m.d.col,2.4,.5);float(P.x,P.y,'-'+dmg,'#ff5d5d');dirtyHud=true;
-  if(P.hp<=0){P.hp=0;P.dead=2.2;P.path=null;P.target=null;P.pend=false;burst(P.x,P.y,'@#*.','#ffc857',28);shake=.8;say('Tu tombes face à <b style="color:'+m.d.col+'">'+m.d.name+'</b>. '+(retourVille()?'Retour à '+MONDE[retour()].nom:'Retour au point de repos')+'.');{const x=perdreXp();if(x)say('Tu perds <b style="color:#ff5d5d">'+x+' xp</b>.')}angeMort();save()}
+  if(P.hp<=0){P.hp=0;P.dead=2.2;deuilFam();P.path=null;P.target=null;P.pend=false;burst(P.x,P.y,'@#*.','#ffc857',28);shake=.8;say('Tu tombes face à <b style="color:'+m.d.col+'">'+m.d.name+'</b>. '+(retourVille()?'Retour à '+MONDE[retour()].nom:'Retour au point de repos')+'.');{const x=perdreXp();if(x)say('Tu perds <b style="color:#ff5d5d">'+x+' xp</b>.')}angeMort();save()}
 }
 function gainXp(n,jn){
   float(P.x,P.y,'+'+n+' xp','#4fbf8b',false,2.5);const G=gagner(n,jn||0);
@@ -3719,7 +3760,7 @@ function sync(t,dt){
   sun.position.set(px-10,17,pz+7);sun.target.position.set(px,0,pz);sun.target.updateMatrixWorld();
   {const c=sun.shadow.camera,q=clamp(zoom.v*1.75,10,24);if(c.right!==q){c.left=c.bottom=-q;c.right=c.top=q;c.updateProjectionMatrix()}}   // de près, l'ombre gagne en finesse
   bougerAllies(t,dt);
-  for(const m of mobs){if(m.dead)continue;const o=m.o,x=m.rx+.5,z=m.ry+.5;o.g.visible=wardK<.3&&Math.hypot(x-px,z-pz)<zoom.v*1.05+5+(m.d.roi?8:0);if(!o.g.visible)continue;
+  if(petit.m&&(civil||film))poserFam();for(const m of petit.m?[...mobs,petit.m]:mobs){if(m.dead)continue;const o=m.o,x=m.rx+.5,z=m.ry+.5;o.g.visible=wardK<.3&&Math.hypot(x-px,z-pz)<zoom.v*1.05+5+(m.d.roi?8:0);if(!o.g.visible)continue;
     if(m.d.roi){syncOzmar(m,t,dt);marquer(o.mats,m===P.target?3:m.aggro?2:5);eclat(o.mats,m.flash,0);continue}
     const mv=Math.hypot(m.x-m.rx,m.y-m.ry)>.05?1:0;
     const F=m.d.fam,col=F==='colosse',a=m.pop>0?1-m.pop/(m.popD||.3):-1,ln=a>=0&&!col?(a<.3?-.22*sstep(0,.3,a):a<.58?-.22+.85*sstep(.3,.58,a):.63*(1-sstep(.58,1,a))):0,dx=Math.sin(m.face)*ln+(m.kx||0),dz=Math.cos(m.face)*ln+(m.kz||0);
@@ -3731,7 +3772,7 @@ function sync(t,dt){
     else if(F==='quadru'){const v=m.aggro?15:9,w=t*v+m.seed;o.legs.forEach((l,i)=>l.rotation.x=(Math.sin(w+(i===0||i===3?0:Math.PI))*.7)*mv);o.g.position.y+=Math.abs(Math.sin(w))*.06*mv;o.souples.forEach((l,i)=>{l.rotation.y=Math.sin(t*(m.aggro?9:3)+m.seed+i*.5)*.3;l.rotation.x=Math.sin(t*2.2+i)*.08});if(o.tete)o.tete.rotation.x=a>=0?(a<.3?-.35*sstep(0,.3,a):-.35+1*sstep(.3,.5,a)-.65*sstep(.6,1,a)):Math.sin(t*1.3+m.seed)*.09+(mv?0:Math.max(0,Math.sin(t*.35+m.seed))*.5)}
     else{const arm=a>=0?(a<.55?-2.9*sstep(0,.55,a):-2.9+3.4*sstep(.55,.8,a)):null,w=Math.sin(t*2.2)*.3*(mv?1.6:.5);o.legs[0].rotation.x=arm!==null?arm:w;o.legs[1].rotation.x=arm!==null?arm:-w;o.g.rotation.z=Math.sin(t*2.2)*.04;sx=sy=1}
     if(m.d.taille){sx*=m.d.taille;sy*=m.d.taille}o.g.scale.set(sx,sy,sx);
-    marquer(o.mats,m.d.suite?5:m===P.target?3:m.aggro?2:5);if(m.cold>0)m.cold-=dt;m.givre=lerp(m.givre||0,m.cold>0?1:0,Math.min(1,dt*6));eclat(o.mats,m.flash,m.givre)}
+    marquer(o.mats,m.petit?1:m.d.suite?5:m===P.target?3:m.aggro?2:5);if(m.cold>0)m.cold-=dt;m.givre=lerp(m.givre||0,m.cold>0?1:0,Math.min(1,dt*6));eclat(o.mats,m.flash,m.givre)}
   for(const d of drops){d.mesh.rotation.y=t*2.5+d.x;d.mesh.position.y=groundY(d.x+.5,d.y+.5)+(d.card?.8:.45)+Math.sin(t*3+d.x)*.1}
   crystal.rotation.y=t*1.2;crystal.position.y=crystal.userData.y+Math.sin(t*1.7)*.12;cLight.intensity=.75+.25*Math.sin(t*2.5);
   for(const [n,h,k] of [[NPC,merchant,2],[FORGE,forgeron,5]]){h.g.visible=n.x>0&&wardK<.3&&Math.hypot(P.rx-n.x,P.ry-n.y)<zoom.v*1.05+3;if(!h.g.visible)continue;marquer(h.mats,4);const near=Math.hypot(P.x-n.x,P.y-n.y)<4.5;h.g.rotation.y=lerpA(h.g.rotation.y,near?Math.atan2(P.rx-n.x,P.ry-n.y):k===5?-.5:.3,Math.min(1,dt*4));const c=k===5&&!near?(t%1.1)/.55:-1;pose(h,{mv:0,ph:0,seed:k,atk:c>=0&&c<1?c:-1,kind:'sword',parle:near},t,dt);if(k===5&&!near&&c>=.5&&!(h.tape)){h.tape=1;if(wardK<.1)spray('spark',5,n.x+.9,.95,n.y+1.25,['#ffe08a','#ff8a3c'],{v:2,up:2.4,s:.08,life:.4})}if(c<.5)h.tape=0}
@@ -3958,6 +3999,7 @@ document.addEventListener('visibilitychange',()=>{if(!AC)return;try{if(document.
    # couleur, + reflet, o ombre, . vide. Une ligne de 6 signes est une moitié : le dessin est symétrique.
    dessin(nom, couleur) rend le SVG prêt à insérer. */
 const ICONES={
+  patte:'...... ...##. ...#+. .#.##. #+.##. ##.... .#..## ...##+ ..##++ ..#### ...##. ......',
   bulle:'............ .##########. ############ ############ ##..##..##.# ############ ############ .##########. ...###...... ..###....... ..##........ ............',
   roulade:'............ .##...##.... .+##..+##... ..+##..+##.. ...+##..+##. ....+##..+## ....###..### ...###..###. ..###..###.. .###..###... .oo...oo.... ............',
   epee:'..........## .........#+# ........#+#. .......#+#.. ......#+#... .o...#+#.... .oo.#+#..... ..oo+#...... ...oo....... ..oooo...... .oo..oo..... oo..........',
@@ -4032,7 +4074,7 @@ const ICO_TALENT={soin:'coeur',endurance:'coeur',frappe:'epee',tourbillon:'tourb
   fauche:'tourbillon',estoc:'dague',frenesie:'flamme',riposte:'epee',poigne:'poing',jet:'bouclier',croix:'croix',jugement:'lumiere',parade:'bouclier',foi:'coeur',blizzard:'neige',orage:'nuage',astres:'astre',canal:'baton',moisson:'crane',pic:'pointe',neant:'lumiere',sceau:'rune',echo:'rune',bestiaire:'livre',rapace:'aile',mine:'neige',ancre:'fleche',compagnon:'oeil',traque:'feuille',salve:'pluie',hymne:'note',dissonance:'onde',archet:'arc',refrain:'note',
   lueur:'lumiere',eauvive:'goutte',benediction:'etoile',aile:'aile',egard:'main',clarte:'lumiere',priere:'main',venin:'dague',eventail:'griffes',larcin:'sac',cache:'cape',jumeau:'dague',leste:'bottes',chance:'etoile',obole:'piece',charrette:'roue',ferraille:'minerai',boniment:'parchemin',marge:'piece',portefaix:'sac',flair:'piece',aurore:'nuage',sanctuaire:'croix',egide:'bouclier',meditation:'fleur',litanie:'livre',rafale:'poing',dragon:'flamme',paume:'main',poingsfer:'poing',flot:'onde',
   danse:'griffes',griffe:'griffes',nuee:'nuage',crocs:'griffes',toxines:'crane',traitrise:'dague',croche:'bottes',fumee:'bombe',maindor:'main',finelame:'dague',enclume:'marteau',fievre:'fleches',trempe:'flamme',metal:'minerai',maitre:'marteau',acide:'fiole',gregeois:'bombe',vorace:'plante',elixir:'fiole',econome:'main'};
-const ICO_OBJET={potion:'fiole',gelee:'goutte',spore:'plante',croc:'feuille',rune:'rune',zen:'piece',gland:'gland',lueur:'bocal',nenuphar:'fleur',pic:'cristal',bois:'arc',fer:'minerai',ecaille:'cristal',tison:'flamme',plaque:'bouclier',plume:'aile',page:'parchemin',nacre:'onde',voile:'cape',resine:'goutte',masque:'tete',griffe:'griffes',verre:'aile',encre:'fiole',velin:'livre'};
+const ICO_OBJET={potion:'fiole',gelee:'goutte',spore:'plante',croc:'feuille',rune:'rune',zen:'piece',gland:'gland',lueur:'bocal',nenuphar:'fleur',pic:'cristal',bois:'arc',fer:'minerai',ecaille:'cristal',tison:'flamme',plaque:'bouclier',plume:'aile',page:'parchemin',nacre:'onde',voile:'cape',resine:'goutte',masque:'tete',griffe:'griffes',verre:'aile',encre:'fiole',velin:'livre',a_plante:'plante',a_bete:'gland',a_esprit:'lumiere',a_mineral:'cristal'};
 const ICO_EMPL={tete:'casque',milieu:'lunettes',bouche:'foulard',armure:'armure',cape:'cape',arme:'epee',bouclier:'bouclier',pieds:'bottes',acc1:'anneau',acc2:'anneau',acc:'anneau'};
 const ICO_ARME={dague:'dague',epee:'epee',large:'epee',runique:'epee',jumelles:'dague',griffes:'griffes',hache:'hache',marteau:'marteau',poings:'poing',baton:'baton',croissant:'baton',astral:'baton',sceptre:'croix',soleil:'croix',arc:'arc',courbe:'arc',lune:'arc',pistolets:'pistolet',tromblon:'pistolet',fusil:'mire',jambieres:'jambe',lanterne:'flamme'};
 const icoObjet=k=>ITEMS[k].card?'carte':ICO_OBJET[k]||'minerai';
@@ -4066,6 +4108,7 @@ function hud(){
   suivreQuete();
   ecrire($('bRoule'),dessin('roulade'));{const cd=P.cds.roule||0;$('bRoule').classList.toggle('cd',cd>.02);$('bRoule').style.setProperty('--cd',clamp(cd/ROULE.repos,0,1)*360+'deg')}
   ecrire($('bPot'),dessin('fiole')+'<small>'+P.pot+'</small>');{const cd=P.cds.potion||0;$('bPot').classList.toggle('cd',cd>0);$('bPot').classList.toggle('sec',!P.pot);$('bPot').style.setProperty('--cd',clamp(cd/DUR.potionT,0,1)*360+'deg')}
+  boutonFam();
   if(!civil){const b=$('bAtk'),k=icoAttaque();if(b.dataset.ico!==k){b.dataset.ico=k;b.innerHTML=dessin(k)}}
   onglet('bStats','tete','Stats',P.pts,P.pts>0);onglet('bComp','livre','Talents',ptsComp(),ptsComp()>0);
   onglet('bEq','armure','Équip.',0,!!P.inv.length&&!Object.values(P.eq).some(Boolean));onglet('bBag','sac','Sac',0,false);onglet('bSet','roue','Menu',0,false);
@@ -4116,7 +4159,7 @@ function ficheQuetes(){const Q=P.quetes,q=queteEnCours();if(P.essai||!Q)return '
 function suivreQuete(){if(P.epreuve&&!P.essai&&P.quetes){const e=$('suivi'),E=EPREUVES[P.epreuve.j],f=epreuveFinie();e.hidden=false;$('stage').classList.add('quete');ecrire(e,'<b>'+E.nom+'</b><span>'+(f?'Retourne voir '+GENS.voies.nom+', à Clairval':ditEpreuve(P.epreuve.j).replace(/ × .*/,'')+' <i>'+faitEpreuve()+' / '+butEpreuve()+'</i>')+'</span>');return}
   const q=!P.essai&&queteEnCours(),e=$('suivi'),on=!!P.quetes&&!P.essai;e.hidden=!on;$('stage').classList.toggle('quete',on);if(!on)return;
   if(q){const b=butQuete(q);ecrire(e,'<b>'+q.nom+'</b><span>'+ditQuete(q)+(b>1?' <i>'+Math.min(P.quetes.n,b)+' / '+b+'</i>':'')+'</span>')}else{const c=P.quetes.c[0];ecrire(e,'<b>Contrat</b><span>'+MOBS[c.t].name+' <i>'+c.n+' / '+c.but+'</i></span>')}}
-const ONGLETS=[['stats','tete','Stats'],['talents','livre','Talents'],['equip','armure','Équip.'],['bag','sac','Sac'],['reglages','roue','Menu']];
+const ONGLETS=[['stats','tete','Stats'],['talents','livre','Talents'],['equip','armure','Équip.'],['bag','sac','Sac'],['fam','patte','Familiers'],['reglages','roue','Menu']];
 function openSheet(kind){son.touche();if(kind!=='reglages')aZero=false;
   if(!paused)sheetT=performance.now();paused=true;let h='';
   if(kind==='stats'){
@@ -4130,7 +4173,7 @@ function openSheet(kind){son.touche();if(kind!=='reglages')aZero=false;
     if(!L.some(l=>l[0]===choixSac)&&!C.includes(choixSac))choixSac='potion';
     const c=(k,n,vu)=>'<button class="case'+(k===choixSac?' on':'')+(vu?'':' vide')+'" data-act="sac:'+k+'" aria-label="'+(vu?ITEMS[k].name:'Carte inconnue')+'">'+dessin(icoObjet(k),vu?ITEMS[k].col:'#4d5644')+(n?'<s>'+n+'</s>':'')+'</button>';
     const k=choixSac,I=ITEMS[k],vu=!I.card||nb(k)||mise(k);
-    h='<h2>SAC</h2><div class="detail"><span class="k" style="color:'+(vu?I.col:'#4d5644')+'">'+dessin(icoObjet(k))+'</span><span class="d"><b>'+(vu?I.name:'Carte inconnue')+'</b><small>'+(k==='potion'?'Rend '+DUR.potion*100+' % des PV, une toutes les '+String(DUR.potionT).replace('.',',')+' s.':I.card?vu?I.fx+'. Pour : '+(EMPL[I.empl]||'Accessoire').toLowerCase()+'. '+(nb(k)?'À insérer depuis Équip.':'Déjà insérée.'):'Un monstre la garde encore.':'Vaut '+I.val+' $ pièce chez la Marchande.')+'</small></span></div>';
+    h='<h2>SAC</h2><div class="detail"><span class="k" style="color:'+(vu?I.col:'#4d5644')+'">'+dessin(icoObjet(k))+'</span><span class="d"><b>'+(vu?I.name:'Carte inconnue')+'</b><small>'+(k==='potion'?'Rend '+DUR.potion*100+' % des PV, une toutes les '+String(DUR.potionT).replace('.',',')+' s.':I.appat?'Un appât pour '+I.appat+'. Se garde : la Marchande ne le reprend pas.':I.card?vu?I.fx+'. Pour : '+(EMPL[I.empl]||'Accessoire').toLowerCase()+'. '+(nb(k)?'À insérer depuis Équip.':'Déjà insérée.'):'Un monstre la garde encore.':'Vaut '+I.val+' $ pièce chez la Marchande.')+'</small></span></div>';
     h+='<h3>Butin</h3><div class="cases sac">'+L.map(([k,n])=>c(k,n,true)).join('')+'<i class="case creux"></i>'.repeat(Math.max(0,(8-L.length%8)%8))+'</div><h3>Cartes de monstres · '+C.filter(k=>nb(k)||mise(k)).length+' / '+C.length+'</h3><div class="cases sac">'+C.map(k=>c(k,nb(k),nb(k)||mise(k))).join('')+'</div>';
   }else if(kind==='equip'){h=ficheEquip()
   }else if(kind==='talents'){h=ficheTalents()
@@ -4139,11 +4182,12 @@ function openSheet(kind){son.touche();if(kind!=='reglages')aZero=false;
     h='<h2>RÉGLAGES</h2><div class="cols">'+li('loupe','#ffc857','Zoom',ZOOMS[zoom.rang()][0]+', ou à deux doigts',b('zoom','Changer'))+li('note','#5ee6ff','Musique',son.mot('musique'),b('musique','Changer'))+li('son','#5ee6ff','Sons',son.mot('sons'),b('sons','Changer'))+(adresseServeur()?li('main','#8affe8','Jouer à plusieurs',distant?'Salle '+salon.code:'De 2 à 4 joueurs',b('salle','Ouvrir')):'')+li('cristal','#8fb0ff','Image',image.nom(),b('image','Changer'))+li('goutte','#e8e6df','Couleurs',TEINTES[couleurs.teinte],b('couleurs','Changer'))+li('eclair','#4fbf8b','Mesure de fluidité',perf.on?'Affichée':'Masquée',b('perf',perf.on?'Masquer':'Afficher'))+(document.fullscreenEnabled?li('carte','#c79bff','Plein écran',document.fullscreenElement?'Actif':'Masque les barres',b('plein',document.fullscreenElement?'Quitter':'Activer')):'')+li('tete','#f0c4a4','Apparence','Visage, cheveux, nom',b('apparence','Changer'))+li('etoile','#ffe08a','Partie d\'essai',P.essai?'En cours : rien n\'est enregistré':'Tester les hautes classes et l\'aura',P.essai?b('finessai','Quitter'):b('essais','Ouvrir'))+li('tourbillon','#ff5d5d','Recommencer de zéro',aZero?'Ton héros sera effacé pour toujours':'Efface la partie, sur cet appareil',b('zero',aZero?'Oui, effacer':'Effacer'))+(COMMUNAUTE?li('coeur','#ff9ad8','Communauté','Parler avec les autres joueurs','<a class="go" target="_blank" rel="noopener" href="'+COMMUNAUTE+'">Rejoindre</a>'):'')+'</div><div class="partage"><claude-share></claude-share><claude-comment></claude-comment></div>';
   }else if(kind==='salle'){h=ficheSalle()
   }else if(kind==='gens'){h=ficheGens()
+  }else if(kind==='fam'){h=ficheFam()
   }else if(kind==='quetes'){h=ficheQuetes()
   }else if(kind==='forge'){h=ficheForge()
   }else if(kind==='shop'){
-    let v=0;for(const k in P.mats)if(k!=='fer'&&k!=='ecaille')v+=(P.mats[k]||0)*ITEMS[k].val;v=vendu(v);
-    h='<h2>MARCHANDE</h2><p class="bourse">'+dessin('piece','#ffc857')+'<b>'+P.zen+'</b></p>'+li('fiole','#ff5d5d','Potion',DUR.prix(P.lvl)+' $','<button class="go" data-act="buy"'+(P.zen<DUR.prix(P.lvl)?' disabled':'')+'>Acheter</button>')+li('sac','#ffc857','Tout ton butin','Elle t\'en donne '+v+' $','<button class="go" data-act="sell"'+(v<1?' disabled':'')+'>Vendre</button>');
+    let v=0;for(const k in P.mats)if(!garde(k))v+=(P.mats[k]||0)*ITEMS[k].val;v=vendu(v);
+    h='<h2>MARCHANDE</h2><p class="bourse">'+dessin('piece','#ffc857')+'<b>'+P.zen+'</b></p>'+li('fiole','#ff5d5d','Potion',DUR.prix(P.lvl)+' $','<button class="go" data-act="buy"'+(P.zen<DUR.prix(P.lvl)?' disabled':'')+'>Acheter</button>')+li('patte','#e0a878','Appâts et repas','Pour apprivoiser et nourrir un familier','<button class="go" data-act="onglet:fam">Voir</button>')+li('sac','#ffc857','Tout ton butin','Elle t\'en donne '+v+' $','<button class="go" data-act="sell"'+(v<1?' disabled':'')+'>Vendre</button>');
     h+=li('goutte','#c79bff','Eau d\'oubli','Rend tous tes points de stats et de talents','<button class="go" data-act="oubli"'+(P.zen<300?' disabled':'')+'>300 $</button>');
     h+='<div class="cols">';for(const q of Object.values(EQUIP).filter(q=>q.prix&&permis(q.id,P.job)&&!P.inv.includes(q.id)).sort((a,b)=>a.prix-b.prix))h+=li(icoPiece(q),couleur(q.v),q.nom,ditBonus(q.b),'<button class="go" data-act="achat:'+q.id+'"'+(P.zen<prixDe(q.prix)?' disabled':'')+'>'+prixDe(q.prix)+' $</button>');h+='</div>';
   }else if(kind==='job'){
@@ -4173,6 +4217,7 @@ $('sheet').addEventListener('click',e=>{
   if(a.startsWith('porter:')){const v0=P.eq[choix];if(porter(choix,a.slice(7)||null)&&v0!==P.eq[choix]){dress();P.hp=Math.min(P.hp,maxHp());P.sp=Math.min(P.sp,maxSp());sfx(660,.12,'sine',.04,990)}openSheet('equip')}
   else if(a.startsWith('appr:')){if(apprendre(a.slice(5)))sfx(880,.12,'sine',.04,1320);openSheet('talents')}
   else if(a.startsWith('place:')){const i=a.slice(6);placer(i,(P.barre.indexOf(i)+1)%4);openSheet('talents')}
+  else if(a.startsWith('fam:')){actFam(a.slice(4));dirtyHud=true;save();return}
   else if(a.startsWith('v:'))agirVille(a.slice(2));
   else if(a.startsWith('achat:')){const i=a.slice(6),q=EQUIP[i];if(q&&q.prix&&P.zen>=prixDe(q.prix)&&!P.inv.includes(i)){P.zen-=prixDe(q.prix);P.inv.push(i);sfx(990,.1,'sine',.04,1320);say('<b style="color:#ffe08a">'+q.nom+'</b> acheté. Ouvre Équip. pour le porter.')}openSheet('shop')}
   else if(a.startsWith('st:')){if(monterStat(a.slice(3)))sfx(780,.07,'sine',.03,1040);openSheet('stats')}
@@ -4186,7 +4231,7 @@ $('sheet').addEventListener('click',e=>{
   else if(a.startsWith('essai:')){debutEssai(a.slice(6));closeSheet()}else if(a==='finessai'){finEssai();closeSheet()}
   else if(a==='oubli'){if(P.zen>=300){P.zen-=300;for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl);P.comp={};P.barre=[null,null,null,null];initComp();P.hp=Math.min(P.hp,maxHp());P.sp=Math.min(P.sp,maxSp())}openSheet('shop')}
   else if(a==='buy'&&P.zen>=DUR.prix(P.lvl)){P.zen-=DUR.prix(P.lvl);P.pot++;openSheet('shop')}
-  else if(a==='sell'){let v=0;for(const k in P.mats)if(k!=='fer'&&k!=='ecaille'){v+=P.mats[k]*ITEMS[k].val;P.mats[k]=0}P.zen+=vendu(v);openSheet('shop')}
+  else if(a==='sell'){let v=0;for(const k in P.mats)if(!garde(k)){v+=P.mats[k]*ITEMS[k].val;P.mats[k]=0}P.zen+=vendu(v);openSheet('shop')}
   dirtyHud=true;save();
 });
 /* Un doigt posé sur la manette empêche le navigateur d'envoyer « click » pour le deuxième doigt :
@@ -4212,7 +4257,7 @@ for(const ev of ['pointerup','touchend','click'])addEventListener(ev,wakeAudio,t
 stage.addEventListener('contextmenu',e=>e.preventDefault());
 
 function tap(px,py,tenue){
-  const pb=presBouton(px,py);if(pb){const s=/^bS/.test(pb)?P.barre[pb[2]]:0;if(s&&!civil)useSkill(s);else if(pb==='bRoule')roulade();else if(pb!=='bPot')appuiAttaque();if(pb!=='bPot')enfonce(pb);return}
+  const pb=presBouton(px,py);if(pb){const s=/^bS/.test(pb)?P.barre[pb[2]]:0;if(s&&!civil)useSkill(s);else if(pb==='bRoule')roulade();else if(pb==='bFam')agirFam();else if(pb!=='bPot')appuiAttaque();if(pb!=='bPot')enfonce(pb);return}
   let best=null,bd=1e9;for(const m of mobs){if(m.dead)continue;const [x,y,ok]=scr(m.rx+.5,groundY(m.rx+.5,m.ry+.5)+m.d.top*.5,m.ry+.5);if(!ok)continue;const d=Math.hypot(x-px,y-py);if(d<(m.d.boss?60:30)&&d<bd){bd=d;best=m}}
   P.pend=false;
   if(best){P.target=P.choix=best;P.suivi=true;P.path=null;P.repT=0;dirtyHud=true;return}
@@ -4703,6 +4748,79 @@ function agirVille(s){const [a,o]=s.split(/:(.*)/),dit=t=>{P.reponse=t},n=P.pnj&
   else if(a==='froid'){const r=forgerFroid(o);if(r==='ok'){fait('forge',amelio(o));dit('Réussi : '+nomPiece(o)+'.');sfx(520,.12,'square',.05,1040)}else if(r){dit('Raté, mais rien n\'est cassé. On recommence quand tu veux.');sfx(200,.3,'triangle',.05,120)}}
   dirtyHud=true;save();openSheet('gens')}
 
+/* ================= Les familiers : à l'écran =================
+   petit.m se comporte comme un monstre pour l'animation (sync), mais il n'est pas dans mobs : on ne peut ni le viser ni le blesser. */
+const petit={m:null,type:null,coup:0,mot:0};
+const TAILLE_FAM={petit:.78,moyen:.68,grand:.62};
+function poserFam(){const t=!civil&&!film&&P.fam?P.fam.actif:null;if(petit.type===t)return;if(petit.m)scene.remove(petit.m.o.g);petit.m=null;petit.type=t;if(!t)return;
+  const D=MOBS[t],d=Object.assign(Object.create(D),{taille:TAILLE_FAM[D.gab]||.5,gab:'petit',suite:null}),m={type:t,d,petit:true,x:P.rx-1,y:P.ry,rx:P.rx-1,ry:P.ry,hp:1,flash:0,pop:0,seed:rnd(0,6),face:P.face,aggro:false};
+  SIGNAUX.nait(m);m.o.g.traverse(s=>{s.castShadow=false});petit.m=m;petit.coup=FAM.coup}
+const lueurFam=(n,col)=>{const m=petit.m;if(m)spray('spark',n,m.rx+.5,groundY(m.rx+.5,m.ry+.5)+m.d.top*m.d.taille,m.ry+.5,[col,'#f4ead0'],{v:1.1,up:2.2,s:.11,life:.9,g:1})};
+const coeurs=(x,y,n)=>{for(let i=0;i<n;i++)later(i*.16,()=>float(x+rnd(-.3,.3),y,'♥','#e88a8a',false,1.2+rnd(0,.4)))};
+function tickFam(dt){
+  if(P.fam&&!P.fam.cadeau&&!P.essai&&P.quetes&&!P.dead){P.fam.cadeau=1;P.mats.a_plante=(P.mats.a_plante||0)+2;say('Deux <b style="color:#a8c878">Terreaux sucrés</b> dans ton sac : affaiblis une plante, puis touche la patte pour l\'apprivoiser.')}
+  const v=P.essai||P.dead?'':vivreFam(dt);poserFam();
+  if(v==='part'){say('Ton familier avait trop faim : il est rentré se cacher. Rappelle-le depuis Familiers.');sfx(300,.4,'sine',.04,150);dirtyHud=true;save()}
+  else if(v==='faim'){const f=familier(),m=petit.m;say('<b style="color:#e6cf95">'+propre(f.n)+'</b> a faim. Son repas : '+ITEMS[FAMILIERS[P.fam.actif].mange].name+'.');float(m.rx,m.ry,'J\'ai faim',  '#e6cf95',false,1.6);son.cri(m);dirtyHud=true}
+  const m=petit.m;if(!m)return;const f=familier(),t=P.target;
+  /* il trotte derrière le héros, un peu sur le côté ; il s'élance quand tu te bats */
+  let cote=Math.cos(P.face)<0?-1:1,gx=P.rx-Math.sin(P.face)*.7-Math.cos(P.face)*1.15*cote,gy=P.ry-Math.cos(P.face)*.7+Math.sin(P.face)*1.15*cote,vit=5.6,combat=false;
+  if(t&&!t.npc&&!t.dead&&t.aggro&&!t.leurre&&!distant&&f.a>=100&&f.f>0&&!P.dead&&cheb(P,t)<=7){combat=true;const dx=m.rx-t.rx,dy=m.ry-t.ry,q=Math.hypot(dx,dy)||1,r=t.d.boss?1.7:1;gx=t.rx+dx/q*r;gy=t.ry+dy/q*r}
+  const ex=gx-m.rx,ey=gy-m.ry,d=Math.hypot(ex,ey);
+  if(Math.hypot(P.rx-m.rx,P.ry-m.ry)>8){m.rx=m.x=gx;m.ry=m.y=gy;lueurFam(8,'#e6cf95')}
+  else if(m.va?d>.12:d>.7){m.va=true;const s=Math.min(d,Math.max(vit,d*2.6)*dt);m.rx+=ex/d*s;m.ry+=ey/d*s;m.x=m.rx+ex/d*.2;m.y=m.ry+ey/d*.2;m.face=lerpA(m.face,Math.atan2(ex,ey),Math.min(1,dt*9))}
+  else{m.va=false;m.x=m.rx;m.y=m.ry;m.face=lerpA(m.face,combat?Math.atan2(t.rx-m.rx,t.ry-m.ry):Math.atan2(P.rx-m.rx,P.ry-m.ry),Math.min(1,dt*4))}
+  if(m.pop>0)m.pop-=dt;if(m.flash>0)m.flash-=dt;
+  petit.coup-=dt;if(combat&&!m.va&&petit.coup<=0){petit.coup=FAM.coup;m.pop=m.popD=.5;const cible=t;later(.26,()=>{if(cible.dead||petit.m!==m||!mobs.includes(cible))return;sfx(420,.09,'triangle',.03,240);spray('spark',7,cible.rx+.5,groundY(cible.rx+.5,cible.ry+.5)+cible.d.top*.45,cible.ry+.5,[m.d.col,'#f4ead0'],{v:2,up:2,s:.11,life:.45});blesserMob(cible,P,baseDmg()*FAM.force*(.5+f.a/1000))})}
+  petit.mot-=dt;if(petit.mot<=0){petit.mot=rnd(14,26);if(!combat){son.cri(m);if(f.a>=750&&f.f>25)coeurs(m.rx,m.ry,1)}}
+}
+/* le bouton patte : apprivoiser la cible, ou nourrir un familier qui a faim */
+function gesteFam(){if(civil||film||!P.fam||P.dead)return null;const m=P.target;if(domptable(m)&&P.mats[appatDe(m)]>0&&cheb(P,m)<=7)return 'appat';const f=familier();return f&&f.f<=25&&P.mats[FAMILIERS[P.fam.actif].mange]>0?'repas':null}
+function boutonFam(){const b=$('bFam'),g=gesteFam();b.hidden=!g;if(!g)return;const m=P.target;
+  ecrire(b,dessin(g==='appat'?'patte':'coeur')+'<small>'+(g==='appat'?Math.round(chanceFam(m)*100)+' %':P.mats[FAMILIERS[P.fam.actif].mange])+'</small>');b.setAttribute('aria-label',g==='appat'?'Apprivoiser '+m.d.name:'Nourrir ton familier')}
+function agirFam(){if(paused)return;const g=gesteFam();if(g==='repas')donnerRepas();else if(g==='appat')apprivoiser(P.target)}
+function apprivoiser(m){
+  const k=appatDe(m),I=ITEMS[k],p=chanceFam(m);P.mats[k]--;m.leurre=1;m.aggro=false;m.cible=null;m.coup=null;m.fige=2.2;P.target=null;P.pend=false;P.tenu=false;P.path=null;P.face=Math.atan2(m.rx-P.rx,m.ry-P.ry);P.geste=.5;dirtyHud=true;
+  const x0=P.rx+.5,z0=P.ry+.5,y0=hero.g.position.y+1.2,x1=m.rx+.5,z1=m.ry+.5,y1=groundY(x1,z1)+.35;
+  sfx(520,.3,'sine',.04,880);sillage(q=>[x0+(x1-x0)*q,y0+(y1-y0)*q+Math.sin(q*3.14)*1.3,z0+(z1-z0)*q],.42,I.col,.12,{long:.4,f:.9});
+  const la=()=>mobs.includes(m)&&!m.dead;
+  for(let i=0;i<3;i++)later(.5+i*.42,()=>{if(!la())return;m.sv=(m.sv||0)+2.6;vague(x1,z1,1.3,I.col,.6,{f:.5});float(m.x,m.y,'?','#f4ead0',false,m.d.top*.5+.5);sfx(392*(1+i*.25),.14,'triangle',.04)});
+  later(1.8,()=>{m.leurre=0;if(!la())return;m.fige=0;
+    if(Math.random()<p){m.dead=true;m.retour=8;m.coup=m.vise=null;m.aggro=false;if(P.target===m)P.target=null;scene.remove(m.o.g);const seul=!P.fam.actif;P.fam.L[m.type]={n:m.d.name,a:FAM.depart,f:60};if(seul)P.fam.actif=m.type;
+      pilier(x1,z1,.6,4,'#e6cf95',1.3,{f:.5,in:.2});vague(x1,z1,2.4,'#e6cf95',1.1,{f:.4});poussiere(x1,y1,z1,'#f4ead0',26,.8,{up:2,v:1.1,g:.4,h:1.2,life:1.3});coeurs(m.x,m.y,4);[523,659,784,1047].forEach((f,i)=>later(i*.1,()=>sfx(f,.35,'triangle',.045)));buzz(50);P.cheer=1.2;
+      if(!victoire)fete('NOUVEAU FAMILIER',m.d.name);say('<b style="color:#e6cf95">'+m.d.name+'</b> te suit désormais'+(seul?'.':' : appelle-le depuis Familiers.')+' Nourris-le pour gagner sa confiance.')}
+    else{float(m.x,m.y,'raté','#c8a0a0',true,m.d.top*.5+.6);sfx(300,.3,'triangle',.05,140);reveiller(m,P);if(!P.target){P.target=m;P.suivi=false}say(m.d.name+' a mangé l\'appât, et n\'a pas l\'air convaincu.')}
+    dirtyHud=true;save()});
+  save()}
+function donnerRepas(){const f=familier(),r=nourrirFam();if(!r)return;const m=petit.m;if(m){m.sv=2;m.pop=m.popD=.5;if(r==='trop')son.cri(m);else{coeurs(m.rx,m.ry,r==='ok'?3:1);lueurFam(10,'#e6cf95')}}sfx(r==='trop'?220:660,.16,'sine',.045,r==='trop'?150:990);
+  if(r==='trop')say(propre(f.n)+' avait le ventre plein : son attachement baisse.');P.hp=Math.min(P.hp,maxHp());dirtyHud=true;save()}
+/* la mort du héros déçoit son familier */
+function deuilFam(){const f=familier();if(f&&!P.essai)f.a=Math.max(1,f.a-FAM.mort)}
+const propre=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+/* écran : celui qui t'accompagne, les autres, les appâts, puis ceux qui restent à trouver */
+function ficheFam(){const F=P.fam,f=familier(),A=F.actif,barre=(n,v,mx,mot)=>'<small>'+n+' : <b>'+mot+'</b></small>'+barreQ(v,mx);let h='<h2>FAMILIERS · '+Object.keys(F.L).length+' / '+Object.keys(FAMILIERS).length+'</h2>';
+  const apport=k=>ditBonus(FAMILIERS[k].b),ico=k=>'<span class="k" style="color:'+MOBS[k].col+'">'+dessin('patte')+'</span>';
+  if(f){const k=FAMILIERS[A].mange,n=P.mats[k]||0;h+='<div class="detail fam">'+ico(A)+'<span class="d"><input id="nomFam" maxlength="14" autocomplete="off" aria-label="Nom du familier" value="'+propre(f.n)+'">'+barre('Attachement',f.a,1000,motDe(LIENS,f.a))+barre('Faim',f.f,100,motDe(FAIMS,f.f))+'<small class="gain">'+apport(A)+(f.f<=0||f.a<100?', quand il sera nourri et moins méfiant':f.a<750?', la moitié tant qu\'il n\'est pas complice':'')+'</small></span></div><div class="actes"><button class="go" data-act="fam:repas"'+(n?'':' disabled')+'>Nourrir</button><button data-act="fam:ranger">Laisser au repos</button></div>'
+    +li(icoObjet(k),ITEMS[k].col,ITEMS[k].name+' × '+n,f.f>90?'Il est gavé : un repas de plus le fâcherait':f.f>75?'Il n\'a presque plus faim':'Son repas préféré',estMarchand()?'<button class="go" data-act="fam:achat"'+(P.zen<prixRepas(k)?' disabled':'')+'>'+prixRepas(k)+' $</button>':'')}
+  else h+='<p>'+(Object.keys(F.L).length?'Personne ne t\'accompagne. Appelle un familier ci-dessous.':'Affaiblis un monstre, puis touche la patte à côté de tes attaques. Plus il est blessé, plus tu as de chances. L\'appât est perdu, même en cas d\'échec.')+'</p>';
+  const R=Object.keys(F.L).filter(k=>k!==A);if(R.length){h+='<h3>Au repos</h3><div class="cols">';for(const k of R)h+=li('patte',MOBS[k].col,propre(F.L[k].n),motDe(LIENS,F.L[k].a)+' · '+apport(k),'<button class="go" data-act="fam:appel:'+k+'">Appeler</button>');h+='</div>'}
+  h+='<h3>Appâts</h3><div class="cols">';for(const r in APPATS){const k=APPATS[r],I=ITEMS[k];h+=li(icoObjet(k),I.col,I.name+' × '+(P.mats[k]||0),'Pour '+I.appat,estMarchand()?'<button class="go" data-act="fam:appat:'+k+'"'+(P.zen<prixAppat()?' disabled':'')+'>'+prixAppat()+' $</button>':'')}
+  h+='</div>'+(estMarchand()?'':'<p>Les marchandes de Clairval et de Hautambre vendent les appâts et les repas.</p>');
+  const Q=Object.keys(FAMILIERS).filter(k=>!F.L[k]);if(Q.length)h+='<h3>À apprivoiser</h3><div class="cols">'+Q.map(k=>li('patte','#5b6551',MOBS[k].name,'Niveau '+MOBS[k].niv+' · aime : '+ITEMS[APPATS[MOBS[k].race]].name)).join('')+'</div>';
+  return h}
+const estMarchand=()=>NPC.x>0&&Math.hypot(NPC.x-P.x,NPC.y-P.y)<5;
+function actFam(a){const F=P.fam;
+  if(a==='repas'){donnerRepas()}
+  else if(a==='ranger')F.actif=null;
+  else if(a==='achat'){const k=F.actif&&FAMILIERS[F.actif].mange;if(k&&P.zen>=prixRepas(k)){P.zen-=prixRepas(k);P.mats[k]=(P.mats[k]||0)+1;sfx(990,.08,'sine',.035,1320)}}
+  else if(a.startsWith('appat:')){const k=a.slice(6);if(ITEMS[k]&&ITEMS[k].appat&&P.zen>=prixAppat()){P.zen-=prixAppat();P.mats[k]=(P.mats[k]||0)+1;sfx(990,.08,'sine',.035,1320)}}
+  else if(a.startsWith('appel:')){const k=a.slice(6);if(F.L[k]){F.actif=k;sfx(660,.2,'triangle',.045,990)}}
+  poserFam();P.hp=Math.min(P.hp,maxHp());P.sp=Math.min(P.sp,maxSp());openSheet('fam')}
+$('sheet').addEventListener('input',e=>{if(e.target.id==='nomFam'){const f=familier();if(f)f.n=e.target.value.slice(0,14)}});
+$('sheet').addEventListener('focusout',e=>{if(e.target.id==='nomFam'){const f=familier();if(f&&!f.n.trim())f.n=MOBS[P.fam.actif].name;save()}});
+$('sheet').addEventListener('keydown',e=>{if(e.target.id==='nomFam'){e.stopPropagation();if(e.key==='Enter')e.target.blur()}});
+press('bFam',agirFam);
+
 /* ================= Le Maître des voies : les étapes du parcours, leurs épreuves, la renaissance ================= */
 const VOIES_DIT={
   'Épéiste':'Lame et bouclier, au contact.',Mage:'Glace, feu et foudre, à distance.',Archer:'Flèches rapides et coups critiques.',Sourcier:'Soigne, bénit et lance la lumière.',Larron:'Deux dagues, du poison, et de l\'argent facile.',Colporteur:'Frappe à coups de pièces, vend mieux que personne.',Tirepoudre:'Pistolets et fusils, de loin. Mise des pièces.',Voltigeur:'Coups de pied enchaînés et grands sauts.'};
@@ -4857,12 +4975,12 @@ function actSalle(a){if(a==='salle'){openSheet('salle');return true}if(!a.starts
   openSheet('salle');return true}
 
 /* ================= Sauvegarde (confort d'un seul navigateur) et boucle ================= */
-const snap=()=>P.essai||film&&attente||({v:3,perso:P.perso||null,ange:P.ange||null,jl:P.jl,jx:P.jx,acquis:P.acquis,objets:P.objets,lvl:P.lvl,xp:P.xp,pts:P.pts,job:P.job,haut:P.haut,voie:P.voie,epreuve:P.epreuve,st:P.st,hp:P.hp,sp:P.sp,pot:P.pot,zen:P.zen,mats:P.mats,cards:P.cards,zone:ZONE,eq:P.eq,inv:P.inv,comp:P.comp,barre:P.barre,quetes:P.quetes,demandes:P.demandes||{},vues:P.vues||[],retour:P.retour||'clairval',curieux:P.curieux||null,repas:['repas','elixir','repos'].map(k=>P.effets[k]&&P.effets[k].t>0?[Math.round(P.effets[k].t),P.effets[k].v]:0),x:P.x,y:P.y});
+const snap=()=>P.essai||film&&attente||({v:3,perso:P.perso||null,ange:P.ange||null,jl:P.jl,jx:P.jx,acquis:P.acquis,objets:P.objets,lvl:P.lvl,xp:P.xp,pts:P.pts,job:P.job,haut:P.haut,voie:P.voie,epreuve:P.epreuve,st:P.st,hp:P.hp,sp:P.sp,pot:P.pot,zen:P.zen,mats:P.mats,cards:P.cards,zone:ZONE,eq:P.eq,inv:P.inv,comp:P.comp,barre:P.barre,quetes:P.quetes,demandes:P.demandes||{},vues:P.vues||[],retour:P.retour||'clairval',fam:P.fam,curieux:P.curieux||null,repas:['repas','elixir','repos'].map(k=>P.effets[k]&&P.effets[k].t>0?[Math.round(P.effets[k].t),P.effets[k].v]:0),x:P.x,y:P.y});
 function save(){if(fantome||P.essai||film||P.neuf)return;try{localStorage.setItem('glyphe-v1',JSON.stringify(snap()))}catch(e){}}
 /* remet le héros dans l'état d'une sauvegarde ; celles d'avant le niveau de métier (sans v) sont converties */
 function charger(s){
   Object.assign(P,{perso:lirePerso(s.perso),ange:lireAnge(s.ange),haut:!!s.haut,voie:s.haut&&JOBS[s.voie]?s.voie:null,epreuve:lireEpreuve(s.epreuve),jl:clamp(s.jl|0,1,70)||1,jx:s.jx|0,acquis:s.acquis|0,objets:{},effets:{},cds:{},inc:null,lvl:s.lvl,xp:s.xp|0,pts:s.pts|0,job:s.job,pot:s.pot|0,zen:s.zen|0,mats:s.mats||{},cards:(s.cards||[]).filter(c=>ITEMS[c]&&!ITEMS[c].eq)});
-    P.demandes={};for(const k in s.demandes||{})if(AIDES[k])P.demandes[k]=s.demandes[k]|0;P.retour=PORTS_RETOUR.includes(s.retour)?s.retour:'clairval';P.vues=(Array.isArray(s.vues)?s.vues:[]).filter(v=>VILLES.includes(v));P.curieux=s.curieux&&typeof s.curieux==='object'?{j:s.curieux.j|0,n:s.curieux.n|0}:null;
+    P.fam=lireFam(s.fam);P.demandes={};for(const k in s.demandes||{})if(AIDES[k])P.demandes[k]=s.demandes[k]|0;P.retour=PORTS_RETOUR.includes(s.retour)?s.retour:'clairval';P.vues=(Array.isArray(s.vues)?s.vues:[]).filter(v=>VILLES.includes(v));P.curieux=s.curieux&&typeof s.curieux==='object'?{j:s.curieux.j|0,n:s.curieux.n|0}:null;
     (Array.isArray(s.repas)?s.repas:[]).forEach((q,i)=>{const k=['repas','elixir','repos'][i],m=[PLATS.length,ELIXIRS.length,10][i];if(k&&Array.isArray(q)&&q[1]>0&&q[1]<=m)P.effets[k]={t:clamp(q[0]|0,0,DUREE_PLAT),v:q[1]|0}});
     P.inv=(Array.isArray(s.inv)?s.inv:[]).filter(i=>EQUIP[i]);for(const i of P.inv){const o=s.objets&&s.objets[i];if(o)P.objets[i]={r:clamp(o.r|0,0,10),c:(o.c||[]).filter(c=>ITEMS[c]&&ITEMS[c].empl)}}P.eq={};if(s.eq)for(const k in EMPL)porter(k,s.eq[k]);
     if(!s.v&&!P.inv.length){doter('Novice');if(P.job!=='Novice')doter(P.job)}
@@ -4872,7 +4990,7 @@ function charger(s){
     if(!blocked(s.x|0,s.y|0)){P.x=s.x|0;P.y=s.y|0;P.rx=P.x;P.ry=P.y;camT.set(P.x+.5,1,P.y+.5)}
     P.hp=clamp(s.hp||1,1,maxHp());P.sp=clamp(s.sp||0,0,maxSp());lireQuetes(s.quetes);if(s.v)say('Partie reprise. Bon retour.')}
 /* partie d'essai : la vraie est gardée de côté dans P.essai */
-function debutEssai(j){if(!P.essai)P.essai=JSON.parse(JSON.stringify(snap()));const h=JOBS[j].haute,L=h?99:60;Object.assign(P,{haut:!!h,voie:h||null,epreuve:null,job:JOBS[j].base,lvl:L,xp:0,jl:h?50:40,jx:0,acquis:10,comp:{},barre:[null,null,null,null],inv:Object.keys(EQUIP),eq:{},objets:{},zen:99999,pot:30,mats:{fer:30,ecaille:30},cards:Object.keys(ITEMS).filter(k=>ITEMS[k].empl),effets:{},cds:{},inc:null,target:null,dead:0});P.pts=ptsDuNiveau(L);for(const k in P.st)P.st[k]=1;
+function debutEssai(j){if(!P.essai)P.essai=JSON.parse(JSON.stringify(snap()));const h=JOBS[j].haute,L=h?99:60;Object.assign(P,{haut:!!h,voie:h||null,epreuve:null,job:JOBS[j].base,lvl:L,xp:0,jl:h?50:40,jx:0,acquis:10,comp:{},barre:[null,null,null,null],inv:Object.keys(EQUIP),eq:{},objets:{},zen:99999,pot:30,mats:{fer:30,ecaille:30,a_plante:9,a_bete:9,a_esprit:9,a_mineral:9},cards:Object.keys(ITEMS).filter(k=>ITEMS[k].empl),effets:{},cds:{},inc:null,target:null,dead:0});P.pts=ptsDuNiveau(L);for(const k in P.st)P.st[k]=1;
   doter(P.job);initComp();changerMetier(j);P.jl=h?70:30;
   repartir();{const B=Object.values(EQUIP).filter(q=>q.empl==='arme'&&permis(q.id,P.job)).sort((a,b)=>Math.max(b.b.atk||0,b.b.mag||0)-Math.max(a.b.atk||0,a.b.mag||0));if(h&&B.length&&!DEPART[j].arme)P.eq.arme=(estJob('Ascète')?B.find(q=>typeDe(q)==='poings'):B[0]).id}
   const A=Object.keys(COMP).filter(k=>COMP[k].classe===j).sort((a,b)=>COMP[a].type<COMP[b].type?-1:1);P.barre=[null,null,null,null];const suivre=(k,n)=>{for(const r in COMP[k].req||{})suivre(r,COMP[k].req[r]);while(nc(k)<n&&apprendre(k));};for(const k of A)suivre(k,3);for(const k of A)suivre(k,h?10:8);
@@ -4893,7 +5011,7 @@ function start(d){
     perf.n++;perf.sum+=raw;perf.max=Math.max(perf.max,raw);if(perf.sum>=1000){perf.fps=Math.round(perf.n*1000/perf.sum);perf.worst=Math.round(perf.max);perf.n=perf.sum=perf.max=0}
     if(film){fxTick(dt);for(const m of mobs)tickMob(m,dt);if(shake>0)shake=Math.max(0,shake-dt*2.2);for(let i=lights.length-1;i>=0;i--){lights[i].age+=dt;if(lights[i].age>lights[i].life)lights.splice(i,1)}tickFilm(dt)}
     else if(!paused||distant){
-      salon.P=P;salon.hero=hero;fxTick(dt);tickSpectres(dt);tickPlayer(dt);tickSalle(dt);if(civil)tickCivil(dt);else{tickPieges(dt);tickPassages(dt);tickVille(dt);tickTerres(dt)}for(const m of mobs)if(!m.dead)tickMob(m,dt);if(!distant)revenir(dt);
+      salon.P=P;salon.hero=hero;fxTick(dt);tickSpectres(dt);tickPlayer(dt);tickSalle(dt);if(civil)tickCivil(dt);else{tickPieges(dt);tickPassages(dt);tickVille(dt);tickTerres(dt);tickFam(dt)}for(const m of mobs)if(!m.dead)tickMob(m,dt);if(!distant)revenir(dt);
       for(let i=drops.length-1;i>=0;i--){drops[i].t+=dt;const d=drops[i];if((d.card||ITEMS[d.kind].eq)&&(d.l=(d.l||0)-dt)<=0){d.l=2.6;pilier(d.x+.5,d.y+.5,.32,4.2,'#ffb032',3.6,{f:.7,in:.25,out:.3})}if(drops[i].t>90)delDrop(i)}
       for(let i=floats.length-1;i>=0;i--){floats[i].t+=dt/(floats[i].lent||1);if(floats[i].t>1)floats.splice(i,1)}
       for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>0&&(p.vx||p.vh)){p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;p.vh-=9*dt}if(p.t>p.life)parts.splice(i,1)}
@@ -4918,7 +5036,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='427f90d9c816';let occupe=false;
+<script>(()=>{const V='4667dc632431';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
