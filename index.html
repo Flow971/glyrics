@@ -4075,7 +4075,7 @@ const son=(function(){
     return {ctx,mu,ef,am,echo:em}}
   function blanc(ctx){if(!bruit){const n=ctx.sampleRate*2;bruit=ctx.createBuffer(1,n,ctx.sampleRate);const d=bruit.getChannelData(0),r=mulberry(77);for(let i=0;i<n;i++)d[i]=r()*2-1}return bruit}
   function volumes(){if(!B)return;const t=B.ctx.currentTime;B.mu.gain.setTargetAtTime(.8*NIV.musique[reg.musique],t,.1);B.ef.gain.setTargetAtTime(NIV.sons[reg.sons],t,.05);B.am.gain.setTargetAtTime(.5*NIV.sons[reg.sons],t,.1)}
-  function pret(){if(!AC||AC.state!=='running')return false;if(!B||B.ctx!==AC){B=table(AC,AC.destination);volumes()}return true}
+  function pret(){if(!AC||AC.state!=='running')return false;if(!B||B.ctx!==AC){B=table(AC,AC.destination);cours=null;prochain='';boucles={};nb=0;volumes()}return true}
   /* un souffle filtré : pas, impacts, vent d'une lame, explosion */
   function souffle(f,to,d,vol,o){o=o||{};const c=B.ctx,t=c.currentTime+(o.t||0),s=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain();s.buffer=blanc(c);q.type=o.type||'bandpass';q.Q.value=o.q||.8;q.frequency.setValueAtTime(clamp(f,30,9000),t);q.frequency.exponentialRampToValueAtTime(clamp(to||f,30,9000),t+d);
     g.gain.value=0;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+(o.a||.004));g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(q);q.connect(g);g.connect(o.vers||B.ef);if(o.echo){const e=c.createGain();e.gain.value=o.echo;g.connect(e);e.connect(B.echo)}s.start(t,Math.random()*1.5);s.stop(t+d+.05)}
@@ -4101,7 +4101,8 @@ const son=(function(){
     cours=morceau(B.ctx,B.mu,B.echo,nom,t+.35);cours.g.gain.setTargetAtTime(1,t+.3,nom==='gardien'||nom==='roi'?.2:.9)}
   return {reg,morceau,table,blanc,
     mot:k=>k==='sons'?['Coupés','Doux','Forts'][reg.sons]:MOTS[reg.musique],
-    changer(k){reg[k]=(reg[k]+2)%3;try{localStorage.setItem('glyphe-son',JSON.stringify(reg))}catch(e){}volumes()},
+    changer(k){reg[k]=(reg[k]+2)%3;try{localStorage.setItem('glyphe-son',JSON.stringify(reg))}catch(e){}volumes();sessionSon()},
+    moteur:()=>(reg.sons||reg.musique)&&(!AC||AC.state!=='running')?' · en attente, touche l\'écran':'',
     ton(f,d,type,vol,to){if(!reg.sons||!pret())return;ton(f,d,type,vol,to)},
     /* le choc d'une arme sur un corps : la chair est sourde, la pierre et le métal sonnent */
     impact(m,crit){if(mute||!reg.sons||!pret())return;const r=m.d.race,k=crit?1.5:1,a=typeArme();
@@ -4125,8 +4126,27 @@ const son=(function(){
       else if(cours){try{cours.g.disconnect()}catch(e){}cours=null;prochain=''}
       if(reg.sons){ambiance(dt);if(P.mv>.45&&!P.dead&&!(P.roule>0)&&!film){if((pasT-=dt)<=0){pasT=P.mv>.8?.27:.38;this.pas()}}else pasT=.06}else for(const k in boucles)boucles[k].g.gain.value=0},
     etat:()=>({musique:cours&&cours.nom,tension,voix:nb})}})();
-/* l'écran s'éteint ou l'on change d'application : silence, puis reprise au retour */
-document.addEventListener('visibilitychange',()=>{if(!AC)return;try{if(document.hidden)AC.suspend();else AC.resume().catch(()=>{})}catch(e){}});
+/* --- réveil du son ---
+   iPhone range par défaut le son d'une page avec la sonnerie : le mode silencieux le coupe. On le déclare donc comme une lecture,
+   tant qu'un des deux réglages est ouvert. Avant iOS 17, un élément audio muet en boucle produit le même effet. */
+let muet=null;
+function sessionSon(){const on=son.reg.sons>0||son.reg.musique>0;try{
+  if(navigator.audioSession){navigator.audioSession.type=on?'playback':'ambient';return}
+  if(!/iP(hone|ad|od)/.test(navigator.userAgent))return;
+  if(!muet&&on){const n=8000,u=new Uint8Array(44+n).fill(128),v=new DataView(u.buffer),t=(i,s)=>{for(let k=0;k<s.length;k++)u[i+k]=s.charCodeAt(k)};t(0,'RIFF');v.setUint32(4,36+n,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);t(36,'data');v.setUint32(40,n,true);
+    muet=new Audio(URL.createObjectURL(new Blob([u],{type:'audio/wav'})));muet.loop=true;muet.setAttribute('playsinline','')}
+  if(muet){if(on&&!document.hidden){const q=muet.play();if(q)q.catch(()=>{})}else muet.pause()}}catch(e){}}
+/* Le son n'est permis qu'au relâchement du doigt. À chaque appui terminé, on vérifie que le moteur tourne vraiment :
+   au retour dans le jeu, iPhone peut le laisser interrompu, ou le dire en marche alors que son horloge est figée. On en refait alors un neuf. */
+let essaisSon=0,horloge=-1,horlogeT=0;
+function wakeAudio(){try{const t=performance.now(),neuf=()=>{const v=AC;AC=new (window.AudioContext||window.webkitAudioContext)();essaisSon=0;horloge=-1;if(v)try{v.close().catch(()=>{})}catch(e){}
+    const s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0)};
+  if(!AC||AC.state==='closed'){sessionSon();neuf()}
+  else if(AC.state==='running'){if(t-horlogeT>1000){const fige=horloge>=0&&AC.currentTime===horloge;horloge=AC.currentTime;horlogeT=t;if(fige){sessionSon();neuf()}}return}
+  else if(t-horlogeT>600){horlogeT=t;sessionSon();if(++essaisSon>2)neuf()}
+  if(AC.state!=='running')AC.resume().then(()=>{essaisSon=0;horloge=-1}).catch(()=>{})}catch(x){}}
+/* l'écran s'éteint ou l'on change d'application : silence, puis reprise au retour, sinon au premier appui */
+document.addEventListener('visibilitychange',()=>{if(!AC)return;horloge=-1;try{if(document.hidden){AC.suspend().catch(()=>{});if(muet)muet.pause()}else{sessionSon();AC.resume().catch(()=>{})}}catch(e){}});
 
 /* ================= Icônes : de petits dessins en pixels, 12 × 12 =================
    # couleur, + reflet, o ombre, . vide. Une ligne de 6 signes est une moitié : le dessin est symétrique.
@@ -4312,7 +4332,7 @@ function openSheet(kind){son.touche();if(kind!=='reglages')aZero=false;
   }else if(kind==='talents'){h=ficheTalents()
   }else if(kind==='reglages'){
     const b=(a,t)=>'<button class="go" data-act="'+a+'">'+t+'</button>';
-    h='<h2>RÉGLAGES</h2><div class="cols">'+li('loupe','#ffc857','Zoom',ZOOMS[zoom.rang()][0]+', ou à deux doigts',b('zoom','Changer'))+li('note','#5ee6ff','Musique',son.mot('musique'),b('musique','Changer'))+li('son','#5ee6ff','Sons',son.mot('sons'),b('sons','Changer'))+(adresseServeur()?li('main','#8affe8','Jouer à plusieurs',distant?'Salle '+salon.code:'De 2 à 4 joueurs',b('salle','Ouvrir')):'')+li('cristal','#8fb0ff','Image',image.nom(),b('image','Changer'))+li('goutte','#e8e6df','Couleurs',TEINTES[couleurs.teinte],b('couleurs','Changer'))+li('eclair','#4fbf8b','Mesure de fluidité',perf.on?'Affichée':'Masquée',b('perf',perf.on?'Masquer':'Afficher'))+(document.fullscreenEnabled?li('carte','#c79bff','Plein écran',document.fullscreenElement?'Actif':'Masque les barres',b('plein',document.fullscreenElement?'Quitter':'Activer')):'')+li('tete','#f0c4a4','Apparence','Visage, cheveux, nom',b('apparence','Changer'))+li('etoile','#ffe08a','Partie d\'essai',P.essai?'En cours : rien n\'est enregistré':'Tester les hautes classes et l\'aura',P.essai?b('finessai','Quitter'):b('essais','Ouvrir'))+li('tourbillon','#ff5d5d','Recommencer de zéro',aZero?'Ton héros sera effacé pour toujours':'Efface la partie, sur cet appareil',b('zero',aZero?'Oui, effacer':'Effacer'))+(COMMUNAUTE?li('coeur','#ff9ad8','Communauté','Parler avec les autres joueurs','<a class="go" target="_blank" rel="noopener" href="'+COMMUNAUTE+'">Rejoindre</a>'):'')+'</div><div class="partage"><claude-share></claude-share><claude-comment></claude-comment></div>';
+    h='<h2>RÉGLAGES</h2><div class="cols">'+li('loupe','#ffc857','Zoom',ZOOMS[zoom.rang()][0]+', ou à deux doigts',b('zoom','Changer'))+li('note','#5ee6ff','Musique',son.mot('musique'),b('musique','Changer'))+li('son','#5ee6ff','Sons',son.mot('sons')+son.moteur(),b('sons','Changer'))+(adresseServeur()?li('main','#8affe8','Jouer à plusieurs',distant?'Salle '+salon.code:'De 2 à 4 joueurs',b('salle','Ouvrir')):'')+li('cristal','#8fb0ff','Image',image.nom(),b('image','Changer'))+li('goutte','#e8e6df','Couleurs',TEINTES[couleurs.teinte],b('couleurs','Changer'))+li('eclair','#4fbf8b','Mesure de fluidité',perf.on?'Affichée':'Masquée',b('perf',perf.on?'Masquer':'Afficher'))+(document.fullscreenEnabled?li('carte','#c79bff','Plein écran',document.fullscreenElement?'Actif':'Masque les barres',b('plein',document.fullscreenElement?'Quitter':'Activer')):'')+li('tete','#f0c4a4','Apparence','Visage, cheveux, nom',b('apparence','Changer'))+li('etoile','#ffe08a','Partie d\'essai',P.essai?'En cours : rien n\'est enregistré':'Tester les hautes classes et l\'aura',P.essai?b('finessai','Quitter'):b('essais','Ouvrir'))+li('tourbillon','#ff5d5d','Recommencer de zéro',aZero?'Ton héros sera effacé pour toujours':'Efface la partie, sur cet appareil',b('zero',aZero?'Oui, effacer':'Effacer'))+(COMMUNAUTE?li('coeur','#ff9ad8','Communauté','Parler avec les autres joueurs','<a class="go" target="_blank" rel="noopener" href="'+COMMUNAUTE+'">Rejoindre</a>'):'')+'</div><div class="partage"><claude-share></claude-share><claude-comment></claude-comment></div>';
   }else if(kind==='salle'){h=ficheSalle()
   }else if(kind==='gens'){h=ficheGens()
   }else if(kind==='fam'){h=ficheFam()
@@ -4393,9 +4413,7 @@ for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(e.point
 const MARGE=34;
 function presBouton(px,py){let id=null,bd=MARGE;for(const b of document.querySelectorAll('#pad button')){const q=b.getBoundingClientRect();if(!q.width)continue;const [x,y]=loc({clientX:q.x+q.width/2,clientY:q.y+q.height/2}),c=q.width/2,d=Math.hypot(Math.max(0,Math.abs(x-px)-c),Math.max(0,Math.abs(y-py)-c))-(b.id==='bAtk'?9:0);if(d<bd){bd=d;id=b.id}}return id}
 for(const b of document.querySelectorAll('#stage button'))b.addEventListener('pointerdown',e=>e.stopPropagation());
-/* iPhone n'autorise le son qu'au relâchement du doigt, et le coupe quand on quitte la page : on le relance à chaque appui terminé. */
-function wakeAudio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{})}catch(x){}}
-for(const ev of ['pointerup','touchend','click'])addEventListener(ev,wakeAudio,true);
+for(const ev of ['pointerup','touchend','click'])addEventListener(ev,wakeAudio,true);   // voir 10b-son.js
 stage.addEventListener('contextmenu',e=>e.preventDefault());
 
 function tap(px,py,tenue){
@@ -4556,7 +4574,7 @@ function finFilm(){sortir();if(ZONE!=='clairval')allerEn('clairval',SPAWN);P.x=P
 const NEUF=JSON.stringify(P);
 const effacer=()=>{try{localStorage.removeItem('glyphe-v1');localStorage.removeItem('glyphe-avant')}catch(e){}};
 function nouvelle(){quitterSalle();effacer();attente=null;P.essai=null;Object.assign(P,JSON.parse(NEUF));$('stage').classList.add('film');P.neuf=true;P.ange=lireAnge();lireQuetes();if(malle){scene.remove(malle);malle=null}P.perso=hasardPerso();initComp();dress();P.hp=maxHp();P.sp=maxSp();plan(PLANS[0],0)}
-function toucher(id,fn){press(id,()=>{wakeAudio();fn()})}
+function toucher(id,fn){press(id,fn)}
 toucher('bCont',()=>{if(!attente)return;const s=attente;attente=null;rendre(s);if(!P.perso){P.perso=Object.assign(hasardPerso(),{nom:'',sexe:0,visage:'rien'},{chev:'#a5532a',coupe:LOOKS[P.job].coupe});dress();openSheet('creation')}});
 toucher('bNeuf',()=>{if(attente&&!$('bNeuf').dataset.sur){$('bNeuf').dataset.sur=1;$('bNeuf').textContent='Effacer ta partie ?';setTimeout(()=>{delete $('bNeuf').dataset.sur;if(film&&film.i<0&&attente)$('bNeuf').textContent='Nouvelle partie'},4000);return}nouvelle()});
 toucher('bPasser',()=>{if(film&&film.p.carte==='ville')jouerRue();else if(film&&film.i>9)finFilm();else if(film&&film.i>5)ouvrirCreation();else if(civil||film&&film.i>=0)versAnge(6)});
@@ -5179,7 +5197,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='507bb20816c5';let occupe=false;
+<script>(()=>{const V='cb051b71a760';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
