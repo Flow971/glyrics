@@ -66,6 +66,12 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 #side button,#pad button,#card button,#debut button{transition:transform .09s ease-out,filter .15s}
 @media (hover:hover){#side button:hover,#pad button:hover,#card button:hover:not(:disabled),#debut button:hover{filter:brightness(1.18)}}
 #side .pts{color:var(--amber)} #side em,.onglets em{position:absolute;top:-6px;right:-4px;min-width:18px;padding:0 4px;font-style:normal;font-size:14px;line-height:18px;color:#1b1f18;background:var(--os);box-shadow:var(--cadre)}
+/* quête en cours, sous les jauges : un appui ouvre le panneau des quêtes */
+#suivi{position:absolute;left:calc(14px + var(--sl,0px));top:calc(92px + var(--st,0px));min-width:150px;max-width:min(40%,250px);min-height:44px;padding:4px 10px 5px;border:0;text-align:left;color:var(--ink);background:var(--fond);box-shadow:var(--cadre),inset 4px 0 0 var(--amber);font-size:16px;line-height:1.1;zoom:var(--ui,1)}
+#suivi[hidden]{display:none} #suivi b{display:block;color:var(--amber);padding-left:4px} #suivi span{padding-left:4px;color:var(--dim)} #suivi i{font-style:normal;color:var(--ink)}
+#stage.quete:not(.enSalle) #log{top:calc(143px + var(--st,0px))} #stage.enSalle #suivi{display:none}
+.detail em,.li em{font-style:normal;color:var(--dim)}
+.avance{display:block;height:8px;margin:6px 0;background:var(--noir);box-shadow:inset 0 0 0 1px var(--line)} .avance i{display:block;height:100%;background:var(--amber)} .gain{color:var(--amber)!important} .detail .d p{margin:4px 0}
 #log div{width:fit-content;max-width:100%;padding:1px 7px;background:rgba(12,14,10,.6)}
 #log{position:absolute;left:calc(16px + var(--sl,0px));top:calc(92px + var(--st,0px));width:min(40%,280px);opacity:.9;pointer-events:none;display:flex;flex-direction:column;gap:2px;font-size:16px;line-height:1.15;white-space:normal;text-shadow:1px 1px 0 #000}
 #log div{color:var(--dim)} #log div:last-child{color:var(--ink)}
@@ -210,6 +216,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
     <button id="bSet" type="button" aria-label="Réglages"></button>
   </div>
   <div id="groupe"></div>
+  <button id="suivi" type="button" hidden></button>
   <div id="log" aria-live="polite"></div><p id="ange" aria-live="polite"></p>
   <nav id="pad">
     <button id="bPot" type="button" aria-label="Boire une potion"></button>
@@ -793,6 +800,53 @@ const evolutions=()=>P.job==='Novice'?(P.jl>=10?PREMIERES:[]):!superieure()&&P.j
 function changerMetier(j){if(!evolutions().includes(j))return false;P.acquis+=P.jl-1+(P.job==='Novice'?1:0);P.job=j;P.jl=1;P.jx=0;if(j==='Ascète'){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl)}doter(j);initComp();return true}
 /* une partie d'avant ce système : stats rendues, niveau de métier déduit, cartes posées sur l'équipement porté */
 function convertir(){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl);if(P.job==='Novice'){P.jl=Math.min(10,P.lvl*3);P.acquis=0}else{P.jl=clamp(P.lvl,1,50);P.acquis=10}P.jx=0;for(const c of P.cards.slice()){const id=portees().find(i=>vaCarte(c,i));if(id)inserer(c,id)}}
+
+/* ================= Quêtes : l'histoire, puis des contrats de chasse =================
+   Textes provisoires, à changer ici. La récompense est une part du niveau `niv` (xp), jamais du niveau du joueur : revenir en arrière rapporte peu.
+   faire : tue (genre), prend (butin), va (carte), gardien, forge (+n). {ange} et {demon} sont remplacés. */
+const QUETES=[
+  {nom:'Premiers pas',niv:1,faire:['tue','bulbille',5],xp:.7,texte:'Des Bulbilles rebondissent autour du village. Commence par elles.'},
+  {nom:'De quoi se soigner',niv:2,faire:['prend','gelee',6],xp:.6,don:3,texte:'La Marchande fait ses potions avec de la Sève douce. Les Bulbilles en laissent tomber.'},
+  {nom:'Sous la mousse',niv:3,faire:['tue','moussu',8],xp:.6,texte:'Les Moussus dorment à l\'est et à l\'ouest du village. Ils cognent plus fort.'},
+  {nom:'La porte de l\'est',niv:5,faire:['va','rousse'],xp:.3,texte:'Quelqu\'un a vu passer des soldats de {demon} dans la Combe rousse. Prends le portail à l\'est.'},
+  {nom:'Lances de bois',niv:7,faire:['tue','glandin',12],xp:.5,texte:'Les Glandins gardent la Combe. Une lance de bois reste une lance.'},
+  {nom:'La meute d\'automne',niv:9,faire:['tue','feuillard',12],xp:.5,texte:'Les Feuillards courent vite et chassent ensemble. Garde ta roulade.'},
+  {nom:'Lumières basses',niv:12,faire:['va','marais'],xp:.25,texte:'Le Marais des lueurs s\'étend à l\'ouest de Clairval. Le roi démon y a perdu quelque chose.'},
+  {nom:'Éteindre les lanternes',niv:13,faire:['tue','lanternin',14],xp:.5,texte:'Les Lanternins éclairent la route de l\'armée de {demon}. Éteins-les.'},
+  {nom:'Trois coups d\'enclume',niv:14,faire:['forge',3],xp:.3,don:3,texte:'Le Forgeron de Clairval peut améliorer tes pièces. Portes-en une à +3 avant d\'affronter un gardien.'},
+  {nom:'Le chœur des mares',niv:16,faire:['tue','crapaud',14],xp:.5,texte:'Les Cloche-crapauds sonnent l\'alerte. Fais taire les mares.'},
+  {nom:'Le premier gardien',niv:18,faire:['gardien','golem'],xp:.8,don:5,texte:'Le Colosse de runes barre la route du nord, au-dessus de Clairval. Prépare des potions, et roule hors du cercle rouge.'},
+  {nom:'La route blanche',niv:20,faire:['va','cimes'],xp:.25,texte:'Le portail du nord mène aux Cimes de givre. {demon} est passé par là.'},
+  {nom:'Piquants de glace',niv:21,faire:['tue','givrelin',16],xp:.5,texte:'Les Givrelins couvrent la montagne. Le feu les fait fondre.'},
+  {nom:'Bois de givre',niv:25,faire:['tue','cerf',16],xp:.5,texte:'Les Cerfs de givre chargent dès qu\'ils te voient. Ils obéissent à plus vieux qu\'eux.'},
+  {nom:'Le gardien des cimes',niv:32,faire:['gardien','aieul'],xp:1,don:8,texte:'L\'Aïeul des cimes garde le dernier passage avant {demon}. {ange} a parié contre toi.'}
+];
+const xpQuete=q=>Math.round(need(q.niv)*q.xp),jxQuete=q=>Math.round(needJob(Math.min(39,q.niv))*q.xp*.8),orQuete=q=>30+q.niv*15;
+const butQuete=q=>q.faire[0]==='tue'||q.faire[0]==='prend'?q.faire[2]:q.faire[0]==='forge'?q.faire[1]:1;
+const ditQuete=q=>{const [k,a]=q.faire;return k==='tue'?MOBS[a].name:k==='prend'?ITEMS[a].name:k==='va'?'Va à : '+MONDE[a].nom:k==='gardien'?'Bats : '+MOBS[a].name:'Pièce à +'+a};
+const queteEnCours=()=>P.quetes&&QUETES[P.quetes.i]||null;
+/* une partie d'avant les quêtes reprend l'histoire près de son niveau */
+function lireQuetes(s){
+  const o=s&&typeof s==='object'?s:null;let i=o?clamp(o.i|0,0,QUETES.length):QUETES.findIndex(q=>q.niv>=P.lvl-2);if(i<0)i=QUETES.length-1;
+  P.quetes={i,n:o?Math.max(0,o.n|0):0,c:(o&&Array.isArray(o.c)?o.c:[]).filter(c=>c&&MOBS[c.t]&&!MOBS[c.t].boss).slice(0,3).map(c=>({t:c.t,n:Math.max(0,c.n|0),but:clamp(c.but|0,5,40)||10})),faits:o?o.faits|0:0};
+  completerContrats();dejaFait()}
+/* contrats : trois chasses autour du niveau du joueur, renouvelées dès qu'elles sont finies */
+function completerContrats(){const C=P.quetes.c,tous=Object.keys(MOBS).filter(k=>!MOBS[k].boss).sort((a,b)=>Math.abs(MOBS[a].niv-P.lvl)-Math.abs(MOBS[b].niv-P.lvl)).slice(0,4);
+  while(C.length<3){const L=tous.filter(k=>!C.some(c=>c.t===k)&&k!==P.quetes.der);const t=L[(Math.random()*L.length)|0]||tous[0];C.push({t,n:0,but:8+2*((Math.random()*5)|0)})}}
+const primeXp=c=>Math.round(c.but*MOBS[c.t].xp*.8),primeJx=c=>Math.round(c.but*MOBS[c.t].jx*.8),primeOr=c=>Math.round(c.but*MOBS[c.t].niv*2+10);
+function autreContrat(i){const c=P.quetes.c[i];if(!c)return;P.quetes.c.splice(i,1);P.quetes.der=c.t;completerContrats();const n=P.quetes.c.pop();P.quetes.c.splice(i,0,n)}
+/* ce qui était déjà accompli quand la quête arrive */
+function dejaFait(){const q=queteEnCours();if(!q)return;const [k,a]=q.faire;
+  if(k==='va'&&ZONE===a||k==='gardien'&&P.ange&&P.ange.vaincus&&P.ange.vaincus.includes(a))P.quetes.n=1;
+  if(k==='forge')P.quetes.n=Math.max(0,...P.inv.map(i=>amelio(i)));
+  if(P.quetes.n>=butQuete(q))later(1.2,verifierQuete)}
+/* un fait du jeu : ('tue', genre), ('prend', butin), ('va', carte), ('forge', niveau) */
+function fait(k,a){
+  if(P.essai||!P.quetes||civil||fantome)return;const q=queteEnCours(),Q=P.quetes;
+  if(q){const [g,b]=q.faire;if(g===k&&k==='forge'){if(a>Q.n){Q.n=a;dirtyHud=true}}else if((g===k||g==='gardien'&&k==='tue')&&b===a){Q.n++;dirtyHud=true}verifierQuete()}
+  if(k==='tue')for(let i=0;i<Q.c.length;i++){const c=Q.c[i];if(c.t!==a)continue;c.n++;dirtyHud=true;if(c.n>=c.but){const x=primeXp(c),z=primeOr(c);Q.faits++;P.zen+=z;autreContrat(i);fete('CONTRAT REMPLI',MOBS[c.t].name+' × '+c.but,x);gainXp(x,primeJx(c));say('Contrat rempli : <b>'+x+' xp</b> et <b>'+z+' $</b>.')}}}
+function verifierQuete(){const q=queteEnCours(),Q=P.quetes;if(!q||P.essai||Q.n<butQuete(q))return;if(film||P.dead){later(1.5,verifierQuete);return}
+  const x=xpQuete(q),z=orQuete(q);Q.i++;Q.n=0;P.zen+=z;if(q.don)P.pot+=q.don;fete('QUÊTE ACCOMPLIE',q.nom,x);gainXp(x,jxQuete(q));say('<b>'+q.nom+'</b> : '+x+' xp, '+z+' $'+(q.don?' et '+q.don+' potions':'')+'.');dejaFait();dirtyHud=true;save()}
 
 /* ================= Occupation et chemins ================= */
 function mobAt(x,y){for(const m of mobs)if(!m.dead&&m.x===x&&m.y===y)return m;return null}
@@ -1872,10 +1926,11 @@ let rangC=0;
 function chiffre(m,s,col,k){rangC=(rangC+1)%5;floats.push({x:m.x,y:m.y,h:m.d.top*.4+rnd(0,.3),text:s,col,t:0,k,dx:[-26,24,-8,38,-40][rangC]+rnd(-5,5),lent:k>1.5?1.35:1.1})}
 /* un gardien tombe : une colonne de lumière, des étincelles, et son nom à l'écran */
 let victoire=null;
+const fete=(titre,nom,x)=>{later(victoire?3.2:.35,()=>{victoire={t:0,titre,nom:nom+' · +'+x+' xp'};pilier(P.rx+.5,P.ry+.5,.7,5,'#ffb032',1.6,{f:.55,in:.2});[523,659,784].forEach((f,i)=>later(i*.1,()=>sfx(f,.3,'triangle',.045)))})};
 function vaincu(m){victoire={t:0,nom:m.d.name};shake=.8;hitStop=.12;buzz(90);const x=m.rx+.5,z=m.ry+.5,g=groundY(x,z);pilier(x,z,.9,7,'#ffb032',2.4,{f:.5,in:.2});vague(x,z,5,'#ffb032',1.6,{f:.4});later(.25,()=>vague(x,z,3.2,'#ffd890',1.3,{f:.3}));poussiere(x,g+.4,z,'#ffd890',44,1.6,{up:2.6,v:1.6,g:.4,h:2,life:1.7});light(m.x,m.y,'#ffb347',7,.9,1.8);[262,330,392,523,659].forEach((f,i)=>later(.15+i*.13,()=>sfx(f,.5,'triangle',.05)))}
 signal=(quoi,m,e)=>{const f=SIGNAUX[quoi];if(f)f(m,e||{})};
 /* expérience et butin d'un monstre vaincu */
-function recompenser(m,xp,jx,L){if(m.d.boss)angeGardien(m.type);gainXp(xp,jx);if(nc('moisson'))P.sp=Math.min(maxSp(),P.sp+nc('moisson')*3);
+function recompenser(m,xp,jx,L){if(m.d.boss)angeGardien(m.type);gainXp(xp,jx);fait('tue',m.type);if(nc('moisson'))P.sp=Math.min(maxSp(),P.sp+nc('moisson')*3);
   const free=[[0,0],...DIRS].filter(([dx,dy])=>{const x=m.x+dx,y=m.y+dy;return x>=0&&y>=0&&x<W&&y<H&&!solidM(map[x+y*W])&&map[x+y*W]!==T.TREE});if(free.length)L.forEach(([k,q],i)=>{const [dx,dy]=free[i%free.length];addDrop(m.x+dx,m.y+dy,k,q)})}
 /* mouvements vus à l'écran : glissement d'une case à l'autre, ressorts, étoiles, cercle d'annonce */
 function tickMob(m,dt){
@@ -1897,7 +1952,7 @@ function allerEn(id,at){
   while(formes.length)finForme(formes[0],0);for(const z of zones)if(z.g)scene.remove(z.g);while(drops.length)delDrop(0);mobs.length=corpses.length=shots.length=arcs.length=timeline.length=vol.length=pieges.length=zones.length=floats.length=parts.length=lights.length=ripples.length=0;
   preparerCarte(id);poserDecor();herbe.poser();dessinerMini();placerPNJ();
   P.x=P.rx=at[0];P.y=P.ry=at[1];P.path=null;P.target=null;P.pend=false;P.inc=null;P.libre=false;P.vx=P.vz=P.roule=0;P.moveT=0;P.swing=0;marker=null;camT.set(P.x+.5,1,P.y+.5);if(typeof joy!=='undefined')joy=null;
-  if(distant)distant('zone');else peupler();fondu=1.6;titreT=2;passeT=1.2;say('<b style="color:#8affe8">'+MONDE[id].nom+'</b>, niveau '+MONDE[id].niv+'.');dirtyHud=true;save()}
+  if(distant)distant('zone');else peupler();fondu=1.6;titreT=2;passeT=1.2;say('<b style="color:#8affe8">'+MONDE[id].nom+'</b>, niveau '+MONDE[id].niv+'.');fait('va',id);dirtyHud=true;save()}
 function tickPassages(dt){if(fondu>0)fondu=Math.max(0,fondu-dt*1.1);if(titreT>0)titreT-=dt;if(passeT>0){passeT-=dt;return}if(P.dead)return;
   for(const p of PASSAGES)if(Math.max(Math.abs(p.x-P.x),Math.abs(p.y-P.y))<1){sfx(300,.5,'sine',.05,1200);allerEn(p.vers,p.a);return}}
 
@@ -2012,7 +2067,7 @@ function pickup(){
     else if(d.kind==='zen'){P.zen+=d.q;float(P.x,P.y,'+'+d.q+' $','#ffc857')}
     else if(d.kind==='potion'){P.pot++;float(P.x,P.y,'+ potion','#ff5d5d')}
     else if(it.card&&!it.eq){P.cards.push(d.kind);burst(P.x,P.y,'▪*+','#ffe08a',34);shake=.5;float(P.x,P.y,'CARTE RARE','#ffe08a',true,3);say('<b style="color:#ffe08a">▪ '+it.name+'</b> obtenue : '+it.fx+'. À insérer dans : '+(EMPL[it.empl]||'Accessoire')+'.')}
-    else{P.mats[d.kind]=(P.mats[d.kind]||0)+1;float(P.x,P.y,'+ '+it.name,it.col)}
+    else{P.mats[d.kind]=(P.mats[d.kind]||0)+1;fait('prend',d.kind);float(P.x,P.y,'+ '+it.name,it.col)}
     dirtyHud=true;save()}
 }
 function tickPlayer(dt){
@@ -2489,13 +2544,15 @@ function dessinerManette(c){
 /* gardien en combat : une grande barre de vie en haut, avec ses seuils (renforts, rage) ; et son nom quand il tombe */
 function barreGardien(c,cw){
   if(victoire){const v=victoire.t,H=devH/dpr,a=sstep(0,.35,v)*(1-sstep(2.5,3.4,v));c.globalAlpha=a*.75;const g=c.createLinearGradient(0,0,cw,0);g.addColorStop(0,'rgba(12,14,10,0)');g.addColorStop(.5,'rgba(12,14,10,.85)');g.addColorStop(1,'rgba(12,14,10,0)');c.fillStyle=g;c.fillRect(0,H*.3-34*ui,cw,78*ui);
-    c.globalAlpha=a;txt('GARDIEN VAINCU',cw/2,H*.3,'#ffd890',Math.min(30,cw/ui/17)*(1.12-.12*sstep(0,.5,v)));txt(victoire.nom,cw/2,H*.3+29*ui,'#e9e2cd',13);c.globalAlpha=1;return}
+    c.globalAlpha=a;txt(victoire.titre||'GARDIEN VAINCU',cw/2,H*.3,'#ffd890',Math.min(30,cw/ui/17)*(1.12-.12*sstep(0,.5,v)));txt(victoire.nom,cw/2,H*.3+29*ui,'#e9e2cd',13);c.globalAlpha=1;return}
   const m=mobs.find(m=>m.d.boss&&!m.dead&&(m===P.target||m.aggro)&&cheb(m,P)<=14);if(!m)return;
   const w=Math.min(260*ui,cw*.5),x=cw/2,y=(112+bords.t)*ui,f=glisse(m),k=clamp(m.hp/m.d.hp,0,1);
   txt(m.d.name+' · niveau '+m.d.niv,x,y-17*ui,m.rage?'#ff8a70':'#efebdd',13);
   c.fillStyle='#0c0e0a';c.fillRect(x-w/2-3,y-7*ui,w+6,14*ui);c.fillStyle='#2b1712';c.fillRect(x-w/2,y-5*ui,w,10*ui);c.fillStyle='#e9e2cd';c.fillRect(x-w/2,y-5*ui,w*f,10*ui);c.fillStyle=m.rage?'#d8482c':'#b8432c';c.fillRect(x-w/2,y-5*ui,w*k,10*ui);c.fillStyle='rgba(255,255,255,.16)';c.fillRect(x-w/2,y-5*ui,w*k,3*ui);
   c.fillStyle='#0c0e0a';for(const s of [DUR.boss.renforts,DUR.boss.rage])c.fillRect(x-w/2+w*s-1,y-5*ui,2,10*ui);
   txt(Math.max(0,Math.ceil(m.hp))+' / '+m.d.hp+' · '+ELEMENTS[elMob(m)][0],x,y+15*ui,'#c9c6b2',10)}
+/* la quête en cours cherche ce genre de monstre */
+const chasse=g=>{const q=!P.essai&&queteEnCours();return !!q&&(q.faire[0]==='tue'&&q.faire[1]===g||q.faire[0]==='prend'&&MOBS[g].loot.some(l=>l[0]===q.faire[1]))};
 function overlay(t){
   const c=octx;c.setTransform(odpr,0,0,odpr,0,0);c.clearRect(0,0,devW/dpr,devH/dpr);c.textAlign='center';c.textBaseline='middle';c.globalAlpha=1;
   if(film){dessinFilm(t);return}
@@ -2521,7 +2578,7 @@ function overlay(t){
   // mini-carte
   const s=72*ui,mx=cw-16*ui-s-bords.r,my=12*ui+bords.t;c.globalAlpha=.85;c.imageSmoothingEnabled=false;c.drawImage(mini,mx,my,s,s);if(couleurs.calmes){c.fillStyle='rgba(70,74,88,.45)';c.fillRect(mx,my,s,s)}c.globalAlpha=1;c.strokeStyle='#0c0e0a';c.lineWidth=3;c.strokeRect(mx-.5,my-.5,s+1,s+1);
   const dot=(x,y,col,r)=>{c.fillStyle=col;r*=ui;c.fillRect(mx+x/W*s-r/2,my+y/H*s-r/2,r,r)};
-  dot(SPAWN[0],SPAWN[1],'#5ee6ff',3);for(const n of PNJ)if(n.x>0)dot(n.x,n.y,'#8dffb0',3);for(const b of mobs)if(!b.dead&&b.d.boss)dot(b.x,b.y,'#c79bff',4);for(const a of salon.allies.values())dot(a.rx,a.ry,'#ffe08a',4);dot(P.rx,P.ry,'#ffffff',4);
+  dot(SPAWN[0],SPAWN[1],'#5ee6ff',3);for(const n of PNJ)if(n.x>0)dot(n.x,n.y,'#8dffb0',3);for(const b of mobs)if(!b.dead&&!b.d.boss&&chasse(b.type))dot(b.x,b.y,'#e6cf95',2.5);for(const b of mobs)if(!b.dead&&b.d.boss)dot(b.x,b.y,'#c79bff',4);for(const a of salon.allies.values())dot(a.rx,a.ry,'#ffe08a',4);dot(P.rx,P.ry,'#ffffff',4);
   dessinerManette(c);
   if(perf.on){c.textAlign='right';const px=mx-10;txt(perf.fps+' images/s',px,my+8*ui,perf.fps>=50?'#8dffb0':perf.fps>=28?'#ffc857':'#ff5d5d',12);
     txt('pire image '+perf.worst+' ms',px,my+24*ui,'#e8e6df',10);txt('grille '+cols+' × '+rows,px,my+38*ui,'#e8e6df',10);txt('écran '+Math.round(cw)+' × '+Math.round(devH/dpr)+' · ×'+dpr.toFixed(1),px,my+52*ui,'#e8e6df',10);c.textAlign='center'}
@@ -2633,6 +2690,7 @@ function hud(){
     b.className='sk'+(cd>0?' cd':sec?' sec':'')+(P.pend===id?' vise':'')+(performance.now()-(b.dataset.p||-9e9)<450?' pret':'')+(tape?' tape':'');
     b.style.setProperty('--col',couleurs.calmes?'':JOBS[c.classe].col);b.style.setProperty('--cd',(k*360)+'deg');
     ecrire(b,dessin(ICO_TALENT[id]||'etoile')+'<small></small>');b.lastElementChild.textContent=cd>0?(cd>=1?Math.ceil(cd):cd.toFixed(1).replace('.',',')):pmDe(id);b.setAttribute('aria-label',c.nom)}
+  suivreQuete();
   ecrire($('bRoule'),dessin('roulade'));{const cd=P.cds.roule||0;$('bRoule').classList.toggle('cd',cd>.02);$('bRoule').style.setProperty('--cd',clamp(cd/ROULE.repos,0,1)*360+'deg')}
   ecrire($('bPot'),dessin('fiole')+'<small>'+P.pot+'</small>');{const cd=P.cds.potion||0;$('bPot').classList.toggle('cd',cd>0);$('bPot').classList.toggle('sec',!P.pot);$('bPot').style.setProperty('--cd',clamp(cd/DUR.potionT,0,1)*360+'deg')}
   if(!civil){const b=$('bAtk'),k=icoAttaque();if(b.dataset.ico!==k){b.dataset.ico=k;b.innerHTML=dessin(k)}}
@@ -2675,6 +2733,15 @@ function ficheTalents(){const q=ptsComp();
         +'<button class="go" data-act="appr:'+id+'"'+(q>0&&ok&&n<c.max?'':' disabled')+' aria-label="Améliorer '+c.nom+'">+1</button>'+(t==='a'&&n?'<button data-act="place:'+id+'">'+(b>=0?'Bouton '+(b+1):'Placer')+'</button>':'')+'</span></div>'}}
   return h+'</div>'}
 let aZero=false;
+/* quêtes : la quête en cours, les contrats, puis la suite de l'histoire */
+const barreQ=(n,b)=>'<span class="avance"><i style="width:'+clamp(n/b,0,1)*100+'%"></i></span>';
+function ficheQuetes(){const Q=P.quetes,q=queteEnCours();if(P.essai||!Q)return '<h2>QUÊTES</h2><p>Les quêtes attendent ta vraie partie.</p>';let h='<h2>QUÊTES</h2>';
+  if(q){const b=butQuete(q);h+='<div class="detail"><span class="d"><b>'+q.nom+'</b> <em>niveau '+q.niv+'</em><p>'+mots(q.texte)+'</p>'+barreQ(Q.n,b)+'<small>'+ditQuete(q)+' · '+Math.min(Q.n,b)+' / '+b+'</small><small class="gain">'+xpQuete(q)+' xp · '+orQuete(q)+' $'+(q.don?' · '+q.don+' potions':'')+'</small></span></div>'}
+  else h+='<div class="detail"><span class="d"><b>'+ANGE.demon+' attend</b><p>Tu as battu les gardiens. Le chemin du trône n\'est pas encore ouvert. Entraîne-toi avec les contrats.</p></span></div>';
+  h+='<h3>Contrats de chasse</h3><div class="cols">';Q.c.forEach((c,i)=>{const m=MOBS[c.t],z=Object.keys(MONDE).find(k=>(MONDE[k].mobs||[]).some(o=>o.type===c.t));h+='<div class="li"><span class="d"><b>'+m.name+'</b> <em>niveau '+m.niv+'</em>'+barreQ(c.n,c.but)+'<small>'+c.n+' / '+c.but+' · '+(z?MONDE[z].nom:'')+'</small><small class="gain">'+primeXp(c)+' xp · '+primeOr(c)+' $</small></span><button data-act="contrat:'+i+'">Autre</button></div>'});
+  return h+'</div><p>Chaque contrat rempli est remplacé. Histoire : '+Q.i+' / '+QUETES.length+'. Contrats remplis : '+Q.faits+'.</p>'}
+function suivreQuete(){const q=!P.essai&&queteEnCours(),e=$('suivi'),on=!!P.quetes&&!P.essai;e.hidden=!on;$('stage').classList.toggle('quete',on);if(!on)return;
+  if(q){const b=butQuete(q);ecrire(e,'<b>'+q.nom+'</b><span>'+ditQuete(q)+(b>1?' <i>'+Math.min(P.quetes.n,b)+' / '+b+'</i>':'')+'</span>')}else{const c=P.quetes.c[0];ecrire(e,'<b>Contrat</b><span>'+MOBS[c.t].name+' <i>'+c.n+' / '+c.but+'</i></span>')}}
 const ONGLETS=[['stats','tete','Stats'],['talents','livre','Talents'],['equip','armure','Équip.'],['bag','sac','Sac'],['reglages','roue','Menu']];
 function openSheet(kind){if(kind!=='reglages')aZero=false;
   if(!paused)sheetT=performance.now();paused=true;let h='';
@@ -2697,6 +2764,7 @@ function openSheet(kind){if(kind!=='reglages')aZero=false;
     const b=(a,t)=>'<button class="go" data-act="'+a+'">'+t+'</button>';
     h='<h2>RÉGLAGES</h2><div class="cols">'+li('loupe','#ffc857','Zoom',ZOOMS[zoom.rang()][0]+', ou à deux doigts',b('zoom','Changer'))+li('son','#5ee6ff','Son',mute?'Coupé':'Actif',b('son',mute?'Remettre':'Couper'))+(adresseServeur()?li('main','#8affe8','Jouer à plusieurs',distant?'Salle '+salon.code:'De 2 à 4 joueurs',b('salle','Ouvrir')):'')+li('cristal','#8fb0ff','Image',image.nom(),b('image','Changer'))+li('goutte','#e8e6df','Couleurs',couleurs.calmes?'Calmes':'Vives',b('couleurs','Changer'))+li('eclair','#4fbf8b','Mesure de fluidité',perf.on?'Affichée':'Masquée',b('perf',perf.on?'Masquer':'Afficher'))+(document.fullscreenEnabled?li('carte','#c79bff','Plein écran',document.fullscreenElement?'Actif':'Masque les barres',b('plein',document.fullscreenElement?'Quitter':'Activer')):'')+li('tete','#f0c4a4','Apparence','Visage, cheveux, nom',b('apparence','Changer'))+li('etoile','#ffe08a','Partie d\'essai',P.essai?'En cours : rien n\'est enregistré':'Tester les classes supérieures',P.essai?b('finessai','Quitter'):b('essais','Ouvrir'))+li('tourbillon','#ff5d5d','Recommencer de zéro',aZero?'Ton héros sera effacé pour toujours':'Efface la partie, sur cet appareil',b('zero',aZero?'Oui, effacer':'Effacer'))+(COMMUNAUTE?li('coeur','#ff9ad8','Communauté','Parler avec les autres joueurs','<a class="go" target="_blank" rel="noopener" href="'+COMMUNAUTE+'">Rejoindre</a>'):'')+'</div><div class="partage"><claude-share></claude-share><claude-comment></claude-comment></div>';
   }else if(kind==='salle'){h=ficheSalle()
+  }else if(kind==='quetes'){h=ficheQuetes()
   }else if(kind==='forge'){h=ficheForge()
   }else if(kind==='shop'){
     let v=0;for(const k in P.mats)if(k!=='fer'&&k!=='ecaille')v+=(P.mats[k]||0)*ITEMS[k].val;v=vendu(v);
@@ -2724,6 +2792,7 @@ $('sheet').addEventListener('click',e=>{
   if(a==='son'){mute=!mute;if(!mute)sfx(660,.08,'sine',.04);openSheet('reglages');return}
   if(a==='plein'){pleinEcran();closeSheet();return}
   if(a==='perf'){perf.on=!perf.on;openSheet('reglages');return}
+  if(a.startsWith('contrat:')){autreContrat(+a.slice(8));openSheet('quetes');save();return}
   if(a.startsWith('onglet:')){openSheet(a.slice(7));return}
   if(a.startsWith('sac:')){choixSac=a.slice(4);sfx(700,.05,'sine',.025);openSheet('bag');return}
   if(a.startsWith('case:')){choix=a.slice(5);openSheet('equip');return}
@@ -2734,7 +2803,7 @@ $('sheet').addEventListener('click',e=>{
   else if(a.startsWith('st:')){if(monterStat(a.slice(3)))sfx(780,.07,'sine',.03,1040);openSheet('stats')}
   else if(a.startsWith('carte:')){const c=a.slice(6);if(inserer(c,P.eq[choix])){sfx(880,.3,'sine',.05,1760);say('<b style="color:#ffe08a">'+ITEMS[c].name+'</b> insérée dans '+nomPiece(P.eq[choix])+'.')}openSheet('equip')}
   else if(a.startsWith('minerai:')){if(P.zen>=150){P.zen-=150;P.mats[a.slice(8)]=(P.mats[a.slice(8)]||0)+1;sfx(660,.08,'square',.03)}openSheet('forge')}
-  else if(a.startsWith('forger:')){const id=a.slice(7),n=EQUIP[id].nom,r=forger(id);if(r==='ok'){P.forgeDit='<b style="color:#8dffb0">Réussi : '+nomPiece(id)+'.</b>';sfx(520,.12,'square',.05,1040);later(.1,()=>sfx(1040,.2,'triangle',.05));spray('spark',26,FORGE.x+.9,1,FORGE.y+1.25,['#ffe08a','#8dffb0'],{v:3.5,up:5,s:.14,life:.9})}else if(r){P.forgeDit='<b style="color:#ff5d5d">'+n+' s\'est brisé.</b>';sfx(180,.5,'sawtooth',.06,40);buzz(120);dress();spray('chip',22,FORGE.x+.9,1,FORGE.y+1.25,['#a9ae98','#5b6551'],{v:4,up:4,s:.14,life:1})}openSheet('forge');P.forgeDit=''}
+  else if(a.startsWith('forger:')){const id=a.slice(7),n=EQUIP[id].nom,r=forger(id);if(r==='ok'){fait('forge',amelio(id));P.forgeDit='<b style="color:#8dffb0">Réussi : '+nomPiece(id)+'.</b>';sfx(520,.12,'square',.05,1040);later(.1,()=>sfx(1040,.2,'triangle',.05));spray('spark',26,FORGE.x+.9,1,FORGE.y+1.25,['#ffe08a','#8dffb0'],{v:3.5,up:5,s:.14,life:.9})}else if(r){P.forgeDit='<b style="color:#ff5d5d">'+n+' s\'est brisé.</b>';sfx(180,.5,'sawtooth',.06,40);buzz(120);dress();spray('chip',22,FORGE.x+.9,1,FORGE.y+1.25,['#a9ae98','#5b6551'],{v:4,up:4,s:.14,life:1})}openSheet('forge');P.forgeDit=''}
   else if(a==='repartir'){repartir();sfx(780,.12,'sine',.04,1560);openSheet('stats')}
   else if(a==='apparence'){if(!P.perso)P.perso=Object.assign(hasardPerso(),{nom:'',sexe:0,visage:'rien',coupe:LOOKS[P.job].coupe});dress();openSheet('creation')}
   else if(a==='zero'){if(!aZero){aZero=true;openSheet('reglages');return}aZero=false;closeSheet();nouvelle();return}
@@ -2751,7 +2820,7 @@ $('sheet').addEventListener('click',e=>{
 function press(id,fn){const b=$(id);b.addEventListener('pointerdown',e=>{if(e.button===0){enfonce(id);fn()}});b.addEventListener('click',e=>{if(e.detail===0)fn()})}
 for(let i=0;i<4;i++)press('bS'+i,()=>{if(P.barre[i])useSkill(P.barre[i]);else if(!P.dead&&!paused)openSheet('talents')});press('bPot',usePotion);
 press('bStats',()=>openSheet('stats'));press('bBag',()=>openSheet('bag'));
-press('bEq',()=>openSheet('equip'));press('bComp',()=>openSheet('talents'));press('bSet',()=>openSheet('reglages'));
+press('suivi',()=>openSheet('quetes'));press('bEq',()=>openSheet('equip'));press('bComp',()=>openSheet('talents'));press('bSet',()=>openSheet('reglages'));
 /* Attaque : le héros marche au plus quelques cases vers sa cible, un gardien engagé excepté */
 function appuiAttaque(){if(civil){agirCivil();return}if(P.dead||paused)return;const best=cibleVoulue(Math.max(portee(),5));
   if(best){P.target=best;P.suivi=true;P.pend=false;P.path=null;P.repT=0;dirtyHud=true}else{P.target=null;P.pend=false;if(P.atkT<=0&&P.roule<=0&&!P.inc)coupVide()}}
@@ -2930,7 +2999,7 @@ function versAnge(i){rendreBouton();$('stage').classList.remove('civil');$('stag
 function finFilm(){sortir();if(ZONE!=='clairval')allerEn('clairval',SPAWN);P.x=P.rx=SPAWN[0];P.y=P.ry=SPAWN[1];camT.set(P.x+.5,1,P.y+.5);logs.length=0;$('log').innerHTML='';arriver();hud()}
 const NEUF=JSON.stringify(P);
 const effacer=()=>{try{localStorage.removeItem('glyphe-v1');localStorage.removeItem('glyphe-avant')}catch(e){}};
-function nouvelle(){quitterSalle();effacer();attente=null;P.essai=null;Object.assign(P,JSON.parse(NEUF));$('stage').classList.add('film');P.neuf=true;P.ange=lireAnge();if(malle){scene.remove(malle);malle=null}P.perso=hasardPerso();initComp();dress();P.hp=maxHp();P.sp=maxSp();plan(PLANS[0],0)}
+function nouvelle(){quitterSalle();effacer();attente=null;P.essai=null;Object.assign(P,JSON.parse(NEUF));$('stage').classList.add('film');P.neuf=true;P.ange=lireAnge();lireQuetes();if(malle){scene.remove(malle);malle=null}P.perso=hasardPerso();initComp();dress();P.hp=maxHp();P.sp=maxSp();plan(PLANS[0],0)}
 function toucher(id,fn){press(id,()=>{wakeAudio();fn()})}
 toucher('bCont',()=>{if(!attente)return;const s=attente;attente=null;rendre(s);if(!P.perso){P.perso=Object.assign(hasardPerso(),{nom:'',sexe:0,visage:'rien'},{chev:'#a5532a',coupe:LOOKS[P.job].coupe});dress();openSheet('creation')}});
 toucher('bNeuf',()=>{if(attente&&!$('bNeuf').dataset.sur){$('bNeuf').dataset.sur=1;$('bNeuf').textContent='Effacer ta partie ?';setTimeout(()=>{delete $('bNeuf').dataset.sur;if(film&&film.i<0&&attente)$('bNeuf').textContent='Nouvelle partie'},4000);return}nouvelle()});
@@ -3304,7 +3373,7 @@ function actSalle(a){if(a==='salle'){openSheet('salle');return true}if(!a.starts
   openSheet('salle');return true}
 
 /* ================= Sauvegarde (confort d'un seul navigateur) et boucle ================= */
-const snap=()=>P.essai||film&&attente||({v:2,perso:P.perso||null,ange:P.ange||null,jl:P.jl,jx:P.jx,acquis:P.acquis,objets:P.objets,lvl:P.lvl,xp:P.xp,pts:P.pts,job:P.job,st:P.st,hp:P.hp,sp:P.sp,pot:P.pot,zen:P.zen,mats:P.mats,cards:P.cards,zone:ZONE,eq:P.eq,inv:P.inv,comp:P.comp,barre:P.barre,x:P.x,y:P.y});
+const snap=()=>P.essai||film&&attente||({v:2,perso:P.perso||null,ange:P.ange||null,jl:P.jl,jx:P.jx,acquis:P.acquis,objets:P.objets,lvl:P.lvl,xp:P.xp,pts:P.pts,job:P.job,st:P.st,hp:P.hp,sp:P.sp,pot:P.pot,zen:P.zen,mats:P.mats,cards:P.cards,zone:ZONE,eq:P.eq,inv:P.inv,comp:P.comp,barre:P.barre,quetes:P.quetes,x:P.x,y:P.y});
 function save(){if(fantome||P.essai||film||P.neuf)return;try{localStorage.setItem('glyphe-v1',JSON.stringify(snap()))}catch(e){}}
 /* remet le héros dans l'état d'une sauvegarde ; celles d'avant le niveau de métier (sans v) sont converties */
 function charger(s){
@@ -3315,7 +3384,7 @@ function charger(s){
     for(const k in P.st)P.st[k]=(s.st&&s.st[k])||1;if(!s.v){convertir();say('Nouveau système : tes <b style="color:#ffc857">'+P.pts+' points de stats</b> sont à répartir.')}
     if(s.zone&&s.zone!==ZONE&&MONDE[s.zone]&&!MONDE[s.zone].civil){preparerCarte(s.zone);poserDecor();herbe.poser();dessinerMini();placerPNJ();P.x=P.rx=SPAWN[0];P.y=P.ry=SPAWN[1];camT.set(P.x+.5,1,P.y+.5)}
     if(!blocked(s.x|0,s.y|0)){P.x=s.x|0;P.y=s.y|0;P.rx=P.x;P.ry=P.y;camT.set(P.x+.5,1,P.y+.5)}
-    P.hp=clamp(s.hp||1,1,maxHp());P.sp=clamp(s.sp||0,0,maxSp());if(s.v)say('Partie reprise. Bon retour.')}
+    P.hp=clamp(s.hp||1,1,maxHp());P.sp=clamp(s.sp||0,0,maxSp());lireQuetes(s.quetes);if(s.v)say('Partie reprise. Bon retour.')}
 /* partie d'essai : la vraie est gardée de côté dans P.essai */
 function debutEssai(j){if(!P.essai)P.essai=JSON.parse(JSON.stringify(snap()));Object.assign(P,{job:JOBS[j].base,lvl:60,xp:0,jl:40,jx:0,acquis:10,pts:ptsDuNiveau(60),comp:{},barre:[null,null,null,null],inv:Object.keys(EQUIP),eq:{},objets:{},zen:99999,pot:30,mats:{fer:30,ecaille:30},cards:Object.keys(ITEMS).filter(k=>ITEMS[k].empl),effets:{},cds:{},inc:null,target:null,dead:0});for(const k in P.st)P.st[k]=1;
   doter('Novice');doter(P.job);initComp();changerMetier(j);P.jl=30;
@@ -3329,7 +3398,7 @@ function start(d){
   if(s&&s.lvl&&!s.perso){effacer();s=d=null}   // les parties d'avant la création du personnage repartent de zéro
   if(s&&s.lvl&&JOBS[s.job])charger(s);
   else{P.hp=maxHp();P.sp=maxSp();say('Pouce gauche : la manette pour bouger.');say('Pouce droit : ATTAQUE vise le monstre le plus proche.');say('Passe près du butin pour le ramasser.')}
-  if(!s&&!P.inv.length)doter('Novice');initComp();dress();peupler();
+  if(!s&&!P.inv.length)doter('Novice');initComp();if(!P.quetes)lireQuetes();dress();peupler();
   image.lire();couleurs.lire();zoom.lire();resize();hud();if(!(d&&d.lvl)&&!window.__noAdapt)ouvrirTitre(!!(s&&s.lvl));
   let last=performance.now(),hudT=0,saveT=0,fN=0,fT=0,slow=0;
   function frame(now){
@@ -3362,7 +3431,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='47ffd5895970';let occupe=false;
+<script>(()=>{const V='27ebd5818db2';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
