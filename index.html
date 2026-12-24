@@ -1679,7 +1679,16 @@ function uber(){const m=new THREE.MeshLambertMaterial({vertexColors:true}),qui=m
         {float sp=max(dot(n,normalize(v+vec3(-.48,.81,.34))),0.);gl_FragColor.rgb+=(k==9.?vec3(1.,.97,.9)*pow(sp,26.)*.95:k==10.?vec3(.5)*pow(sp,14.)*.3:k==0.?(gl_FragColor.rgb+.12)*pow(sp,18.)*.7:vec3(0.));}
         if(vM.x<1.5)gl_FragColor.rgb+=(gl_FragColor.rgb*.8+.1)*pow(1.-abs(dot(n,v)),2.5)*.6;}
         float code=uQui;
-        if(uQui>.5&&uFiche<.5&&vM.x<1.5){vec3 n=normalize(vWN),v=normalize(uEye-vWP),q=reflect(-v,n);float k=floor(vM.z+.5);   // en jeu : reflets du métal, plis du tissu, mèches
+        if(uQui==1.&&uFiche<.5&&vM.x<1.5&&vM.y<.9){   // le héros en jeu : une lumière de studio adoucie, dosée par celle du lieu, et un code de matière négatif
+          vec3 n=normalize(vWN),v=normalize(uEye-vWP),q=reflect(-v,n),B=vColor;float k=floor(vM.z+.5),fr=pow(1.-abs(dot(n,v)),3.),g=max(dot(B,vec3(.3,.59,.11)),.02),
+            lieu=clamp(dot(gl_FragColor.rgb,vec3(.3,.59,.11))/g,.3,1.15),cle=max(dot(n,normalize(vec3(-.6,.62,.5))),0.),contre=max(dot(n,normalize(vec3(.85,.3,-.4))),0.),bas=.5+.5*smoothstep(-.6,.5,n.y);vec3 c;
+          if(k==9.){code=-1.;float e=smoothstep(.4,.85,dot(q,normalize(vec3(-.5,.6,.6))))*1.1+smoothstep(.75,.95,dot(q,normalize(vec3(.8,.3,.5))))*.7+smoothstep(.1,.6,q.y)*.2;c=mix(vec3(g),B,.8)*(.26+.78*e)+vec3(.9,.95,1.)*(pow(max(e-.7,0.),2.)*.5+fr*.16);}
+          else if(k==7.){code=-2.;float pli=.62+.72*smoothstep(.25,.75,dn(vec3(vOP.x*14.,vOP.y*2.2,vOP.z*14.)));c=B*(.22+.95*cle*cle+.32*contre)*pli*1.15+B*fr*.4;}
+          else if(k==10.){code=-3.;c=B*(.24+.85*cle+.3*contre)+(B*.6+.1)*pow(max(dot(n,normalize(v+vec3(-.55,.6,.6))),0.),16.);}
+          else if(k==8.){code=-4.;float a=1.-abs(n.y-.35);c=B*(.26+.62*cle+.35*contre)*(.55+.8*smoothstep(.3,.7,dn(vec3(atan(vOP.x,vOP.z)*9.,vOP.y*2.6,1.))))+(B*.7+.08)*pow(clamp(a,0.,1.),9.)*.5;}
+          else{code=-5.;c=B*(.46+.62*cle+.25*contre+.22*max(dot(n,v),0.));bas=mix(bas,1.,.6);}
+          gl_FragColor.rgb=mix(gl_FragColor.rgb*.8,c*lieu*bas*1.12,.8);}
+        else if(uQui>.5&&uFiche<.5&&vM.x<1.5){vec3 n=normalize(vWN),v=normalize(uEye-vWP),q=reflect(-v,n);float k=floor(vM.z+.5);   // en jeu : reflets du métal, plis du tissu, mèches
           if(k==9.){float e=smoothstep(.45,.85,dot(q,normalize(vec3(-.5,.6,.6))))*1.1+smoothstep(.75,.95,dot(q,normalize(vec3(.8,.3,.5))))*.7;gl_FragColor.rgb=gl_FragColor.rgb*(.72+.75*e)+vec3(.9,.95,1.)*pow(e,2.)*.13;}
           else if(k==7.)gl_FragColor.rgb*=.72+.62*smoothstep(.25,.75,dn(vec3(vOP.x*14.,vOP.y*2.2,vOP.z*14.)));
           else if(k==8.)gl_FragColor.rgb*=.78+.5*smoothstep(.35,.7,dn(vec3(atan(vOP.x,vOP.z)*8.,vOP.y*2.5,1.)));}
@@ -1793,7 +1802,7 @@ function props(){const Z=MONDE[ZONE],th=Z.theme,[fh,fv,fs,fl]=th.feuille;
   walls.forEach((i,n)=>{const h=1.4+hash[i]*1.3,x=i%W+.5,z=((i/W)|0)+.5;c.setHSL(.65,.16,.42+hash[i]*.14);put(wall,n*2,x,h/2,z,1,h,1,0);
     c.offsetHSL(0,0,.08);put(wall,n*2+1,x+(h2(i)-.5)*.2,h+.12,z,.7+h2(i)*.3,.24,.75,0)});
   // rochers, buissons, roseaux
-  const rock=inst('rocher',M('#ffffff',.9,.06,13),rocks.length*2);
+  const rock=inst('rocher',M('#ffffff',1,.06,13),rocks.length*2);
   rocks.forEach((i,n)=>{const [x,z]=at(i),y=groundY(x,z),h=hash[i];if(Z.terres)c.setHSL(...(Z.terres==='cendres'?[.05,.1,.26+h*.12]:Z.terres==='noire'?[.72,.1,.26+h*.12]:[th.sol[0],.1,th.sol[2]+.06+h*.12]));else c.setHSL(.62,.1,.45+h*.15);put(rock,n*2,x,y+.16,z,.6+h*.3,.4+h*.2,.55,h*6);c.offsetHSL(0,0,-.08);put(rock,n*2+1,x+.32,y+.08,z+.12,.3,.22,.3,h*3)});
   const bush=inst('feuilles',M('#ffffff',6,0,11),bushes.length*2);
   bushes.forEach((i,n)=>{const [x,z]=at(i),y=groundY(x,z),h=hash[i];c.setHSL(fh+.03+h*fv,fs,fl-.04+h*.12);put(bush,n*2,x,y+.22,z,.75,.5,.7,h*6);c.offsetHSL(0,0,.07);put(bush,n*2+1,x+.25,y+.3,z-.1,.5,.42,.5,h*2)});
@@ -1996,7 +2005,7 @@ const HAUT=CORPS.os.map(o=>/spine|neck|Head|clav|arm|hand|_0/.test(o[0])),MIROIR
 const v3=(a,b,c)=>new THREE.Vector3(a,b,c),lerp=(a,b,t)=>a+(b-a)*t;
 
 function humanoid(sexe){
-  const g=new THREE.Group();g.rotation.order='YXZ';g.scale.setScalar(1.28);sexe=sexe||0;
+  const g=new THREE.Group();g.rotation.order='YXZ';g.scale.set(1.28,1.37,1.28);sexe=sexe||0;
   const J=CORPS.joints[sexe].map(p=>v3(...p)),B=[];
   CORPS.os.forEach(([n,p],i)=>{const b=new THREE.Bone();b.name=n;b.position.copy(J[i]);if(p>=0)b.position.sub(J[p]);(p<0?g:B[p]).add(b);B.push(b)});
   const sup=(par,at)=>{const b=new THREE.Bone();b.position.copy(at).sub(J[par]);J.push(at.clone());B[par].add(b);B.push(b);return B.length-1};
@@ -2010,10 +2019,10 @@ function humanoid(sexe){
     const n=p.clone().cross(f).normalize(),bout=J[OS['middle_03_'+s]].clone().sub(m);if(n.dot(bout)<0)n.negate();return {f,p,n,c:m.clone().sub(a).multiplyScalar(.92).addScaledVector(n,.032),L:m.distanceTo(a)}});
   const poser=(os,x,y,z,at,k)=>{const G=pivot(B[os],at.x,at.y,at.z);G.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));G.scale.setScalar(k);return G};
   const [mg,md]=h.main,T=(a,b)=>a.clone().cross(b);
-  h.epee=poser(OS.hand_r,T(T(md.p,md.f),md.p).normalize(),T(md.p,md.f).normalize(),md.p,md.c,.86);
-  h.baton=poser(OS.hand_r,T(md.p,md.f).normalize(),md.p,md.f,md.c,.92);h.arc=poser(OS.hand_l,T(mg.p,mg.f).normalize(),mg.p,mg.f,mg.c,.98);h.arc.position.addScaledVector(mg.f,-.2);
+  h.epee=poser(OS.hand_r,T(T(md.p,md.f),md.p).normalize(),T(md.p,md.f).normalize(),md.p,md.c,.98);
+  h.baton=poser(OS.hand_r,T(md.p,md.f).normalize(),md.p,md.f,md.c,.94);h.arc=poser(OS.hand_l,T(mg.p,mg.f).normalize(),mg.p,mg.f,mg.c,1.08);h.arc.position.addScaledVector(mg.f,-.2);
   {const a=J[OS.lowerarm_l],b=J[OS.hand_l],f=b.clone().sub(a).normalize(),n=mg.n.clone().addScaledVector(f,-mg.n.dot(f)).normalize();h.gearL=poser(OS.lowerarm_l,n,T(f,n).normalize(),f,b.clone().sub(a).multiplyScalar(.62).addScaledVector(n,.07),.8)}
-  h.tete=pivot(B[OS.Head],0,.085,.028);h.tete.scale.set(.45,.52,.52);h.lids=pivot(B[OS.Head],0,0,0);h.float=pivot(B[OS.spine_03],0,.1,0);h.head=B[OS.Head];
+  h.tete=pivot(B[OS.Head],0,.085,.028);h.tete.scale.set(.45,.52,.52);h.lids=pivot(B[OS.Head],0,0,0);h.float=pivot(B[OS.spine_03],0,.1,0);h.head=B[OS.Head];h.head.scale.setScalar(.93);   // vu d'en haut, la tête paraît trop grosse et les jambes trop courtes : on compense un peu
   return h}
 
 /* --- découpe : on garde f >= 0, l'arête tombe exactement sur la ligne --- */
@@ -3632,7 +3641,8 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
   fragmentShader:`precision highp float;uniform sampler2D tScene;uniform vec2 uGrid;uniform float uTime,uN,uNight,uCalme,uFiche,uGros,uPur;uniform vec3 uNoir;uniform vec2 uGS;uniform mat4 uInvVP;uniform vec3 uCam;uniform vec4 uK[12];uniform float uRay[12];uniform vec3 uLC[12];uniform float uAsp;
   float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float type(float a){return floor(a*10.+.5);}
-  float qui(float a){float t=type(a);return t==1.||t==6.?max(0.,floor((a*10.-t)/.09+.5)):0.;}
+  float qui(float a){float t=type(a);if(t==1.&&a<.0965)return 1.;return t==1.||t==6.?max(0.,floor((a*10.-t)/.09+.5)):0.;}
+  float matiere(float a){return type(a)==1.?max(0.,floor((1.-a*10.)/.09+.5)):0.;}      // héros en jeu : 1 métal, 2 tissu, 3 cuir, 4 cheveux, 5 le reste
   // Pas de contour dessiné, ni autour des personnages ni autour des objets (demande de Flow, 24 déc. 2026) : la forme se lit par la lumière et la couleur.
   /* cabine d'équipement : un jeu de signes par matière. Le métal prend des lettres deux fois plus grandes (w = 1), le tissu un tricot, le cuir des bandes, les cheveux des boucles. */
   float rampe(float l,float h){return l<.05?0.:l<.1?1.:l<.15?27.:l<.2?(h<.5?23.:24.):l<.27?51.:l<.33?8.:l<.4?50.:l<.47?26.:l<.55?49.:l<.63?46.:l<.71?14.:l<.79?15.:l<.88?48.:20.;}
@@ -3705,7 +3715,7 @@ float id=floor(s.a*10.+.5);vec3 c=s.rgb;float L=dot(c,vec3(.3,.59,.11));
     float br=clamp(perso>1.5&&(id<1.5||id>5.5)?.1+.86*pow(clamp(Lb,0.,1.),1.25):perso>0.&&id<1.5?(uPur>.5?.06+.86*clamp(Lb,0.,1.):.1+pow(max(Lb,0.),.72)*1.22):pow(max(Lb,0.),.42)*1.2,0.,1.)*gain;   // personnages : plus d'écart entre clair et sombre, pour lire les matières
     // noir et blanc : uNoir = force, part de teinte laissée au décor, part laissée aux personnages. Les lumières gardent leur couleur.
     if(uNoir.x>0.&&!(id>4.5&&id<5.5)&&id<6.5){float g=dot(hue,vec3(.3,.59,.11));vec3 n;
-      if(perso>0.){n=mix(vec3(mix(g,1.,.3)),hue,perso<1.5?uNoir.z:perso>3.5&&perso<4.5?uNoir.z*.7:uNoir.z*.62);
+      if(perso>0.){n=mix(vec3(mix(g,1.,.3)),hue,perso<1.5?uNoir.z*(uPur>.5?.78:1.):perso>3.5&&perso<4.5?uNoir.z*.7:uNoir.z*.62);
         if(perso>2.5&&perso<3.5)n=mix(n,vec3(1.,.8,.3),.5);else if(perso>1.5&&perso<2.5)n=mix(n,vec3(1.,.36,.28),.55);br*=1.14;}
       else{n=mix(vec3(g),hue,id>1.5&&id<2.5&&o>2.8?min(1.,uNoir.y*2.9):id>2.5&&id<3.5&&o>1.5?min(1.,uNoir.y*2.):uNoir.y);br*=mix(1.,.52+.58*br,uNoir.x);}
       hue=mix(hue,n,uNoir.x);}
@@ -3716,7 +3726,15 @@ float id=floor(s.a*10.+.5);vec3 c=s.rgb;float L=dot(c,vec3(.3,.59,.11));
       else if(id>5.5)p=.08+.85*smoothstep(.16,.42,L);
       else p=.15+.75*smoothstep(.12,.4,L);
       if(t>p)idx=0.;br=min(br*1.15,1.);}
-    gl_FragColor=vec4(min(hue*br,1.),(idx*4.+(gr>1.5?3.:2.))/255.);
+    float ma=matiere(s.a);
+    if(uPur>.5&&ma>.5){float t=hash(cell+8.3),l=clamp(L,0.,1.),p;   // héros : un signe par matière, et l'image douce visible entre eux
+      if(ma<1.5){idx=rampe(clamp(l*1.25,0.,1.),h);p=.12+.88*smoothstep(.18,.5,l);}
+      else if(ma<2.5){idx=mod(cell.x+floor(cell.y*.5),2.)<.5?(l<.2?51.:32.):h<.5?30.:31.;p=.2+.75*smoothstep(.06,.34,l);}
+      else if(ma<3.5){idx=h<.6?28.:29.;p=.2+.7*smoothstep(.08,.35,l);}
+      else if(ma<4.5){idx=h<.35?23.:h<.6?24.:h<.8?30.:31.;p=.12+.75*smoothstep(.15,.5,l);}
+      else p=.1+.6*smoothstep(.3,.7,l);
+      if(t>p)idx=0.;br=min(.2+1.25*pow(l,.75),1.);}
+    gl_FragColor=vec4(min(hue*br,1.),(idx*4.+(ma>.5?1.:gr>1.5?3.:2.))/255.);
   }`});
 /* Deux temps : le choix du signe et de sa couleur se fait une fois par caractère (postMat, vers rtCell) ;
    la passe finale, à la définition de l'écran, ne fait que poser le dessin du signe. */
@@ -3725,13 +3743,14 @@ const finalMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
   uniforms:{tCell:{value:rtCell.texture},tLit:{value:null},tBloom:postMat.uniforms.tBloom,tAtlas:postMat.uniforms.tAtlas,uCell:postMat.uniforms.uCell,uGrid:postMat.uniforms.uGrid,uN:postMat.uniforms.uN,uCalme:postMat.uniforms.uCalme,uNoir:postMat.uniforms.uNoir,uFiche,uGros,uPur,uFin:{value:new THREE.Vector2(1,1)}},
   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`precision highp float;uniform sampler2D tCell,tLit,tBloom,tAtlas;uniform vec2 uCell,uGrid;uniform float uN,uCalme,uFiche,uGros,uPur;uniform vec3 uNoir;uniform vec2 uFin;
-  vec3 doux(vec2 p){p-=.5;vec2 i=floor(p),f=smoothstep(0.,1.,p-i);vec2 e=vec2(1.,0.);   // image lissée entre les cases
-    return mix(mix(texture2D(tLit,(i+.5)/uFin).rgb,texture2D(tLit,(i+e+.5)/uFin).rgb,f.x),mix(texture2D(tLit,(i+e.yx+.5)/uFin).rgb,texture2D(tLit,(i+1.5)/uFin).rgb,f.x),f.y);}
-  void main(){vec2 q=gl_FragCoord.xy/uCell,loc=fract(q),uv=(floor(q)+.5)/uGrid;vec4 g=texture2D(tCell,uv);float val=floor(g.a*255.+.5),idx=floor(val*.25);if(val-idx*4.>2.5){float n=uFiche>.5?2.:uGros;loc=(mod(floor(q),n)+loc)/n;}   // grande lettre : elle couvre plusieurs cases
+  vec4 pt(vec2 p){vec4 t=texture2D(tLit,(p+.5)/uFin);return vec4(t.rgb,t.a>.052&&t.a<.0965?1.:0.);}      // w : ce point appartient au héros
+  vec4 doux(vec2 p){p-=.5;vec2 i=floor(p),f=smoothstep(0.,1.,p-i);vec2 e=vec2(1.,0.);   // image lissée entre les cases
+    return mix(mix(pt(i),pt(i+e),f.x),mix(pt(i+e.yx),pt(i+1.),f.x),f.y);}
+  void main(){vec2 q=gl_FragCoord.xy/uCell,loc=fract(q),uv=(floor(q)+.5)/uGrid;vec4 g=texture2D(tCell,uv);float val=floor(g.a*255.+.5),idx=floor(val*.25),heros=0.;if(val-idx*4.>2.5){float n=uFiche>.5?2.:uGros;loc=(mod(floor(q),n)+loc)/n;}   // grande lettre : elle couvre plusieurs cases
     float m=texture2D(tAtlas,vec2((idx+loc.x)/uN,loc.y)).r;
-    bool pur=uPur>.5&&uFiche<.5;vec3 bg=pur?doux(q/uGrid*uFin):texture2D(tLit,uv).rgb*.26,bl=texture2D(tBloom,q/uGrid).rgb;bg=mix(bg,mix(vec3(dot(bg,vec3(.3,.59,.11))),bg,.4),uCalme);bg=mix(bg,mix(vec3(dot(bg,vec3(.3,.59,.11))),bg,uNoir.y),uNoir.x);if(uFiche>.5){bg*=.2;bl*=.8;}
+    bool pur=uPur>.5&&uFiche<.5;vec4 fd=pur?doux(q/uGrid*uFin):vec4(texture2D(tLit,uv).rgb*.26,0.);heros=fd.w;vec3 bg=fd.rgb,bl=texture2D(tBloom,q/uGrid).rgb;bg=mix(bg,mix(vec3(dot(bg,vec3(.3,.59,.11))),bg,mix(.4,.9,heros)),uCalme);bg=mix(bg,mix(vec3(dot(bg,vec3(.3,.59,.11))),bg,mix(uNoir.y,uNoir.z*.64,heros)),uNoir.x);if(uFiche>.5){bg*=.2;bl*=.8;}
     if(pur){float l=dot(bg,vec3(.3,.59,.11));vec2 d=(q/uGrid-vec2(.5,.52))*vec2(1.5,1.);float v=1.12-.5*smoothstep(.2,.95,length(d));   // contraste : les bords se calment, le héros reste dans la lumière
-      bg*=(.34+.36*smoothstep(.04,.8,l))*v;bg+=vec3(.034,.04,.048);g.rgb*=v*clamp(l/max(dot(texture2D(tLit,(floor(q)+.6)/uGrid).rgb,vec3(.3,.59,.11)),.02),.45,1.4);}   // le signe suit le modelé fin de l'image
+      bg*=mix(.34+.36*smoothstep(.04,.8,l),.8,heros)*v;bg+=vec3(.034,.04,.048);g.rgb*=v*clamp(l/max(dot(texture2D(tLit,(floor(q)+.6)/uGrid).rgb,vec3(.3,.59,.11)),.02),.45,1.4);}   // le signe suit le modelé fin de l'image
     vec3 c=mix(bg,g.rgb,m)+bl*(.45+.9*m);float mx=max(c.r,max(c.g,c.b));   // trop de lumière : la teinte reste, au lieu de virer au blanc
     gl_FragColor=vec4(mx>1.?mix(c/mx,vec3(1.),min(.3,(mx-1.)*.22)):c,1.);}`});
 const postScene=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
@@ -5197,7 +5216,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='cb051b71a760';let occupe=false;
+<script>(()=>{const V='44af1a04c0c8';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
