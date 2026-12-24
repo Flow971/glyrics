@@ -92,6 +92,8 @@ const DUR={
   boss:{pv:2.6,atk:1.7,colere:7,annonce:1.3,force:2.2,rage:.35,renforts:.5},   // colère : un grand coup annoncé au sol, toutes les 7 secondes
   /* le roi démon : temps entre deux grands coups selon la phase, force d'un coup, temps pour s'écarter */
   roi:{colere:[5.2,4.4,3.4],force:1.6,phases:[.66,.33]},
+  /* les grands gardiens de 50 à 99, à deux ou trois colères */
+  grand:{colere:[6.2,5,4],force:1.7},
   xp:[1,1.9],metier:1.5,                 // expérience demandée par niveau, au début puis à partir du niveau 12
   mort:.05,mortNiv:5,                    // part du niveau perdue à la mort, à partir du niveau 5, jamais un niveau entier
   potion:.35,potionT:2.5,prix:l=>Math.round(15+l*1.5)};   // potion : part des PV rendue, attente entre deux, prix selon le niveau
@@ -253,7 +255,7 @@ const envie=()=>CURIEUX[(leJour()*5+2)%CURIEUX.length],resteEnvie=()=>20-(P.curi
 function vendreCurieux(){const k=envie(),n=Math.min(P.mats[k]||0,resteEnvie());if(n<1)return 0;const g=n*ITEMS[k].val*3;P.mats[k]-=n;P.zen+=g;P.curieux={j:leJour(),n:20-resteEnvie()+n};return g}
 /* la Cartomancienne : trois cartes contre une autre, jamais celle d'un gardien */
 function tirerCarte(L){if(L.length!==3||P.zen<200)return null;const C=P.cards.slice();for(const k of L){const i=C.indexOf(k);if(i<0)return null;C.splice(i,1)}
-  const tas=Object.keys(ITEMS).filter(k=>ITEMS[k].card&&!ITEMS[k].eq&&!['c_golem','c_aieul','c_ozmar'].includes(k)&&!L.includes(k)),c=tas[(Math.random()*tas.length)|0];P.zen-=200;P.cards=C;P.cards.push(c);return c}
+  const tas=Object.keys(ITEMS).filter(k=>ITEMS[k].card&&!ITEMS[k].eq&&!Object.values(MOBS).some(d=>d.boss&&d.loot.some(l=>l[0]===k))&&!L.includes(k)),c=tas[(Math.random()*tas.length)|0];P.zen-=200;P.cards=C;P.cards.push(c);return c}
 /* l'Armurière : les pièces que seuls les monstres puissants laissent tomber, sur commande */
 const prixCommande=q=>q.empl==='arme'?9000:q.empl==='armure'?7500:4000,commandes=()=>Object.values(EQUIP).filter(q=>q.pris&&!q.prix&&q.pris.some(k=>['crapaud','cerf','golem','aieul'].includes(k))&&permis(q.id,P.job)&&['arme','armure','tete','bouclier','cape'].includes(q.empl)&&!P.inv.includes(q.id));
 const peutCommander=q=>P.lvl>=20&&P.zen>=prixCommande(q)&&(P.mats.rune||0)>=1;
@@ -370,6 +372,31 @@ const PORTS_RETOUR=['clairval',...VILLES];
 /* sur place dans une partie d'essai, à plusieurs, et devant le roi démon */
 const retourVille=()=>!P.essai&&!distant&&!MONDE[ZONE].salle;
 const retour=()=>PORTS_RETOUR.includes(P.retour)?P.retour:'clairval';
+
+/* ================= Les quatre grands gardiens, un au fond de chaque carte de 50 à 99 =================
+   suite : leurs grands coups, une liste par colère (voir COUPS dans 07a-vie-monstres.js). aide : qui ils appellent.
+   Données seulement : le serveur s'en sert aussi. Noms et textes provisoires. */
+Object.assign(MOBS,{
+  murenor:{name:'Murénor',el:'eau',race:'bete',gab:'grand',niv:62,fam:'quadru',taille:1.5,col:'#6ac8c0',ecl:['#2c5a68','#6ac8c0','#e8c8d0'],hp:7800,atk:136,def:24,xp:8000,spd:.5,aggr:true,boss:true,aide:'voilune',suite:[['maree','lame','pluie'],['couronne','maree','pluie','lame']],
+    top:4.3,loot:[['fer',1],['ecaille',1],['nacre',1],['voile',1],['potion',1],['potion',1],['c_murenor',.25]],zen:[1400,2200]},
+  serambre:{name:'Sérambre',el:'terre',race:'bete',gab:'grand',niv:75,fam:'quadru',taille:1.55,col:'#e8a040',ecl:['#e8a040','#5a3c20','#ffe0a0'],hp:11500,atk:172,def:32,xp:11000,spd:.48,aggr:true,boss:true,aide:'scarambre',suite:[['dard','pluie','dard'],['dard','couronne','pluie','croix']],
+    top:4.2,loot:[['fer',1],['ecaille',1],['resine',1],['masque',1],['potion',1],['potion',1],['c_serambre',.25]],zen:[1800,2800]},
+  tonnegivre:{name:'Tonnegivre',el:'eau',race:'bete',gab:'grand',niv:88,fam:'quadru',taille:1.5,col:'#a8d0ec',ecl:['#dceaf6','#8aa8c8','#6a5a58'],hp:16500,atk:206,def:34,xp:14500,spd:.55,aggr:true,boss:true,aide:'lynx',suite:[['eclats','dard','lame'],['eclats','maree','croix','eclats']],
+    top:4.6,loot:[['fer',1],['fer',1],['ecaille',1],['griffe',1],['verre',1],['potion',1],['potion',1],['c_tonnegivre',.25]],zen:[2200,3400]},
+  relieur:{name:'Le Relieur',el:'ombre',race:'esprit',gab:'grand',niv:99,fam:'bipede',taille:1.45,col:'#d8503c',ecl:['#efe8d8','#2a2634','#c8483c'],hp:22500,atk:240,def:32,xp:19000,spd:.5,aggr:true,boss:true,aide:'rature',suite:[['pages','croix','lame'],['pages','eclats','pluie','dard'],['pages','couronne','croix','pages','maree']],
+    top:4.7,loot:[['fer',1],['fer',1],['ecaille',1],['ecaille',1],['encre',1],['velin',1],['potion',1],['potion',1],['c_relieur',.25]],zen:[3000,4600]}
+});
+for(const k of ['murenor','serambre','tonnegivre','relieur'])reglerMob(MOBS[k]);
+MOBS.ozmar.suite=[['lame','croix','lame','pluie'],['croix','couronne','lame','pluie'],['pluie','croix','couronne','lame','croix','pluie']];
+{const c=(name,empl,fx,x)=>Object.assign({name:'Carte '+name,ch:'▪',col:'#ffe08a',card:true,empl,fx},x);
+Object.assign(ITEMS,{
+  c_murenor:c('Murénor','armure','+900 PV, +8 VIT',{b:{hp:900,VIT:8}}),
+  c_serambre:c('Sérambre','arme','+12 de critique, +6 DEX',{b:{crit:12,DEX:6}}),
+  c_tonnegivre:c('Tonnegivre','bouclier','+15 de défense, +600 PV',{b:{def:15,hp:600}}),
+  c_relieur:c('Le Relieur','tete','+8 FOR, +8 INT, +8 AGI',{b:{FOR:8,INT:8,AGI:8}})
+})}
+/* au fond de la carte, dans la clairière du nord */
+for(const [z,k] of [['noyees','murenor'],['ambrees','serambre'],['glacier','tonnegivre'],['envers','relieur']])MONDE[z].mobs.push({type:k,x0:22,y0:8,x1:26,y1:11,n:1});
 
 /* ================= État du jeu ================= */
 let P={x:SPAWN[0],y:SPAWN[1],rx:SPAWN[0],ry:SPAWN[1],lvl:1,xp:0,pts:48,job:'Novice',haut:false,voie:null,epreuve:null,
@@ -1094,6 +1121,25 @@ Object.assign(EPREUVES,{
   'Zénithal':{nom:'Midi sur la Marche',faire:['tue','veilleur',30],texte:'Trente Veilleurs creux. Là-bas, le soleil ne se lève plus. Apporte-le.'},
   'Guidâme':{nom:'Les noms effacés',faire:['donne','page',15],texte:'Chaque page d\'Effaceur porte un nom perdu. Rapporte-m\'en quinze. Nous les lirons à voix haute.'}});
 
+/* ================= Le butin rare des grands gardiens =================
+   Trois séries taillées sur les pièces de Hautambre et des Cimes : armes d'ambre, armures d'écho, armes de l'Envers. Chaque classe a les siennes. */
+(function(){const cha=(c1,c2,c3,o)=>Object.assign({c1,c2,c3,cuir:c2,metal:'#e0b860'},o);
+  const ARMES={'w-rune':'Lame','w-astral':'Bâton','w-lune':'Arc','w-aube':'Sceptre','w-minuit':'Griffes','w-convoi':'Marteau','w-soleils':'Poings','w-fusil':'Fusil','w-duo-or':'Pistolets','w-jambastre':'Jambières','w-passage':'Lanterne'};
+  const ARMURES={'a-rune':'Armure','a-etoile':'Robe','a-lune':'Tenue','a-aube':'Robe','a-minuit':'Tenue','a-convoi':'Harnais','a-acier':'Manteau','a-dan':'Tenue'};
+  const serie=(L,suf,nom,k,plus,teinte,o)=>{for(const id in L){const q=EQUIP[id],b={};for(const s in q.b)b[s]=Math.round(q.b[s]*(s==='atk'||s==='mag'||s==='def'?k:k*1.5));for(const s in plus)b[s]=(b[s]||0)+plus[s];piece(id+suf,q.empl,L[id]+' '+nom,b,Object.assign({},q.v,teinte),Object.assign({pour:q.pour},q.nw?{nw:4}:{},o))}};
+  serie(ARMES,'-ambre','d\'ambre',1.4,{DEX:3},{metal:'#d8923a',c3:'#ffd890',lueur:'#ffb84a',runes:'#ffc860'},{el:'feu',pris:['serambre']});
+  serie(ARMURES,'-echo','d\'écho',1.7,{hp:250,VIT:4},{c1:'#a8c4de',c2:'#4a6888',c3:'#f0f8ff',cuir:'#5a7898',metal:'#dcecf8',cape:'#7a9cc0'},{pris:['tonnegivre']});
+  serie(ARMES,'-envers','de l\'Envers',1.85,{DEX:5,crit:5},{metal:'#efe8d8',c3:'#c84a40',lueur:'#ff8a78',runes:'#ff5a48'},{el:'sacre',pris:['relieur']});
+  piece('t-murenor','tete','Crête de Murénor',{def:9,VIT:6,hp:220},cha('#3a7a88','#24505e','#e8c8d0',{casque:'cornes',metal:'#7ad0c4'}),{pris:['murenor']});
+  piece('s-murenor','bouclier','Écaille de Murénor',{def:15,VIT:5,hp:200},cha('#3a7a88','#24505e','#e8c8d0',{bouclier:'rond',metal:'#7ad0c4'}),{pris:['murenor']});
+  piece('c-murenor','cape','Traîne des marées',{def:7,atk:22,mag:22,hp:150},cha('#2c6a78','#1a4450','#a8e8e0',{cape:'#2c7484',plastron:1}),{pris:['murenor']});
+  piece('x-serambre','acc','Dard de Sérambre',{atk:34,mag:34,crit:6},{pendentif:'#ffb84a',metal:'#a86a24'},{pris:['serambre']});
+  piece('p-tonne','pieds','Pas de Tonnegivre',{def:12,VIT:6,AGI:5},cha('#dceaf6','#6a88a8','#ffffff',{cuir:'#8aa8c4',metal:'#f0f8ff',jambes:1}),{pris:['tonnegivre']});
+  piece('x-relieur','acc','Ailes de pages',{AGI:7,INT:7,FOR:7,esq:8},{ailes:'#efe8d8'},{pris:['relieur']});
+  piece('c-relieur','cape','Manteau relié',{def:11,atk:36,mag:36,hp:300},cha('#efe8d8','#b0a488','#c84a40',{cape:'#e8dcc4',plastron:1}),{pris:['relieur']});
+  for(const k in EQUIP)if(!ITEMS['e:'+k])ITEMS['e:'+k]={name:EQUIP[k].nom,ch:'¤',col:'#ffe08a',card:true,eq:k};
+})();
+
 /* ================= Occupation et chemins ================= */
 function mobAt(x,y){for(const m of mobs)if(!m.dead&&m.x===x&&m.y===y)return m;return null}
 function blocked(x,y,mob){return x<1||y<1||x>=W-1||y>=H-1||(mob?solidM:solidP)(map[x+y*W])||MURS.has(x+y*W)||PNJ.some(n=>x===n.x&&y===n.y)||!!mobAt(x,y)}
@@ -1156,8 +1202,8 @@ function vivre(m,dt){
   const c=m.aggro?cibler(m):null;
   if(m.aggro&&!c){m.aggro=false;m.vise=null;m.cible=null;if(m.d.boss&&HEROS.every(h=>h.dead)){m.hp=m.d.hp;m.rage=m.appel=false;m.phase=0;m.zones=null;m.par.clear()}return}
   if(c){const d=cheb(m,c);
-    if(d>(m.d.roi?24:13)){m.aggro=false;m.cible=null;m.vise=null;m.hp=Math.min(m.d.hp,m.hp+m.d.hp*.3);if(!HEROS.some(h=>cheb(h,m)<=20))m.par.clear();return}
-    if(m.d.boss&&(m.d.roi?vivreRoi:vivreGardien)(m,c,d,dt))return;
+    if(d>(m.d.roi?24:m.d.suite?16:13)){m.aggro=false;m.cible=null;m.vise=null;m.hp=Math.min(m.d.hp,m.hp+m.d.hp*.3);if(!HEROS.some(h=>cheb(h,m)<=20))m.par.clear();return}
+    if(m.d.boss&&(m.d.suite?vivreGrand:vivreGardien)(m,c,d,dt))return;
     m.face=Math.atan2(c.x-m.x,c.y-m.y);
     if(d<=1){if(m.atkT<=0){m.atkT=m.d.boss?(m.rage?1.15:1.6):1.1;m.coup={t:m.d.boss?.56:.24,c};signal('arme',m,{t:m.d.boss?.8:.44})}}
     else if(m.moveT<=0){m.moveT=m.d.spd*.6;const sx=Math.sign(c.x-m.x),sy=Math.sign(c.y-m.y);
@@ -1174,26 +1220,37 @@ function vivreGardien(m,c,d,dt){const B=DUR.boss,f=m.hp/m.d.hp;
   m.grand=(m.grand===undefined?B.colere*.6:m.grand)-dt;
   if(m.grand<=0&&d<=5){const L=HEROS.filter(h=>pret(h)&&cheb(h,m)<=6),v=L[(Math.random()*L.length)|0]||c;m.grand=B.colere*(m.rage?.65:1);m.vise={x:v.x,y:v.y,t:B.annonce,e:0};signal('vise',m,{x:v.x,y:v.y,c:v});return true}
   return false}
-/* ----- le roi démon : trois phases, quatre grands coups annoncés -----
-   Chaque coup est une liste de zones au sol : centre, rayon, et ri quand le milieu est sûr. */
-const COUPS_ROI={
+/* ----- les grands gardiens et le roi démon : deux ou trois colères, des grands coups annoncés -----
+   Chaque coup est une liste de zones au sol : centre, rayon, délai, et ri quand le milieu est sûr. Un coup ne touche chacun qu'une fois. */
+const dansSalle=(m,z)=>m.d.roi?z.x>13&&z.x<35&&z.y>21&&z.y<43:z.x>2&&z.x<W-3&&z.y>2&&z.y<H-3;
+const COUPS={
   lame:(m,v)=>[{x:v.x,y:v.y,r:2.1,t:1.25}],
   /* une croix de lames, centrée sur le héros visé */
-  croix:(m,v)=>{const L=[];for(let i=-4;i<=4;i++)for(const [a,b] of i?[[1,0],[0,1]]:[[1,0]])L.push({x:v.x+a*i*1.7,y:v.y+b*i*1.7,r:1,t:1.4});return L.filter(z=>z.x>13&&z.x<35&&z.y>21&&z.y<43)},
-  /* une pluie de gouttes d'encre, une sur chaque héros et les autres autour */
-  pluie:(m,v)=>{const L=HEROS.filter(pret).map(h=>({x:h.x,y:h.y,r:1.5,t:1.35}));for(let i=0,n=5+(m.phase||0)*2;i<n;i++){const a=rnd(0,6.283),d=rnd(2.2,6.5);L.push({x:clamp(v.x+Math.cos(a)*d,15,33),y:clamp(v.y+Math.sin(a)*d,23,41),r:1.5,t:1.35+(i%2)*.55})}return L},
+  croix:(m,v)=>{const L=[];for(let i=-4;i<=4;i++)for(const [a,b] of i?[[1,0],[0,1]]:[[1,0]])L.push({x:v.x+a*i*1.7,y:v.y+b*i*1.7,r:1,t:1.4});return L},
+  /* une pluie, une goutte sur chaque héros et les autres autour */
+  pluie:(m,v)=>{const L=HEROS.filter(pret).map(h=>({x:h.x,y:h.y,r:1.5,t:1.35}));for(let i=0,n=5+(m.phase||0)*2;i<n;i++){const a=rnd(0,6.283),d=rnd(2.2,6.5);L.push({x:v.x+Math.cos(a)*d,y:v.y+Math.sin(a)*d,r:1.5,t:1.35+(i%2)*.55})}return L},
   /* tout brûle, sauf à ses pieds */
-  couronne:m=>[{x:m.x,y:m.y,r:8.5,ri:2.7,t:1.9}]};
-const SUITE_ROI=[['lame','croix','lame','pluie'],['croix','couronne','lame','pluie'],['pluie','croix','couronne','lame','croix','pluie']];
-function vivreRoi(m,c,d,dt){const B=DUR.roi,f=m.hp/m.d.hp,ph=f<=B.phases[1]?2:f<=B.phases[0]?1:0;
-  if(ph>(m.phase||0)){m.phase=ph;signal('phase',m,{n:ph});if(ph===2)m.rage=true;
+  couronne:m=>[{x:m.x,y:m.y,r:8.5,ri:2.7,t:1.9}],
+  /* une vague de trois rangs qui avance vers le héros : la fuir de côté, ou rouler au travers */
+  maree:(m,v)=>{const L=[],a=Math.atan2(v.y-m.y,v.x-m.x),c=Math.cos(a),s=Math.sin(a);for(let i=1;i<=6;i++)for(const k of [-1,0,1])L.push({x:m.x+c*i*1.9-s*k*2.3,y:m.y+s*i*1.9+c*k*2.3,r:1.25,t:1.05+i*.2});return L},
+  /* un trait, du monstre jusqu'au-delà du héros */
+  dard:(m,v)=>{const L=[],a=Math.atan2(v.y-m.y,v.x-m.x),n=Math.min(9,Math.ceil(Math.hypot(v.x-m.x,v.y-m.y)/1.4)+3);for(let i=1;i<=n;i++)L.push({x:m.x+Math.cos(a)*i*1.4,y:m.y+Math.sin(a)*i*1.4,r:1.05,t:1.15+i*.03});return L},
+  /* le tour d'abord, puis ses pieds : entrer, puis ressortir */
+  eclats:m=>[{x:m.x,y:m.y,r:7,ri:2.7,t:1.7},{x:m.x,y:m.y,r:3.1,t:2.95}],
+  /* un damier : une case sur deux, puis les autres */
+  pages:(m,v)=>{const L=[];for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)L.push({x:v.x+i*2.3,y:v.y+j*2.3,r:1.15,t:(i+j)%2?2.35:1.4});return L}};
+const LISTE_COUPS=Object.keys(COUPS);
+/* part de vie où commence chaque colère */
+const seuils=d=>d.roi?DUR.roi.phases:d.suite?d.suite.slice(1).map((_,i)=>1-(i+1)/d.suite.length):[DUR.boss.renforts,DUR.boss.rage];
+function vivreGrand(m,c,d,dt){const B=m.d.roi?DUR.roi:DUR.grand,f=m.hp/m.d.hp,ph=seuils(m.d).filter(s=>f<=s).length;
+  if(ph>(m.phase||0)){m.phase=ph;signal('phase',m,{n:ph});if(ph===m.d.suite.length-1)m.rage=true;
     if(ph===1||HEROS.length>1){signal('renforts',m);for(let i=0;i<1+HEROS.length;i++){const q=naitre({type:m.d.aide,renfort:true,x0:m.x-6,x1:m.x+6,y0:m.y-3,y1:m.y+6});if(q){q.aggro=true;signal('renfort',q)}}}}
   if(m.zones){let vite=0;for(const z of m.zones){z.t-=dt;if(z.t>0){vite=1;continue}if(z.fini)continue;z.fini=1;signal('tombe',m,{x:z.x,y:z.y,r:z.r,ri:z.ri||0});
       for(const h of HEROS){if(h.dead||m.pris&&m.pris.has(h))continue;const e=Math.hypot(h.rx-z.x,h.ry-z.y);if(e<=z.r-.1&&e>=(z.ri||0)){if(m.pris)m.pris.add(h);signal('frappe',m,{c:h,k:B.force})}}}
     if(!vite)m.zones=null;return true}
   m.grand=(m.grand===undefined?2.5:m.grand)-dt;
-  if(m.grand<=0){const L=HEROS.filter(pret),v=L[(Math.random()*L.length)|0]||c,S=SUITE_ROI[m.phase||0],n=S[(m.rang=(m.rang===undefined?-1:m.rang)+1)%S.length];m.grand=B.colere[m.phase||0];m.pris=new Set();m.zones=COUPS_ROI[n](m,v);m.face=Math.atan2(v.x-m.x,v.y-m.y);
-    signal('menace',m,{n:['lame','croix','pluie','couronne'].indexOf(n),t:m.zones[0]?m.zones[0].t:1});for(const z of m.zones)signal('marque',m,{x:z.x,y:z.y,r:z.r,ri:z.ri||0,t:z.t});return true}
+  if(m.grand<=0&&(m.d.roi||d<=9)){const L=HEROS.filter(h=>pret(h)&&cheb(h,m)<=14),v=L[(Math.random()*L.length)|0]||c,S=m.d.suite[m.phase||0],n=S[(m.rang=(m.rang===undefined?-1:m.rang)+1)%S.length];m.grand=B.colere[m.phase||0];m.pris=new Set();m.zones=COUPS[n](m,v).filter(z=>dansSalle(m,z));m.face=Math.atan2(v.x-m.x,v.y-m.y);
+    signal('menace',m,{n:LISTE_COUPS.indexOf(n),t:m.zones[0]?m.zones[0].t:1});for(const z of m.zones)signal('marque',m,{x:z.x,y:z.y,r:z.r,ri:z.ri||0,t:z.t});return true}
   return false}
 /* les morts reviennent, sauf les renforts */
 function revenir(dt){for(let i=mobs.length-1;i>=0;i--){const m=mobs[i];if(!m.dead||m.retour===undefined)continue;m.retour-=dt;if(m.retour<=0){mobs.splice(i,1);signal('ote',m);if(!m.z.renfort)naitre(m.z)}}}
