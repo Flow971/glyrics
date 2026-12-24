@@ -3381,9 +3381,9 @@ const GLYPHS=" .,:;!+ixzXO0Q8&$#MW@'|/\\*o-~=()_ZSNHEKDBRA4569";      // les 32 
 const stage=$('stage'),ov=$('ov'),octx=ov.getContext('2d');octx.lineJoin='round';
 let odpr=1,dpr=1,devW=0,devH=0,cellW=8,cellH=13,cols=1,rows=1,gridW=1,gridH=1,atlasTex=null;
 const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
-  uniforms:{tScene:{value:rtScene.texture},tBloom:{value:null},tAtlas:{value:null},uCell:{value:new THREE.Vector2(8,13)},uGrid:{value:new THREE.Vector2(1,1)},uTime:{value:0},uN:{value:GLYPHS.length},uInvVP:{value:new THREE.Matrix4()},uCam:{value:new THREE.Vector3()},uNight:{value:0},uCalme:{value:1},uGS:{value:new THREE.Vector2(20,14)},},
+  uniforms:{tScene:{value:rtScene.texture},tBloom:{value:null},tAtlas:{value:null},uCell:{value:new THREE.Vector2(8,13)},uGrid:{value:new THREE.Vector2(1,1)},uTime:{value:0},uN:{value:GLYPHS.length},uInvVP:{value:new THREE.Matrix4()},uCam:{value:new THREE.Vector3()},uNight:{value:0},uCalme:{value:1},uNoir:{value:new THREE.Vector3(0,0,0)},uGS:{value:new THREE.Vector2(20,14)},},
   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`precision highp float;uniform sampler2D tScene;uniform vec2 uGrid;uniform float uTime,uN,uNight,uCalme;uniform vec2 uGS;uniform mat4 uInvVP;uniform vec3 uCam;uniform vec4 uK[12];uniform float uRay[12];uniform vec3 uLC[12];uniform float uAsp;
+  fragmentShader:`precision highp float;uniform sampler2D tScene;uniform vec2 uGrid;uniform float uTime,uN,uNight,uCalme;uniform vec3 uNoir;uniform vec2 uGS;uniform mat4 uInvVP;uniform vec3 uCam;uniform vec4 uK[12];uniform float uRay[12];uniform vec3 uLC[12];uniform float uAsp;
   float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float type(float a){return floor(a*10.+.5);}
   float qui(float a){float t=type(a);return t==1.||t==6.?max(0.,floor((a*10.-t)/.09+.5)):0.;}
@@ -3433,18 +3433,24 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
     // la cible prend une teinte dorée, un monstre qui attaque une teinte rouge
     if(perso>1.5&&perso<3.5)hue=mix(hue,perso>2.5?vec3(1.,.86,.42):vec3(1.,.5,.42),perso>2.5?.3:.24);
     float br=clamp(pow(max(Lb,0.),.42)*1.2,0.,1.)*gain;
+    // noir et blanc : uNoir = force, part de teinte laissée au décor, part laissée aux personnages. Les lumières gardent leur couleur.
+    if(uNoir.x>0.&&!(id>4.5&&id<5.5)&&id<6.5){float g=dot(hue,vec3(.3,.59,.11));vec3 n;
+      if(perso>0.){n=mix(vec3(mix(g,1.,.45)),hue,perso<1.5?uNoir.z:perso>3.5&&perso<4.5?uNoir.z*.7:uNoir.z*.35);
+        if(perso>2.5&&perso<3.5)n=mix(n,vec3(1.,.8,.3),.5);else if(perso>1.5&&perso<2.5)n=mix(n,vec3(1.,.36,.28),.55);br*=1.14;}
+      else{n=mix(vec3(g),hue,uNoir.y);br*=mix(1.,.52+.58*br,uNoir.x);}
+      hue=mix(hue,n,uNoir.x);}
     gl_FragColor=vec4(min(hue*br,1.),(idx+.5)/64.);
   }`});
 /* Deux temps : le choix du signe et de sa couleur se fait une fois par caractère (postMat, vers rtCell) ;
    la passe finale, à la définition de l'écran, ne fait que poser le dessin du signe. */
 const rtCell=new THREE.WebGLRenderTarget(8,8,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false});
 const finalMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
-  uniforms:{tCell:{value:rtCell.texture},tLit:{value:null},tBloom:postMat.uniforms.tBloom,tAtlas:postMat.uniforms.tAtlas,uCell:postMat.uniforms.uCell,uGrid:postMat.uniforms.uGrid,uN:postMat.uniforms.uN,uCalme:postMat.uniforms.uCalme},
+  uniforms:{tCell:{value:rtCell.texture},tLit:{value:null},tBloom:postMat.uniforms.tBloom,tAtlas:postMat.uniforms.tAtlas,uCell:postMat.uniforms.uCell,uGrid:postMat.uniforms.uGrid,uN:postMat.uniforms.uN,uCalme:postMat.uniforms.uCalme,uNoir:postMat.uniforms.uNoir},
   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`precision highp float;uniform sampler2D tCell,tLit,tBloom,tAtlas;uniform vec2 uCell,uGrid;uniform float uN,uCalme;
+  fragmentShader:`precision highp float;uniform sampler2D tCell,tLit,tBloom,tAtlas;uniform vec2 uCell,uGrid;uniform float uN,uCalme;uniform vec3 uNoir;
   void main(){vec2 q=gl_FragCoord.xy/uCell,loc=fract(q),uv=(floor(q)+.5)/uGrid;vec4 g=texture2D(tCell,uv);float idx=floor(g.a*64.);
     float m=texture2D(tAtlas,vec2((idx+loc.x)/uN,loc.y)).r;
-    vec3 bg=texture2D(tLit,uv).rgb*.26,bl=texture2D(tBloom,q/uGrid).rgb;bg=mix(bg,mix(vec3(dot(bg,vec3(.3,.59,.11))),bg,.4),uCalme);
+    vec3 bg=texture2D(tLit,uv).rgb*.26,bl=texture2D(tBloom,q/uGrid).rgb;bg=mix(bg,mix(vec3(dot(bg,vec3(.3,.59,.11))),bg,.4),uCalme);bg=mix(bg,mix(vec3(dot(bg,vec3(.3,.59,.11))),bg,uNoir.y),uNoir.x);
     vec3 c=mix(bg,g.rgb,m)+bl*(.45+.9*m);float mx=max(c.r,max(c.g,c.b));   // trop de lumière : la teinte reste, au lieu de virer au blanc
     gl_FragColor=vec4(mx>1.?mix(c/mx,vec3(1.),min(.3,(mx-1.)*.22)):c,1.);}`});
 const postScene=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
@@ -3460,10 +3466,14 @@ const root=$('root');let rot=false;
 const bords={l:0,r:0,t:0,b:0};   // marges à laisser libres, dans le sens du jeu
 function orient(){const w=window.innerWidth,h=window.innerHeight;rot=h>w;root.style.width=(rot?h:w)+'px';root.style.height=(rot?w:h)+'px';root.style.transform=rot?'translateX('+w+'px) rotate(90deg)':'none';
   const c=getComputedStyle($('bords')),v=k=>parseFloat(c['padding'+k])||0,[t,d,b,g]=[v('Top'),v('Right'),v('Bottom'),v('Left')];Object.assign(bords,rot?{l:t,r:b,t:d,b:g}:{l:g,r:d,t,b});for(const k in bords)root.style.setProperty('--s'+k,bords[k]+'px')}
-/* couleurs calmes par défaut ; les vives restent dans les Réglages */
-const couleurs={calmes:true,poser(v){this.calmes=v;postMat.uniforms.uCalme.value=v?1:0;$('stage').classList.toggle('vives',!v)},
-  lire(){try{this.poser(localStorage.getItem('glyphe-couleurs')!=='vives')}catch(e){this.poser(true)}},
-  changer(){this.poser(!this.calmes);try{localStorage.setItem('glyphe-couleurs',this.calmes?'calmes':'vives')}catch(e){}}};
+/* les teintes, au choix dans les Réglages. Par défaut, les éteintes (choix de Flow, 24 déc. 2026) : décor presque gris, la couleur va au héros, aux sorts, à la cible et au danger.
+   noir : part de teinte laissée au décor, puis aux personnages */
+const TEINTES={noir:'Noir et blanc',eteintes:'Éteintes',douces:'Douces',vives:'Vives'};
+const PARTS={noir:[0,.85],eteintes:[.3,.95]};
+const couleurs={teinte:'eteintes',calmes:true,
+  poser(v){this.teinte=TEINTES[v]?v:'eteintes';this.calmes=v!=='vives';postMat.uniforms.uCalme.value=this.calmes?1:0;postMat.uniforms.uNoir.value.set(PARTS[this.teinte]?1:0,...(PARTS[this.teinte]||[1,1]));$('stage').classList.toggle('vives',!this.calmes)},
+  lire(){let v='';try{v=localStorage.getItem('glyphe-couleurs')}catch(e){}this.poser(v);dessinerMini()},
+  changer(){const L=Object.keys(TEINTES);this.poser(L[(L.indexOf(this.teinte)+1)%L.length]);dessinerMini();try{localStorage.setItem('glyphe-couleurs',this.teinte)}catch(e){}}};
 let ui=1;   // grossit l'interface et les textes sur un écran plus haut qu'un téléphone
 const loc=e=>{if(rot)return [e.clientY,window.innerWidth-e.clientX];const r=stage.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
 function resize(){
@@ -3573,7 +3583,8 @@ const lerpA=(a,b,k)=>{let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Ma
 const mini=document.createElement('canvas');mini.width=W;mini.height=H;
 /* face au roi démon, la caméra se décale vers lui pour garder les deux à l'écran */
 function versRoi(){const m=MONDE[ZONE].salle&&!P.dead&&mobs.find(m=>m.d.roi&&!m.dead);return m?clamp((m.ry-P.ry)*.5-1.7,-5.5,0):0}
-function dessinerMini(){const x=mini.getContext('2d'),e=v=>'#'+new THREE.Color().setHSL(...v).getHexString(),th=MONDE[ZONE].theme,so=[th.sol[0],th.sol[1],th.sol[2]+.08],col={0:'#1f5a36',1:'#2a7445',2:'#123a26',3:'#1d4f9c',4:'#7a6b4c',5:'#1f5a36',6:'#8087ad',7:'#4a4e68',8:'#b8946a'};if(th.vive)col[3]='#c8501c';else if(MONDE[ZONE].terres)col[3]='#1c1430';col[0]=col[5]=e(so);col[1]=e([so[0],so[1],so[2]+.07]);col[2]=e([th.feuille[0]+.05,.4,so[2]-.06]);for(let i=0;i<W*H;i++){x.fillStyle=MONDE[ZONE].salle&&MURS.has(i)?'#120c16':col[map[i]];x.fillRect(i%W,(i/W)|0,1,1)}for(const p of PASSAGES){x.fillStyle='#7affe0';x.fillRect(p.x-1,p.y-1,3,3)}}
+function dessinerMini(){const x=mini.getContext('2d'),e=v=>'#'+new THREE.Color().setHSL(...v).getHexString(),th=MONDE[ZONE].theme,so=[th.sol[0],th.sol[1],th.sol[2]+.08],col={0:'#1f5a36',1:'#2a7445',2:'#123a26',3:'#1d4f9c',4:'#7a6b4c',5:'#1f5a36',6:'#8087ad',7:'#4a4e68',8:'#b8946a'};if(th.vive)col[3]='#c8501c';else if(MONDE[ZONE].terres)col[3]='#1c1430';col[0]=col[5]=e(so);col[1]=e([so[0],so[1],so[2]+.07]);col[2]=e([th.feuille[0]+.05,.4,so[2]-.06]);for(let i=0;i<W*H;i++){x.fillStyle=MONDE[ZONE].salle&&MURS.has(i)?'#120c16':col[map[i]];x.fillRect(i%W,(i/W)|0,1,1)}if(PARTS[couleurs.teinte]){const q=PARTS[couleurs.teinte][0],d=x.getImageData(0,0,W,H),a=d.data;for(let i=0;i<a.length;i+=4){const g=a[i]*.3+a[i+1]*.59+a[i+2]*.11;for(let k=0;k<3;k++)a[i+k]=g+(a[i+k]-g)*q}x.putImageData(d,0,0)}
+  for(const p of PASSAGES){x.fillStyle='#7affe0';x.fillRect(p.x-1,p.y-1,3,3)}}
 dessinerMini();
 function sync(t,dt){
   if(P.apercu){const n=(t%1.5)/.62;P.swingD=.62;P.swing=n<1?.62*(1-n):0}   // création : la classe choisie montre son attaque
@@ -3871,7 +3882,7 @@ function openSheet(kind){if(kind!=='reglages')aZero=false;
   }else if(kind==='talents'){h=ficheTalents()
   }else if(kind==='reglages'){
     const b=(a,t)=>'<button class="go" data-act="'+a+'">'+t+'</button>';
-    h='<h2>RÉGLAGES</h2><div class="cols">'+li('loupe','#ffc857','Zoom',ZOOMS[zoom.rang()][0]+', ou à deux doigts',b('zoom','Changer'))+li('son','#5ee6ff','Son',mute?'Coupé':'Actif',b('son',mute?'Remettre':'Couper'))+(adresseServeur()?li('main','#8affe8','Jouer à plusieurs',distant?'Salle '+salon.code:'De 2 à 4 joueurs',b('salle','Ouvrir')):'')+li('cristal','#8fb0ff','Image',image.nom(),b('image','Changer'))+li('goutte','#e8e6df','Couleurs',couleurs.calmes?'Calmes':'Vives',b('couleurs','Changer'))+li('eclair','#4fbf8b','Mesure de fluidité',perf.on?'Affichée':'Masquée',b('perf',perf.on?'Masquer':'Afficher'))+(document.fullscreenEnabled?li('carte','#c79bff','Plein écran',document.fullscreenElement?'Actif':'Masque les barres',b('plein',document.fullscreenElement?'Quitter':'Activer')):'')+li('tete','#f0c4a4','Apparence','Visage, cheveux, nom',b('apparence','Changer'))+li('etoile','#ffe08a','Partie d\'essai',P.essai?'En cours : rien n\'est enregistré':'Tester les hautes classes et l\'aura',P.essai?b('finessai','Quitter'):b('essais','Ouvrir'))+li('tourbillon','#ff5d5d','Recommencer de zéro',aZero?'Ton héros sera effacé pour toujours':'Efface la partie, sur cet appareil',b('zero',aZero?'Oui, effacer':'Effacer'))+(COMMUNAUTE?li('coeur','#ff9ad8','Communauté','Parler avec les autres joueurs','<a class="go" target="_blank" rel="noopener" href="'+COMMUNAUTE+'">Rejoindre</a>'):'')+'</div><div class="partage"><claude-share></claude-share><claude-comment></claude-comment></div>';
+    h='<h2>RÉGLAGES</h2><div class="cols">'+li('loupe','#ffc857','Zoom',ZOOMS[zoom.rang()][0]+', ou à deux doigts',b('zoom','Changer'))+li('son','#5ee6ff','Son',mute?'Coupé':'Actif',b('son',mute?'Remettre':'Couper'))+(adresseServeur()?li('main','#8affe8','Jouer à plusieurs',distant?'Salle '+salon.code:'De 2 à 4 joueurs',b('salle','Ouvrir')):'')+li('cristal','#8fb0ff','Image',image.nom(),b('image','Changer'))+li('goutte','#e8e6df','Couleurs',TEINTES[couleurs.teinte],b('couleurs','Changer'))+li('eclair','#4fbf8b','Mesure de fluidité',perf.on?'Affichée':'Masquée',b('perf',perf.on?'Masquer':'Afficher'))+(document.fullscreenEnabled?li('carte','#c79bff','Plein écran',document.fullscreenElement?'Actif':'Masque les barres',b('plein',document.fullscreenElement?'Quitter':'Activer')):'')+li('tete','#f0c4a4','Apparence','Visage, cheveux, nom',b('apparence','Changer'))+li('etoile','#ffe08a','Partie d\'essai',P.essai?'En cours : rien n\'est enregistré':'Tester les hautes classes et l\'aura',P.essai?b('finessai','Quitter'):b('essais','Ouvrir'))+li('tourbillon','#ff5d5d','Recommencer de zéro',aZero?'Ton héros sera effacé pour toujours':'Efface la partie, sur cet appareil',b('zero',aZero?'Oui, effacer':'Effacer'))+(COMMUNAUTE?li('coeur','#ff9ad8','Communauté','Parler avec les autres joueurs','<a class="go" target="_blank" rel="noopener" href="'+COMMUNAUTE+'">Rejoindre</a>'):'')+'</div><div class="partage"><claude-share></claude-share><claude-comment></claude-comment></div>';
   }else if(kind==='salle'){h=ficheSalle()
   }else if(kind==='gens'){h=ficheGens()
   }else if(kind==='quetes'){h=ficheQuetes()
@@ -4652,7 +4663,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='80220a980ec6';let occupe=false;
+<script>(()=>{const V='b03eb8e89544';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
