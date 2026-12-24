@@ -594,7 +594,7 @@ const zoom={v:14,cible:14,MIN:4.4,MAX:21,
 const stat=k=>P.st[k]+bonus(k)+(k==='AGI'?effet('aile'):k==='FOR'||k==='INT'||k==='DEX'?effet('beni'):0)+bon(k)+(k==='AGI'?nc('vent'):k==='DEX'?nc('oeil'):0);
 const maxHp=()=>{const l=P.lvl;return Math.round((35+l*5+JOBS[P.job].pv*l*(l+1)/2)*(1+stat('VIT')/100)*(1+nc('endurance')*.04+nc('foi')*.03+nc('refrain')*.03+nc('portefaix')*.03+bon('pv'))*(P.haut?1+PARCOURS.vie:1)+stat('VIT')*2+bonus('hp'))};
 const maxSp=()=>Math.round((12+P.lvl*JOBS[P.job].pm)*(1+stat('INT')/100)*(1+nc('esprit')*.04+nc('priere')*.05)*(P.haut?1+PARCOURS.vie:1)+bonus('sp'));
-const defense=()=>bonus('def')+nc('cuir'),critique=()=>(1+stat('CHA')*.3+bonus('crit')+effet('crit')+nc('flot')+bon('crit'))/100,forceCrit=()=>1.4+nc('cible')*.12,portee=()=>JOBS[P.job].range+(metier()==='Archer'?Math.floor(nc('oeil')/4):0);
+const defense=()=>bonus('def')+nc('cuir'),critique=()=>(1+stat('CHA')*.3+bonus('crit')+effet('crit')+nc('flot')+bon('crit'))/100,forceCrit=()=>1.4+nc('cible')*.12,portee=()=>JOBS[P.job].range+(metier()==='Archer'?Math.floor(nc('oeil')/4):Math.floor(nc('canonlong')/5));
 const need=l=>Math.round(18*Math.pow(l,1.7)*palier(DUR.xp,l,12)*(P.haut?PARCOURS.xp:1));
 const atkDelay=()=>Math.max(.28,DELAI[typeArme()]*(1-(stat('AGI')*4+stat('DEX'))/1000)*(1-effet('vite'))*(1-bon('vit')));
 const baseDmg=()=>(mage()?magie()*(1+nc('litanie')*.02):forceStat()+forceArme())*(1+effet('force')+effet('grav')+effet('mortel'));
@@ -968,10 +968,10 @@ function forger(id,h){if(!forgeable(id)||!P.inv.includes(id)||amelio(id)>=10)ret
   P.inv.splice(P.inv.indexOf(id),1);delete P.objets[id];for(const k in P.eq)if(P.eq[k]===id)P.eq[k]=null;return 'casse'}
 /* --- valeurs du héros --- */
 const carre=(v,n)=>Math.floor(v/n)**2;
-const forceStat=()=>{const F=stat('FOR'),D=stat('DEX'),c=Math.floor(stat('CHA')/5);return metier()==='Archer'?D+carre(D,10)+Math.floor(F/5)+c:F+carre(F,10)+Math.floor(D/5)+c};
+const forceStat=()=>{const F=stat('FOR'),D=stat('DEX'),c=Math.floor(stat('CHA')/5);return metier()==='Archer'||metier()==='Tirepoudre'?D+carre(D,10)+Math.floor(F/5)+c:F+carre(F,10)+Math.floor(D/5)+c};
 const forceArme=()=>{const a=P.eq.arme;return bonus('atk')+(a?amelio(a)*parPlus[rang(a)]:0)+nc('lame')*4+(nc('archet')+nc('crocs')+nc('finelame')+nc('metal'))*4+nc('poingsfer')*5+bon('atk')};
 const magie=()=>{const I=stat('INT'),a=P.eq.arme;return I+(carre(I,7)+carre(I,5))/2+bonus('mag')+bon('mag')+(nc('savoir')+nc('clarte'))*3+(a&&typeArme()==='baton'?amelio(a)*parPlus[rang(a)]:0)};
-const mage=()=>metier()==='Mage'||metier()==='Sourcier'&&!estJob('Ascète');
+const mage=()=>metier()==='Mage'||metier()==='Sourcier'&&!estJob('Ascète')||estJob('Passâme');
 const precision=()=>P.lvl+stat('DEX')+bonus('prec')+nc('metal')*2,esquive=()=>P.lvl+stat('AGI')+bonus('esq')+nc('leste')*3+nc('flot')*2+bon('esq'),parfaite=()=>1+stat('CHA')/10;
 const defVit=()=>Math.floor(stat('VIT')*.8)+nc('egard')*2,resist=k=>cartesPortees().reduce((s,c)=>s+(c.res&&c.res[k]||0),resVille(k));
 const incant=id=>{const c=COMP[id];return c.inc?c.inc(nc(id))*Math.max(0,1-stat('DEX')/150)*(1-nc('elan')*.05)*(1-nc('canal')*.04)*(1-bon('inc'))*(1-effet('hymne')):0};
@@ -981,7 +981,7 @@ const touche=m=>clamp(80+precision()-m.d.esq,5,100)/100,toucheMob=(m,nb)=>clamp(
 function degats(m,brut,crit,id){const c=id?COMP[id]:null,mg=c&&c.mag!==undefined?c.mag:mage(),el=(c&&c.el)||(c&&c.mag?'neutre':elArme()),ef=contreElement(el,elMob(m));let d=brut;
   if(!mg){const s=forceStat(),w=forceArme();d*=(s+w*TAILLE[typeArme()][GABARIT[m.d.gab]])/Math.max(1,s+w);
     const g={};for(const q of cartesPortees())for(const k in q.contre||{})g[k]=(g[k]||0)+q.contre[k];for(const k of [m.d.race,m.d.gab,elMob(m),m.d.boss?'boss':''])if(g[k])d*=1+g[k]/100}
-  if(m.d.race==='bete')d*=1+(nc('bestiaire')+nc('traque'))*.04;if(m.d.race==='plante')d*=1+nc('traque')*.04;if(m.d.gab==='grand'&&!mg)d*=1+nc('poigne')*.05;
+  if(m.d.race==='bete')d*=1+(nc('bestiaire')+nc('traque'))*.04;if(m.d.race==='plante')d*=1+nc('traque')*.04;if(m.d.gab==='grand'&&!mg)d*=1+nc('poigne')*.05+nc('gibier')*.04;
   if(m.fragT>0)d*=1+m.frag;
   d*=ef;if(!(c&&c.brut)&&(!crit||id)){const D=mg?m.d.mdf:m.d.def;d=d*(1-Math.min(80,D)/100)-m.d.niv*(mg?.15:.3)}
   return {d:ef===0?0:Math.max(1,Math.round(d)),ef,el,mg}}
@@ -993,10 +993,10 @@ function gagner(xp,jx){if(effet('repos')){xp=Math.round(xp*(1+effet('repos')/100
 /* la mort coûte une part du niveau en cours, jamais un niveau ni un objet ; les débutants n'y perdent rien */
 function perdreXp(){if(P.essai||P.job==='Novice'||P.lvl<DUR.mortNiv)return 0;const n=Math.min(P.xp,Math.round(need(P.lvl)*DUR.mort));P.xp-=n;return n}
 /* dépense les points de stats selon la classe */
-function repartir(){const S={'Épéiste':['FOR','DEX','VIT','AGI'],Mage:['INT','DEX','VIT'],Archer:['DEX','AGI','CHA','VIT'],Novice:['FOR','AGI','VIT','DEX'],Sourcier:['INT','DEX','VIT'],Larron:['FOR','AGI','DEX','CHA'],Colporteur:['FOR','VIT','DEX','AGI'],'Ascète':['FOR','AGI','DEX','VIT']}[estJob('Ascète')?'Ascète':metier()];for(let g=0;g<700;g++)monterStat(S[g%7<3?0:g%7<5?1:g%7<6?2:S.length-1])}
+function repartir(){const S={'Épéiste':['FOR','DEX','VIT','AGI'],Mage:['INT','DEX','VIT'],Archer:['DEX','AGI','CHA','VIT'],Novice:['FOR','AGI','VIT','DEX'],Sourcier:['INT','DEX','VIT'],Larron:['FOR','AGI','DEX','CHA'],Colporteur:['FOR','VIT','DEX','AGI'],'Ascète':['FOR','AGI','DEX','VIT'],Tirepoudre:['DEX','AGI','CHA','VIT'],Voltigeur:['FOR','AGI','DEX','VIT']}[estJob('Ascète')?'Ascète':estJob('Passâme')?'Mage':metier()];for(let g=0;g<700;g++)monterStat(S[g%7<3?0:g%7<5?1:g%7<6?2:S.length-1])}
 const PREMIERES=['Épéiste','Mage','Archer','Sourcier','Larron','Colporteur'];
 const evolutions=()=>P.job==='Novice'?(P.jl<10?[]:P.haut?[metier(P.voie)]:PREMIERES):superieure()||P.jl<JOB_CHANGE?[]:Object.keys(JOBS).filter(j=>JOBS[j].base===P.job&&(P.haut?JOBS[j].haute===P.voie:!JOBS[j].haute));
-function changerMetier(j){if(!evolutions().includes(j))return false;P.acquis+=P.jl-1+(P.job==='Novice'?1:0);P.job=j;P.jl=1;P.jx=0;if(estJob('Ascète')){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl)}doter(j);initComp();return true}
+function changerMetier(j){if(!evolutions().includes(j))return false;P.acquis+=P.jl-1+(P.job==='Novice'?1:0);P.job=j;P.jl=1;P.jx=0;if(estJob('Ascète')||estJob('Passâme')){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl)}doter(j);initComp();return true}
 /* une partie d'avant ce système : stats rendues, niveau de métier déduit, cartes posées sur l'équipement porté */
 function convertir(){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl);if(P.job==='Novice'){P.jl=Math.min(10,P.lvl*3);P.acquis=0}else{P.jl=clamp(P.lvl,1,50);P.acquis=10}P.jx=0;for(const c of P.cards.slice()){const id=portees().find(i=>vaCarte(c,i));if(id)inserer(c,id)}}
 
@@ -1117,7 +1117,7 @@ Object.assign(COMP,{
 Object.assign(DEBUT,{Brisemonde:'perce',Hautelune:'ricochet',Cataclyste:'gravite',Archirune:'prison',Hautregard:'faille',Maestral:'crescendo','Séraphin':'verdict',Ascendant:'tigre',Nuitlame:'minuit',Insaisissable:'sosies','Maîtreforge':'convoi',Philosophal:'regale'});
 /* somme de ce qu'ajoutent les passifs marqués « bon » */
 const BONS=Object.keys(COMP).filter(k=>COMP[k].bon);
-const bon=k=>{let s=0;for(const id of BONS){const n=P.comp[id];if(n&&COMP[id].bon[k])s+=n*COMP[id].bon[k]}return s};
+const bon=k=>{let s=0;for(const id of BONS){const n=P.comp[id];if(n&&COMP[id].bon[k])s+=n*COMP[id].bon[k]}return /^[A-Z]/.test(k)?Math.floor(s):s};
 
 /* --- tenues des hautes classes : l'armure et une cape ou une coiffe, reçues au changement de classe --- */
 (function(){const T=(j,i,o)=>Object.assign({},TENUES[j][i],o),A=(id,nom,b,v,j)=>piece(id,'armure',nom,b,v,{pour:[j]}),E='Épéiste';
@@ -1199,6 +1199,145 @@ function renaitre(){if(!peutRenaitre())return false;Object.assign(P,{voie:P.job,
 GENS.voies=Object.assign({id:'voies',nom:'Orsane',role:'Maître des voies',x:21,y:26,metier:'voies',dit:'Tout le monde arrive ici sans savoir quoi devenir. C\'est la meilleure façon d\'arriver.',
   look:{s:1,c1:'#6a7a5a',c2:'#3c4636',c3:'#e8dcb0',cape:'#4a5640',chev:'#d8d4c8',coupe:'long',peau:'#b97a50',robe:1}},{ville:'clairval'});
 MONDE.clairval.gens=[GENS.voies];if(ZONE==='clairval')placerGens(MONDE.clairval);
+
+/* ================= Deux premières classes de plus : la poudre et les jambes =================
+   Règles et données, sans affichage. Noms PROVISOIRES : ils se changent ici.
+   Tirepoudre : tire de loin, mise des pièces. Devient Barilleur (deux pistolets) ou Longuemire (fusil).
+   Voltigeur : se bat aux pieds. Devient Foulastre (soleil, lune, étoiles) ou Passâme (magie des âmes). */
+Object.assign(JOBS,{
+  Tirepoudre:{range:5,col:'#e8b878',glyph:'¬',pv:.45,pm:2.2,desc:'Pistolets et fusils. Mise des pièces pour tirer plus fort.'},
+  Voltigeur:{range:1,col:'#f0dca8',glyph:'λ',pv:.62,pm:2.5,desc:'Tout dans les jambes. Coups de pied enchaînés et grands sauts.'},
+  Barilleur:{base:'Tirepoudre',range:5,col:'#ffc070',glyph:'¬',pv:.85,pm:4.5,desc:'Deux pistolets, un déluge de plomb, et la chance avec.'},
+  Longuemire:{base:'Tirepoudre',range:7,col:'#a8c0d8',glyph:'⌖',pv:.8,pm:5,desc:'Un fusil, une balle. Personne ne tire de plus loin.'},
+  Foulastre:{base:'Voltigeur',range:1,col:'#ffb860',glyph:'✺',pv:1.25,pm:4,desc:'Frappe avec le soleil, la lune et les étoiles.'},
+  'Passâme':{base:'Voltigeur',range:4,col:'#8fd8d0',glyph:'∞',pv:.65,pm:8,desc:'Parle aux âmes, et les lance. Dégâts selon INT.'}
+});
+PREMIERES.push('Tirepoudre','Voltigeur');
+haute('Dansepoudre','Barilleur','#ffd08a','¬','pistolet','Tire en tournant, et joue toutes ses pièces d\'un coup.');
+haute('Percenuit','Longuemire','#c4d8f0','⌖','mire','Une marque sur la cible, et un obus qui tombe du ciel.');
+haute('Zénithal','Foulastre','#ffcf70','✺','astre','Tombe comme un astre. Le sol s\'en souvient.');
+haute('Guidâme','Passâme','#b0f0e4','∞','flamme','Un cortège d\'âmes ouvre la route, et une autre veille.');
+/* pièces misées : cinq au plus, chaque tir en dépense une */
+const MISE={max:5,gain:1.35,temps:180};
+const misees=()=>effet('pieces');
+Object.assign(COMP,{
+  // Tirepoudre
+  triple:{nom:'Triple détente',signe:'∴',classe:'Tirepoudre',type:'a',max:10,portee:6,pm:n=>6+n,cd:()=>2.2,val:n=>.55+n*.085,dit:n=>'3 balles à '+pc(.55+n*.085)+'. Joue une pièce misée'},
+  pile:{nom:'Pile ou face',signe:'¢',classe:'Tirepoudre',type:'a',max:5,soi:true,pm:()=>4,cd:()=>1.6,val:n=>.45+n*.1,dit:n=>pc(.45+n*.1)+' de chances de miser une pièce, 5 au plus. Une pièce : +35 % sur un talent de tir'},
+  decharge:{nom:'Décharge',signe:'◁',classe:'Tirepoudre',type:'a',max:10,portee:3,req:{triple:3},pm:n=>8+n,cd:()=>4,val:n=>1.3+n*.17,dit:n=>'De près, tout devant toi à '+pc(1.3+n*.17)+', repousse de 3 cases'},
+  poudrefine:{nom:'Poudre fine',signe:'∵',classe:'Tirepoudre',type:'p',max:10,bon:{atk:4},dit:n=>'+'+n*4+' d\'attaque'},
+  barillet:{nom:'Barillet huilé',signe:'‖',classe:'Tirepoudre',type:'p',max:10,dit:n=>n*4+' % de chances de tirer deux fois'},
+  canonlong:{nom:'Canon long',signe:'—',classe:'Tirepoudre',type:'p',max:10,bon:{DEX:.5},dit:n=>'+'+Math.floor(n/5)+' case de portée, +'+Math.floor(n/2)+' DEX'},
+  // Voltigeur
+  talon:{nom:'Talon tombant',signe:'↧',classe:'Voltigeur',type:'a',max:10,portee:1,pm:n=>6+n,cd:()=>2.4,val:n=>1.5+n*.17,dit:n=>pc(1.5+n*.17)+', assomme'},
+  trombe:{nom:'Trombe',signe:'↻',classe:'Voltigeur',type:'a',max:10,portee:1,req:{talon:3},pm:n=>9+n,cd:()=>4,val:n=>1.1+n*.14,dit:n=>'Tout autour de toi à '+pc(1.1+n*.14)},
+  revers:{nom:'Coup de revers',signe:'↷',classe:'Voltigeur',type:'a',max:10,portee:1,req:{talon:3},pm:n=>8+n,cd:()=>3,val:n=>1.3+n*.16,dit:n=>'Devant toi à '+pc(1.3+n*.16)+', repousse de 2 cases'},
+  plongeon:{nom:'Saut plongeant',signe:'↘',classe:'Voltigeur',type:'a',max:10,portee:7,req:{revers:3},pm:n=>10+n,cd:()=>4,val:n=>1.3+n*.18,dit:n=>'Bondit jusqu\'à 7 cases et tombe à '+pc(1.3+n*.18)},
+  cadence:{nom:'Enchaînement',signe:'»',classe:'Voltigeur',type:'p',max:10,req:{talon:1},dit:n=>n*3+' % de chances qu\'une attaque simple déclenche un coup de pied appris'},
+  jarret:{nom:'Jarrets d\'acier',signe:'Π',classe:'Voltigeur',type:'p',max:10,bon:{atk:4},dit:n=>'+'+n*4+' d\'attaque'},
+  soufflecourt:{nom:'Souffle calme',signe:'≈',classe:'Voltigeur',type:'p',max:10,bon:{pv:.015,esq:1},dit:n=>'+'+(n*1.5).toString().replace('.',',')+' % de PV, +'+n+' d\'esquive'},
+  // Barilleur
+  vidange:{nom:'Barillet vidé',signe:'⁙',classe:'Barilleur',type:'a',max:10,portee:7,req:{triple:5},pm:n=>14+n,cd:()=>3.5,val:n=>.62+n*.095,dit:n=>'6 balles à '+pc(.62+n*.095)+'. Joue une pièce misée'},
+  deluge:{nom:'Déluge de plomb',signe:'✲',classe:'Barilleur',type:'a',max:10,soi:true,req:{decharge:5},pm:n=>22+n*2,cd:()=>7,val:n=>.42+n*.075,dit:n=>'8 salves tout autour de toi, sur 3 cases, à '+pc(.42+n*.075)},
+  echauffe:{nom:'Canons brûlants',signe:'♨',classe:'Barilleur',type:'a',max:10,soi:true,req:{barillet:3},pm:n=>20+n*2,cd:()=>6,val:n=>.12+n*.018,duree:n=>30+n*6,dit:n=>'Attaque '+pc(.12+n*.018)+' plus vite, '+(30+n*6)+' s'},
+  deuxmains:{nom:'Des deux mains',signe:'∥',classe:'Barilleur',type:'p',max:10,bon:{crit:1,vit:.01},dit:n=>'+'+n+' % de critiques, attaque '+n+' % plus vite'},
+  veinard:{nom:'Veine',signe:'✧',classe:'Barilleur',type:'p',max:10,dit:n=>n*3+' % de chances de miser une pièce à chaque tir réussi'},
+  // Longuemire
+  affut:{nom:'Tir à l\'affût',signe:'⌖',classe:'Longuemire',type:'a',max:10,mag:false,portee:10,inc:()=>1.2,req:{triple:5},pm:n=>14+n*2,cd:()=>3.5,val:n=>3.2+n*.58,dit:n=>'Vise, puis une seule balle à '+pc(3.2+n*.58)+'. Joue une pièce misée'},
+  perforante:{nom:'Balle d\'acier',signe:'➝',classe:'Longuemire',type:'a',max:10,brut:true,portee:9,req:{affut:3},pm:n=>14+n,cd:()=>4,val:n=>1.5+n*.25,dit:n=>'Traverse 10 cases à '+pc(1.5+n*.25)+', ignore la défense'},
+  mitraille:{nom:'Gerbe de mitraille',signe:'⋔',classe:'Longuemire',type:'a',max:10,portee:5,req:{decharge:5},pm:n=>14+n,cd:()=>4,val:n=>1.5+n*.25,dit:n=>'Un cône de 5 cases à '+pc(1.5+n*.25)},
+  longuevue:{nom:'Longue-vue',signe:'◎',classe:'Longuemire',type:'p',max:10,bon:{DEX:1,crit:.5},dit:n=>'+'+n+' DEX, +'+Math.floor(n/2)+' % de critiques'},
+  gibier:{nom:'Gros gibier',signe:'▲',classe:'Longuemire',type:'p',max:10,dit:n=>'+'+n*4+' % contre les grands monstres'},
+  // Foulastre
+  solaire:{nom:'Ronde du soleil',signe:'☼',classe:'Foulastre',type:'a',max:10,el:'feu',portee:2,req:{trombe:5},pm:n=>16+n,cd:()=>4,val:n=>1.7+n*.28,dit:n=>'Un cercle de feu sur 2 cases à '+pc(1.7+n*.28)},
+  lunaire:{nom:'Croissant de lune',signe:'☾',classe:'Foulastre',type:'a',max:10,el:'eau',portee:4,req:{revers:5},pm:n=>14+n,cd:()=>3,val:n=>2.2+n*.36,dit:n=>'Une lame froide devant toi, sur 5 cases, à '+pc(2.2+n*.36)},
+  stellaire:{nom:'Sept étoiles',signe:'✶',classe:'Foulastre',type:'a',max:10,el:'sacre',portee:1,req:{talon:5},pm:n=>16+n*2,cd:()=>3.5,val:n=>.55+n*.085,dit:n=>'7 coups de pied à '+pc(.55+n*.085)},
+  chaleur:{nom:'Chaleur du jour',signe:'○',classe:'Foulastre',type:'p',max:10,bon:{atk:3,pv:.01},dit:n=>'+'+n*3+' d\'attaque, +'+n+' % de PV'},
+  carteciel:{nom:'Carte du ciel',signe:'⁂',classe:'Foulastre',type:'p',max:10,bon:{AGI:1,crit:.5},dit:n=>'+'+n+' AGI, +'+Math.floor(n/2)+' % de critiques'},
+  // Passâme
+  traitdame:{nom:'Trait d\'âme',signe:'↝',classe:'Passâme',type:'a',max:10,mag:true,el:'spectre',portee:7,inc:()=>.5,pm:n=>10+n,cd:()=>2,val:n=>1.6+n*.27,dit:n=>'Une âme lancée à '+pc(1.6+n*.27)},
+  ronde:{nom:'Ronde des âmes',signe:'❂',classe:'Passâme',type:'a',max:10,mag:true,el:'spectre',portee:6,inc:()=>.8,req:{traitdame:5},pm:n=>20+n*2,cd:()=>5,val:n=>.6+n*.1,dit:n=>'6 âmes frappent la cible et ses voisins à '+pc(.6+n*.1)},
+  lien:{nom:'Lien des âmes',signe:'⋈',classe:'Passâme',type:'a',max:10,soi:true,allie:true,req:{traitdame:3},pm:n=>18+n*2,cd:()=>9,val:n=>.12+n*.022,dit:n=>'Rend '+pc(.12+n*.022)+' des PV, et +10 % de dégâts pendant 20 s'},
+  oreille:{nom:'Oreille des absents',signe:'○',classe:'Passâme',type:'p',max:10,bon:{mag:4},dit:n=>'+'+n*4+' de magie'},
+  veillee:{nom:'Veillée',signe:'≈',classe:'Passâme',type:'p',max:10,bon:{sp:.03,INT:.5},dit:n=>'+'+n*3+' % de PM, +'+Math.floor(n/2)+' INT'},
+  // Dansepoudre
+  valse:{nom:'Valse des canons',signe:'✻',classe:'Dansepoudre',type:'a',max:10,soi:true,req:{deluge:5},pm:n=>28+n*3,cd:()=>9,val:n=>.6+n*.11,dit:n=>'10 salves en tournant, sur 4 cases, à '+pc(.6+n*.11)+'. Tu peux courir'},
+  tapis:{nom:'Tapis',signe:'$',classe:'Dansepoudre',type:'a',max:10,portee:8,req:{pile:5},pm:n=>20+n*2,cd:()=>5,val:n=>2.2+n*.42,dit:n=>'Un tir à '+pc(2.2+n*.42)+', et +50 % par pièce misée. Les joue toutes'},
+  aubaine:{nom:'Aubaine',signe:'✧',classe:'Dansepoudre',type:'p',max:10,bon:{CHA:1,crit:.5},dit:n=>'+'+n+' CHA, +'+Math.floor(n/2)+' % de critiques'},
+  // Percenuit
+  obus:{nom:'Obus de minuit',signe:'●',classe:'Percenuit',type:'a',max:10,mag:false,brut:true,portee:10,inc:()=>1,req:{mitraille:5},pm:n=>30+n*3,cd:()=>8,val:n=>2+n*.42,dit:n=>'Tombe du ciel sur 3 cases à '+pc(2+n*.42)+', ignore la défense'},
+  marque:{nom:'Marque du tireur',signe:'✕',classe:'Percenuit',type:'a',max:10,portee:10,req:{affut:5},pm:n=>16+n,cd:()=>10,val:n=>1+n*.12,dit:n=>pc(1+n*.12)+', et la cible reçoit '+(12+n*2)+' % de dégâts en plus 12 s'},
+  silence:{nom:'Grand silence',signe:'○',classe:'Percenuit',type:'p',max:10,bon:{atk:4,inc:.03},dit:n=>'+'+n*4+' d\'attaque, vise '+n*3+' % plus vite'},
+  // Zénithal
+  zenith:{nom:'Zénith',signe:'✹',classe:'Zénithal',type:'a',max:10,el:'feu',portee:8,req:{solaire:5},pm:n=>30+n*3,cd:()=>6,val:n=>3+n*.6,dit:n=>'Bondit très haut et tombe comme un astre : '+pc(3+n*.6)+', la moitié sur 3 cases'},
+  eclipse:{nom:'Éclipse',signe:'◑',classe:'Zénithal',type:'a',max:10,soi:true,req:{lunaire:3},pm:n=>26+n*3,cd:()=>25,val:n=>.12+n*.035,duree:n=>30+n*4,dit:n=>'+'+pc(.12+n*.035)+' de dégâts, attaque 20 % plus vite, '+(30+n*4)+' s'},
+  orbite:{nom:'Orbite',signe:'◌',classe:'Zénithal',type:'p',max:10,bon:{FOR:1,esq:1},dit:n=>'+'+n+' FOR, +'+n+' d\'esquive'},
+  // Guidâme
+  cortege:{nom:'Cortège',signe:'≋',classe:'Guidâme',type:'a',max:10,mag:true,el:'spectre',portee:8,inc:()=>.9,req:{ronde:5},pm:n=>30+n*3,cd:()=>6,val:n=>2.2+n*.46,dit:n=>'Les âmes passent sur 9 cases, à '+pc(2.2+n*.46)},
+  rive:{nom:'L\'autre rive',signe:'∩',classe:'Guidâme',type:'a',max:10,soi:true,allie:true,req:{lien:5},pm:n=>28+n*3,cd:()=>14,val:n=>.12+n*.022,duree:n=>30+n*5,dit:n=>'-'+pc(.12+n*.022)+' de dégâts reçus pendant '+(30+n*5)+' s'},
+  memoire:{nom:'Mémoire longue',signe:'¶',classe:'Guidâme',type:'p',max:10,bon:{mag:3,cout:.02},dit:n=>'+'+n*3+' de magie, talents '+n*2+' % moins chers en PM'}
+});
+for(const k in COMP)if(COMP[k].bon&&!BONS.includes(k))BONS.push(k);
+Object.assign(DEBUT,{Tirepoudre:'triple',Voltigeur:'talon',Barilleur:'vidange',Longuemire:'affut',Foulastre:'solaire','Passâme':'traitdame',Dansepoudre:'valse',Percenuit:'obus','Zénithal':'zenith','Guidâme':'cortege'});
+
+/* --- tenues, armes et jambières --- */
+Object.assign(TENUES,{
+  Tirepoudre:[
+    {nom:'Poussière',c1:'#9a6a44',c2:'#5a3a28',c3:'#f0d8a8',cuir:'#4a2e1e',metal:'#c8bca8',cape:'#7a5236',chev:'#6a4028',pant:'#4a4a5a',coupe:'court',chapeau:'route',foulard:'#a83c34',epaules:4,arme:'pistolets'},
+    {nom:'Braconnier',c1:'#5a6a4a',c2:'#343e30',c3:'#e0c890',cuir:'#4a3422',metal:'#b8b0a0',cape:null,chev:'#6a4028',pant:'#3c3a34',coupe:'court',epaules:4,foulard:'#c8a04a',arme:'tromblon'},
+    {nom:'Nuit d\'acier',c1:'#2c3444',c2:'#1a2030',c3:'#c8d8f0',cuir:'#2a2428',metal:'#8a9ab4',cape:'#242c3c',chev:'#6a4028',pant:'#20242e',coupe:'court',epaules:3,arme:'fusil',lueur:'#a8d0ff'}],
+  Voltigeur:[
+    {nom:'Salle blanche',c1:'#f4eee0',c2:'#d8d0c0',c3:'#2c2a30',cuir:'#2c2a30',metal:'#c8bca0',cape:null,chev:'#2c2430',pant:'#ece4d4',coupe:'queue',chapeau:'bandeau',arme:'jambieres'},
+    {nom:'Ceinture rouge',c1:'#c8503c',c2:'#f0e8d8',c3:'#fff0d0',cuir:'#5a2a20',metal:'#e0b860',cape:null,chev:'#2c2430',pant:'#f0e8d8',coupe:'queue',foulard:'#f0e8d8',arme:'jambieres'},
+    {nom:'Dernier dan',c1:'#2a2834',c2:'#1a1822',c3:'#ffd070',cuir:'#1c1a22',metal:'#e8c060',cape:null,chev:'#2c2430',pant:'#24222c',coupe:'queue',foulard:'#d8a03c',epaules:4,arme:'jambieres',lueur:'#ffcf70'}]});
+(function(){const S=(j,i)=>TENUES[j][i],T=(j,i,o)=>Object.assign({},TENUES[j][i],o),G='Tirepoudre',V='Voltigeur',B=['golem','aieul','cerf','givrelin'],tete=o=>{const v=Object.assign({},o);delete v.chev;delete v.coupe;return v};
+  piece('a-poussiere','armure','Manteau de poussière',{def:3,DEX:1},S(G,0),{pour:[G],prix:250});
+  piece('a-braco','armure','Veste de braconnier',{def:5,DEX:2,prec:5},S(G,1),{pour:[G],prix:1100});
+  piece('a-acier','armure','Manteau d\'acier fin',{def:6,DEX:4,crit:4},S(G,2),{pour:[G],pris:B});
+  piece('w-pistolets','arme','Pistolets de route',{atk:22},S(G,0),{pour:[G],prix:60,nw:1});
+  piece('w-tromblon','arme','Tromblon',{atk:60},S(G,1),{pour:[G],prix:1000,nw:3});
+  piece('w-fusil','arme','Fusil de nuit',{atk:104,DEX:2},S(G,2),{pour:[G],pris:B,nw:4,el:'ombre'});
+  piece('w-duo','arme','Pistolets jumeaux',{atk:58,AGI:2},T(G,0,{metal:'#e8c878',c3:'#ffe0a0',cuir:'#6a2c20'}),{pour:['Barilleur'],nw:3});
+  piece('w-duo-or','arme','Pistolets d\'aurore',{atk:98,crit:6},T(G,0,{metal:'#ffe0a0',c3:'#ffffff',cuir:'#8a3c28',lueur:'#ffc060'}),{pour:['Barilleur'],nw:4,el:'feu',pris:B});
+  piece('w-longue','arme','Longue mire',{atk:70,DEX:1},T(G,2,{metal:'#a8a090',c3:'#e0c890',lueur:'#e8f0ff'}),{pour:['Longuemire'],nw:3});
+  piece('t-route','tete','Chapeau de route',{DEX:2},tete(S(G,0)),{prix:180});
+  piece('a-salle','armure','Tenue de salle',{def:3,AGI:1},S(V,0),{pour:[V],prix:250});
+  piece('a-ceinture','armure','Tenue à ceinture rouge',{def:5,AGI:2,FOR:1},S(V,1),{pour:[V],prix:1100});
+  piece('a-dan','armure','Tenue du dernier dan',{def:7,AGI:3,FOR:3},S(V,2),{pour:[V],pris:B});
+  piece('w-jambieres','arme','Jambières de cuir',{atk:22},S(V,0),{pour:[V],prix:60,nw:1});
+  piece('w-jambfer','arme','Jambières ferrées',{atk:58},S(V,1),{pour:[V],prix:1000,nw:3});
+  piece('w-jambastre','arme','Jambières d\'astre',{atk:98,AGI:2},S(V,2),{pour:[V],pris:B,nw:4,el:'sacre'});
+  piece('w-lanterne','arme','Lanterne des âmes',{mag:46},T(V,2,{arme:'lanterne',metal:'#8a9aa0',lueur:'#8ff0e0'}),{pour:['Passâme'],nw:3});
+  piece('w-passage','arme','Lanterne du passage',{mag:80,INT:3},T(V,2,{arme:'lanterne',metal:'#e8d8a8',lueur:'#c0fff0'}),{pour:['Passâme'],nw:4,el:'spectre',pris:B});
+  piece('t-bandeau','tete','Bandeau de salle',{FOR:1,AGI:1},tete(S(V,0)),{prix:180});
+  const A=(id,nom,b,v,j)=>piece(id,'armure',nom,b,v,{pour:[j]}),cape=(id,nom,b,c1,c3,j,o)=>piece(id,'cape',nom,b,Object.assign({c1,c2:c1,c3,cuir:c1,metal:c3,cape:c1},o),{pour:[j]});
+  A('a-barill','Gilet de Barilleur',{def:6,AGI:3,CHA:2},T(G,0,{c1:'#a8442c',c2:'#4a2420',c3:'#ffe0a0',cuir:'#3c2018',pant:'#33303c',cape:null,foulard:'#f0d8a8',metal:'#e8c878'}),'Barilleur');
+  A('a-longue','Manteau de Longuemire',{def:6,DEX:4},T(G,2,{c1:'#5a6a7c',c2:'#343c4a',c3:'#dfe8f0',cape:'#4a5868',pant:'#2c323c',metal:'#a8b4c4'}),'Longuemire');
+  A('a-foul','Tenue de Foulastre',{def:7,FOR:3,AGI:2},T(V,1,{c1:'#e8903c',c2:'#3a3468',c3:'#fff0c0',pant:'#3a3468',foulard:'#ffd070',metal:'#ffd070',epaules:4}),'Foulastre');
+  A('a-ame','Robe de Passâme',{def:5,mag:12,sp:50},T(V,0,{c1:'#5a8a90',c2:'#e8f0ec',c3:'#c8fff0',cuir:'#3a4a50',pant:'#3a5a60',robe:1,cape:'#4a7078',chapeau:null,metal:'#c8d8d0',lueur:'#8ff0e0'}),'Passâme');
+  A('h-danse','Manteau de Dansepoudre',{def:11,AGI:5,CHA:4},T(G,0,{c1:'#e8d8b8',c2:'#a8442c',c3:'#ffd070',cuir:'#5a2a1c',pant:'#5a2a24',cape:null,foulard:'#c8442c',metal:'#ffd070',chapeau:null}),'Dansepoudre');
+  piece('h-danse-t','tete','Feutre de Dansepoudre',{CHA:3,crit:4},{c1:'#a8442c',c2:'#5a2018',c3:'#ffe0a0',cuir:'#5a2018',metal:'#ffd070',chapeau:'route'},{pour:['Dansepoudre']});
+  A('h-perce','Manteau de Percenuit',{def:11,DEX:6,atk:10},T(G,2,{c1:'#20283c',c2:'#101624',c3:'#c4d8f0',cape:null,pant:'#161c2a',metal:'#b8c8e0',runes:'#8ab8f0'}),'Percenuit');cape('h-perce-c','Cape de Percenuit',{def:3,DEX:3},'#28344c','#c4d8f0','Percenuit');
+  A('h-zenith','Tenue de Zénithal',{def:13,FOR:5,AGI:3},T(V,2,{c1:'#fff0d0',c2:'#d8782c',c3:'#ffcf70',pant:'#d8782c',foulard:null,metal:'#ffd98a',epaules:3,runes:'#ffb040'}),'Zénithal');cape('h-zenith-c','Étole du zénith',{def:3,FOR:3},'#e08a30','#fff0c4','Zénithal');
+  A('h-guide','Robe de Guidâme',{def:9,mag:28,sp:90},T(V,0,{c1:'#e8fff8',c2:'#4a8a88',c3:'#b0f0e4',cuir:'#3a5a5c',pant:'#5a9490',robe:1,chapeau:null,cape:null,metal:'#d8f0e8',lueur:'#b0f0e4',etoiles:1}),'Guidâme');cape('h-guide-c','Voile de Guidâme',{def:3,INT:4},'#5a9c98','#dffff4','Guidâme');
+  Object.assign(DEPART,{Tirepoudre:{armure:'a-poussiere',arme:'w-pistolets',tete:'t-route'},Voltigeur:{armure:'a-salle',arme:'w-jambieres',tete:'t-bandeau'},Barilleur:{armure:'a-barill',arme:'w-duo'},Longuemire:{armure:'a-longue',arme:'w-longue'},Foulastre:{armure:'a-foul',arme:'w-jambfer'},'Passâme':{armure:'a-ame',arme:'w-lanterne'},
+    Dansepoudre:{armure:'h-danse',tete:'h-danse-t',arme:'w-duo-or'},Percenuit:{armure:'h-perce',cape:'h-perce-c',arme:'w-fusil'},'Zénithal':{armure:'h-zenith',cape:'h-zenith-c',arme:'w-jambastre'},'Guidâme':{armure:'h-guide',cape:'h-guide-c',arme:'w-passage'}});
+  for(const k in EQUIP)if(!ITEMS['e:'+k])ITEMS['e:'+k]={name:EQUIP[k].nom,ch:'¤',col:'#ffe08a',card:true,eq:k}})();
+Object.assign(TYPE_ARME,{pistolets:'pistolet',tromblon:'fusil',fusil:'fusil',jambieres:'jambes',lanterne:'baton'});
+Object.assign(TAILLE,{pistolet:[1,1,.75],fusil:[.8,1,1.1],jambes:[1,1,.8]});Object.assign(DELAI,{pistolet:.92,fusil:1.16,jambes:.88});
+
+/* --- épreuves --- */
+Object.assign(EPREUVES,{
+  Tirepoudre:{nom:'Des munitions',faire:['donne','gland',5],texte:'La poudre, je l\'ai. Les balles, non. Cinq glands bien durs, pris aux Glandins, feront l\'affaire pour commencer.'},
+  Voltigeur:{nom:'Pieds nus dans les feuilles',faire:['tue','feuillard',5],texte:'Les Feuillards de la Combe rousse ne tiennent jamais en place. Bats-en cinq, et apprends à bouger comme eux.'},
+  Barilleur:{nom:'La chance se travaille',faire:['lance','pile',40],texte:'Lance ta pièce quarante fois. Ce n\'est pas la chance que je regarde, c\'est ta main.'},
+  Longuemire:{nom:'Une balle, un souffle',faire:['tue','cerf',12],texte:'Un Cerf de givre ne te laisse pas deux essais. Bats-en douze.'},
+  Foulastre:{nom:'Suivre le soleil',faire:['donne','tison',8],texte:'Le soleil laisse des miettes dans la Lande de cendre. Rapporte huit Tisons dormants, sans te brûler les pieds.'},
+  'Passâme':{nom:'Ceux qui restent',faire:['tue','veilleur',10],texte:'Il y a encore quelqu\'un dans ces armures vides. Libère dix Veilleurs creux, et écoute ce qui s\'en va.'},
+  Dansepoudre:{nom:'Jamais au même endroit',faire:['roule','',35],texte:'Esquive trente-cinq coups en roulant. Un tireur immobile est un tireur mort.'},
+  Percenuit:{nom:'Tirer dans le noir',faire:['tue','corbeau',30],texte:'Trente Corvencres, noirs sur un ciel noir. Si tu les vois, tu verras tout.'},
+  'Zénithal':{nom:'Midi sur la Marche',faire:['tue','veilleur',30],texte:'Trente Veilleurs creux. Là-bas, le soleil ne se lève plus. Apporte-le.'},
+  'Guidâme':{nom:'Les noms effacés',faire:['donne','page',15],texte:'Chaque page d\'Effaceur porte un nom perdu. Rapporte-m\'en quinze. Nous les lirons à voix haute.'}});
 
 /* ================= Occupation et chemins ================= */
 function mobAt(x,y){for(const m of mobs)if(!m.dead&&m.x===x&&m.y===y)return m;return null}
@@ -1779,6 +1918,8 @@ function coiffer(h,o,A,m,two){const T=h.tete,ME=m(o.metal,9,.12),TR=m(o.c3,0,.3)
   if(o.chapeau==='paille'){const K=m('#e0c67a',3,.2);A(T,'cone',K,1.02,.3,1.02,0,.27,0);A(T,'cyl',m('#a8843c',3,.15),1.03,.022,1.03,0,.13,0);A(T,'cyl',m('#b8443a',7,.2),.46,.05,.46,0,.29,0)}
   if(o.chapeau==='plume'){const K=m(o.c2,10,.18);A(T,'cyl',K,.8,.03,.7,0,.2,.03,.1);A(T,'cap',K,.5,.42,.5,0,.19,-.02);A(T,'cyl',TR,.51,.045,.51,0,.23,-.01);A(T,'cone',m('#ffffff',8,.3),.07,.52,.05,.24,.46,-.16,-.6,0,-.35);A(T,'cone',m('#d8483c',8,.3),.06,.38,.04,.26,.39,-.12,-.8,0,-.55)}
   if(o.chapeau==='mitre'){A(T,'cyl',TR,.47,.06,.5,0,.17,0);for(let i=0;i<5;i++){const a=(i-2)*.42;A(T,'cone',ME,.09,.22-Math.abs(i-2)*.04,.05,Math.sin(a)*.235,.29,Math.cos(a)*.25,0,a,0)}A(T,'oct',LU,.1,.15,.07,0,.27,.27);for(let i=0;i<12;i++){const a=i/12*6.283;A(T,'oct',LU,.05,i%3?.08:.17,.05,Math.sin(a)*.38,.2+Math.cos(a)*.38,-.3,0,0,-a)}}
+  if(o.chapeau==='route'){const K=m(o.cuir,10,.04),N=m(o.c2,10,.04);A(T,'cyl',K,.84,.035,.78,0,.135,.01);two(s=>A(T,'box',K,.05,.09,.5,s*.38,.17,0,0,0,-s*.55));A(T,'cyl',K,.47,.22,.5,0,.24,0);A(T,'cap',K,.47,.24,.5,0,.32,0);A(T,'box',N,.07,.06,.34,0,.44,.02);A(T,'cyl',m(o.c3,8,.25),.49,.055,.52,0,.185,0);A(T,'sph',m(o.metal,9,.2),.07,.07,.04,0,.19,.26)}
+  if(o.chapeau==='bandeau'){const K=m('#c8443a',7,.25);A(T,'cyl',K,.485,.075,.525,0,.12,-.01,-.06);two(s=>A(T,'box',K,.05,.34,.02,s*.05,-.04,-.31,.35+s*.12,0,s*.18));A(T,'sph',K,.09,.08,.07,0,.12,-.27)}
   if(o.chapeau==='bandana'){const K=m('#8a3c5a',7,.25);A(T,'cap',K,.5,.5,.54,0,.08,-.03,-.1);A(T,'cyl',TR,.5,.05,.53,0,.12,-.01,-.06);two(s=>A(T,'cone',K,.09,.4,.03,s*.08,-.02,-.36,.5+s*.1,0,s*.35+3.14));A(T,'sph',K,.12,.1,.1,0,.14,-.28)}
   if(o.chapeau==='beret'){const K=m('#7a4424',7,.22);A(T,'sph',K,.74,.24,.7,.07,.25,-.03,.05,0,-.22);A(T,'cyl',m(o.c3,7,.2),.5,.07,.53,0,.14,0);A(T,'cone',m('#ffffff',8,.4),.07,.44,.04,-.25,.42,-.08,-.5,0,.35);A(T,'sph',ME,.09,.09,.05,-.2,.18,.18)}
   if(o.casque==='couronne'){A(T,'cyl',ME,.5,.09,.52,0,.19,0);for(let i=0;i<9;i++){const a=i/9*6.283;A(T,'cone',ME,.07,.15,.05,Math.sin(a)*.235,.29,Math.cos(a)*.245,0,a,0)}A(T,'oct',m('#ff5d6c',0,.8),.08,.1,.05,0,.2,.26)}
@@ -1795,7 +1936,7 @@ function visage(h,om,of,A,m,two,ye,J){const H=h.head,z=ye.z-J[OS.Head].z,y=ye.y-
   if(of&&of.brin){A(H,'cyl',m('#e8d27a',3,.4),.006,.12,.006,.04,y-.07,z+.05,1.2,0,-.5);A(H,'sph',m('#ffe89a',0,.6),.016,.03,.016,.068,y-.055,z+.1,1.2,0,-.5)}
 }
 /* --- armes : chacune dans la main qui la tient --- */
-function armer(h,o,ob,A,m,two){const L=h.gearL,ar=/^(arc|courbe|lune)$/.test(o.arme),ba=/^(baton|croissant|astral|sceptre|soleil)$/.test(o.arme),G=ar?h.arc:ba?h.baton:h.epee,P0=o.arme?o:LIN,ME=m(P0.metal,9,.12),TR=m(P0.c3,0,.3),CU=m(P0.cuir,10),SE=m('#3a2618',10,.08),LU=o.lueur?m(o.lueur,0,1,5):TR;h.gear=G;h.tient=ar?'arc':ba?'baton':'lame';h.bouclier=!!ob.bouclier;
+function armer(h,o,ob,A,m,two){const L=h.gearL,ar=/^(arc|courbe|lune)$/.test(o.arme),ba=/^(baton|croissant|astral|sceptre|soleil|lanterne)$/.test(o.arme),G=ar?h.arc:ba?h.baton:h.epee,P0=o.arme?o:LIN,ME=m(P0.metal,9,.12),TR=m(P0.c3,0,.3),CU=m(P0.cuir,10),SE=m('#3a2618',10,.08),LU=o.lueur?m(o.lueur,0,1,5):TR;h.gear=G;h.tient=ar?'arc':ba?'baton':o.arme==='pistolets'?'pistolets':/^(tromblon|fusil)$/.test(o.arme)?'fusil':o.arme==='jambieres'?'pieds':'lame';h.bouclier=!!ob.bouclier;
   const FE=m('#e6ecff',9,.3);
   if(o.arme==='dague'){A(G,'box',FE,.07,.025,.42,0,0,.3);A(G,'cone',FE,.07,.14,.03,0,0,.57,Math.PI/2);A(G,'box',ME,.18,.05,.05,0,0,.08);A(G,'cyl',CU,.05,.16,.05,0,0,0,Math.PI/2);A(G,'sph',ME,.07,.07,.07,0,0,-.09)}
   else if(o.arme==='epee'){A(G,'box',FE,.11,.03,.86,0,0,.55);A(G,'box',m('#9aa4cc',9,.2),.03,.045,.8,0,0,.53);A(G,'cone',FE,.11,.2,.03,0,0,1.07,Math.PI/2);A(G,'box',ME,.36,.07,.07,0,0,.1);two(s=>A(G,'sph',TR,.09,.09,.09,s*.18,0,.1));A(G,'cyl',CU,.06,.22,.06,0,0,-.02,Math.PI/2);A(G,'sph',TR,.1,.1,.1,0,0,-.15)}
@@ -1809,6 +1950,7 @@ function armer(h,o,ob,A,m,two){const L=h.gearL,ar=/^(arc|courbe|lune)$/.test(o.a
   else if(o.arme==='jumelles'||o.arme==='griffes'){const X=o.arme==='griffes',lame=(Q,ax)=>{const P1=ax?(k,s,...q)=>A(Q,k,s,q[0],q[2],q[1],q[3],q[5],q[4]):0;if(ax){if(X)for(let i=-1;i<2;i++){A(Q,'cone',LU,.05,.62,.05,i*.075,.38,.05);A(Q,'box',ME,.05,.12,.06,i*.075,.06,.04)}else{A(Q,'box',FE,.07,.44,.03,0,.32,.02);A(Q,'cone',FE,.07,.16,.03,0,.62,.02);A(Q,'box',TR,.2,.05,.06,0,.09,.02)}}else{if(X)for(let i=-1;i<2;i++){A(Q,'cone',LU,.05,.62,.05,i*.075,0,.38,Math.PI/2);A(Q,'box',ME,.05,.06,.12,i*.075,0,.06)}else{A(Q,'box',FE,.07,.03,.44,0,0,.32);A(Q,'cone',FE,.07,.16,.03,0,0,.62,Math.PI/2);A(Q,'box',TR,.2,.06,.05,0,0,.09);A(Q,'cyl',CU,.05,.16,.05,0,0,0,Math.PI/2)}}};lame(G,0);lame(h.arc,1)}
   else if(o.arme==='hache'){A(G,'cyl',m('#7a5434',3,.15),.055,.95,.055,0,0,.4,Math.PI/2);A(G,'box',FE,.03,.1,.2,0,0,.76);for(let i=0;i<5;i++)A(G,'box',i>3?m('#ffffff',9,.4):FE,.035,.08,.2+i*.05,0,.08+i*.055,.76);A(G,'cone',ME,.08,.18,.06,0,-.12,.76,Math.PI);for(const z of [.6,.9])A(G,'cyl',TR,.075,.03,.075,0,0,z,Math.PI/2)}
   else if(o.arme==='marteau'){A(G,'cyl',m('#4a3424',3,.15),.065,1.05,.065,0,0,.42,Math.PI/2);A(G,'box',ME,.26,.56,.28,0,0,.94);two(s=>{A(G,'box',LU,.28,.05,.3,0,s*.2,.94);A(G,'box',m('#d8e0f0',9,.25),.22,.05,.24,0,s*.3,.94)});A(G,'cone',TR,.1,.18,.1,0,0,1.15,Math.PI/2)}
+  else if(armerPlus(h,o,A,m,two,{G,FE,ME,TR,CU,SE,LU})){}
   else if(o.arme==='poings'){for(const Q of [G,h.arc]){A(Q,'box',ME,.17,.17,.17,0,0,.02);A(Q,'oct',LU,.16,.16,.16,0,0,.1);for(let i=0;i<4;i++){const a=i*1.571+.78;A(Q,'cone',TR,.05,.13,.05,Math.sin(a)*.08,Math.cos(a)*.08,.12,Math.PI/2)}}}
   else if(o.arme==='arc'||o.arme==='courbe'||o.arme==='lune'){const lune=o.arme==='lune',B=lune?LU:m(o.arme==='arc'?'#b9823f':'#8c4a2a',3,.22),n=14,R=.62;
     for(let i=0;i<=n;i++){const u=i/n*2-1,y=u*R,z=.24-Math.abs(u)**1.7*.3+(o.arme!=='arc'?Math.max(0,Math.abs(u)-.72)*.85:0);A(G,'box',B,.055+.035*(1-Math.abs(u)),.105,.06,0,y,z,-u*(o.arme!=='arc'&&Math.abs(u)>.75?-.4:.75))}
@@ -1823,7 +1965,7 @@ function armer(h,o,ob,A,m,two){const L=h.gearL,ar=/^(arc|courbe|lune)$/.test(o.a
 /* De vrais mouvements (Quaternius), mélangés : appuis, puis haut du corps, puis corrections de visée. */
 const sstep=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 function kf(a,ks){if(a<=ks[0])return ks[1];for(let i=2;i<ks.length;i+=2)if(a<=ks[i])return ks[i-1]+(ks[i+1]-ks[i-1])*sstep(ks[i-2],ks[i],a);return ks[ks.length-1]}
-const KIND={Novice:'stab','Épéiste':'sword',Mage:'staff',Archer:'bow',Sourcier:'staff',Larron:'stab',Colporteur:'sword','Ascète':'stab'};const geste=()=>KIND[P.job]||KIND[JOBS[P.job].haute]||KIND[metier()];
+const KIND={Novice:'stab','Épéiste':'sword',Mage:'staff',Archer:'bow',Sourcier:'staff',Larron:'stab',Colporteur:'sword','Ascète':'stab',Tirepoudre:'gun',Voltigeur:'kick','Passâme':'staff'};const geste=()=>KIND[P.job]||KIND[JOBS[P.job].haute]||KIND[metier()];
 const _q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_r1=new THREE.Vector3(),_r2=new THREE.Vector3(),_m4=new THREE.Matrix4(),_m5=new THREE.Matrix4();
 const lireQ=(f,i,o)=>{const k=(f*NB+i)*3,Q=HB.Q,x=Q[k]/32767,y=Q[k+1]/32767,z=Q[k+2]/32767;return o.set(x,y,z,Math.sqrt(Math.max(0,1-x*x-y*y-z*z)))};
 /* mélange un mouvement (u de 0 à 1) dans la pose visée, avec un poids par zone ; miroir échange gauche et droite */
@@ -1846,10 +1988,12 @@ function pose(h,s,t,dt){
   jouer(h,'garde',T/HB.clips.garde.dur,gd*.85);jouer(h,s.wade?'marche':'course',(s.ph||0)/6.283,mv);
   if(h.bouclier){jouer(h,'bouclier',T/2.5,(mv>.3?.5:gd>.1?.9:.25)*(atk?.5:1),{os:BRAS_G})}
   if(h.tient==='baton'){jouer(h,'torche',T/1.27,1-mv*.25,{os:BRAS_D,miroir:true});viser(h,'upperarm_r','lowerarm_r',-.35,-1,.12-.3*mv*Math.sin(s.ph||0),.75);viser(h,'lowerarm_r','hand_r',-.12,-.12,1,.75);tenir(h,1,v3(.25,-.1,1),v3(-.05,1,.12+mv*.25),.95)}
+  if(!atk)poseRepos(h,s,mv);
   if(h.tient==='arc'&&!atk){jouer(h,'garde',.2,1,{os:POING_G});tenir(h,0,v3(.1,-1,.35),v3(0,.45,1),.6)}
   if(atk){const bas=mv>.35;
     if(s.kind==='sword'||s.kind==='stab'){const c=s.big?'frappe':['coupA','coupB','coupA'][h.coup],u=s.big?kf(a,[0,.05,.45,.42,.7,.62,1,.85]):kf(a,[0,.1,.35,.5,.7,1,1,1]);jouer(h,c,u,Math.min(1,a*8+.35)*(1-sstep(.85,1,a)*.4),{haut:bas})}
     else if(s.kind==='staff'){const k=Math.sin(Math.min(1,a*1.25)*Math.PI);jouer(h,'sort',a*.9,Math.min(1,a*6+.3),{haut:bas});if(s.big)tourne(h,'spine_02',-.22*k,0,0);jouer(h,'torche',.2,1,{os:BRAS_D,miroir:true});viser(h,'upperarm_r','lowerarm_r',-.5,-.2+k*.9,.6,.9);viser(h,'lowerarm_r','hand_r',-.1,.5,.8,.9);tenir(h,1,v3(.2,0,1),v3(-.1,1,.1+k*.55),1);h.rt.y+=s.big?k*.12:0}
+    else if(s.kind==='gun')poseTir(h,s,a,bas);else if(s.kind==='kick')posePied(h,s,a);
     else if(s.kind==='bow'){const w=kf(a,[0,.4,.15,1,.85,1,1,.3]),d=kf(a,[0,0,.5,1,.58,.12,1,0]);if(!bas)jouer(h,'garde',.3,w*.7,{});
       tourne(h,'spine_01',0,-.35*w,0);tourne(h,'spine_02',0,-.35*w,0);h.qt[OS.neck_01].slerp(_q3.identity(),w);h.qt[OS.Head].slerp(_q3.setFromEuler(new THREE.Euler(.02,.62,0)),w);
       viser(h,'upperarm_l','lowerarm_l',.12,.03,1,w);viser(h,'lowerarm_l','hand_l',-.03,.03,1,w);jouer(h,'garde',.2,1,{os:POING_G});tenir(h,0,AV,UP,w);
@@ -1881,7 +2025,43 @@ function pose(h,s,t,dt){
 /* inclinaison du buste vers l'avant : la cape reste verticale quand le héros se penche */
 const rotLean=h=>{_q3.identity();for(let b=OS.spine_03;b>=0;b=PAR[b])_q3.premultiply(h.q[b]);_r1.set(0,1,0).applyQuaternion(_q3);return Math.atan2(_r1.z,_r1.y)};
 
-const LOOKS={Novice:{chev:'#7a4a2a',coupe:'court'},'Épéiste':{chev:'#a5532a',coupe:'court'},Mage:{chev:'#cfc4a8',coupe:'long',iris:'#3fb8d8'},Archer:{chev:'#b8743a',coupe:'queue',iris:'#5a9a4a'},Briselame:{chev:'#8a2c20',coupe:'long'},Gardelune:{chev:'#f0e6c0',coupe:'long',iris:'#6aa0e0'},Tempestaire:{chev:'#8ab8ff',coupe:'long',iris:'#5ee6ff'},Runiste:{chev:'#5a2c78',coupe:'meches',iris:'#c77aff'},Veilleur:{chev:'#5a4428',coupe:'queue',iris:'#a8c83a'},Chantevent:{chev:'#ffb8e0',coupe:'queue',iris:'#d85aa8'},Sourcier:{chev:'#d8b070',coupe:'long',iris:'#5a9a4a'},Larron:{chev:'#2c2430',coupe:'meches',iris:'#9a6ae0'},Colporteur:{chev:'#8a4a24',coupe:'court'}};
+/* ================= Armes à feu et jambières : modèles et gestes ================= */
+/* pose dans la main une forme décrite en travers (t), haut (h) et avant (v) ; la main gauche n'a pas les mêmes axes que la droite */
+const enMain=(h,A,g)=>{const Q=g?h.arc:h.epee,d=g?.2:0;return {
+  bloc:(m,t,k,v,a,b,c)=>g?A(Q,'box',m,t,k,v,a,b,c+d):A(Q,'box',m,v,t,k,c,-a,b),
+  tube:(m,r,L,a,b,c,geo)=>g?A(Q,geo||'cyl',m,r,L,r,a,b,c+d,Math.PI/2):A(Q,geo||'cyl',m,r,L,r,c,-a,b,0,0,-Math.PI/2),
+  boule:(m,r,a,b,c)=>g?A(Q,'sph',m,r,r,r,a,b,c+d):A(Q,'sph',m,r,r,r,c,-a,b)}};
+function armerPlus(h,o,A,m,two,{G,FE,ME,TR,CU,LU}){const DOUX=m(o.lueur||'#ffffff',0,.45);
+  const BO=m('#7a4c2c',3,.18),AC=m('#aab2c6',9,.22);
+  if(o.arme==='pistolets'){for(const g of [0,1]){const X=enMain(h,A,g);X.bloc(BO,.07,.2,.09,0,-.06,-.02);X.bloc(BO,.075,.08,.3,0,.075,.1);X.tube(AC,.075,.42,0,.125,.25);X.tube(ME,.1,.05,0,.125,.45);X.tube(ME,.095,.04,0,.125,.1);X.bloc(ME,.035,.12,.06,.03,.17,.0);X.bloc(TR,.08,.03,.12,0,-.16,-.03);if(o.lueur)X.boule(LU,.07,0,.19,.12)}return true}
+  if(o.arme==='tromblon'){const X=enMain(h,A,0);X.bloc(BO,.085,.15,.36,0,-.02,-.26);X.bloc(BO,.08,.1,.62,0,.06,.16);X.tube(AC,.1,.62,0,.13,.42);for(let i=0;i<4;i++)X.tube(i===3?TR:ME,.13+i*.045,.07,0,.13,.7+i*.06);X.bloc(ME,.05,.13,.08,.04,.17,.02);X.bloc(TR,.09,.17,.04,0,-.03,-.45);X.tube(TR,.12,.04,0,.13,.32);return true}
+  if(o.arme==='fusil'){const X=enMain(h,A,0);X.bloc(BO,.08,.17,.38,0,-.03,-.28);X.bloc(BO,.075,.09,.7,0,.055,.2);X.tube(AC,.07,1.15,0,.12,.62);for(const v of [.36,.72,1.1])X.tube(ME,.095,.04,0,.12,v);X.tube(ME,.085,.36,0,.225,.1);X.tube(LU,.1,.03,0,.225,.29);X.bloc(ME,.03,.06,.05,0,.18,.1);X.bloc(TR,.085,.19,.04,0,-.04,-.48);return true}
+  if(o.arme==='lanterne'){const B=m('#5a4636',3,.18);A(G,'cyl',B,.06,1.45,.06,0,.28,.1);A(G,'box',ME,.05,.05,.3,0,1.02,.22);A(G,'cyl',ME,.025,.12,.025,0,.95,.35);for(const y of [.9,.58])A(G,'cyl',ME,.24,.035,.24,0,y,.35);A(G,'cone',ME,.22,.12,.22,0,.97,.35);for(let i=0;i<4;i++){const a=i*1.571+.785;A(G,'cyl',ME,.025,.32,.025,Math.sin(a)*.1,.74,.35+Math.cos(a)*.1)}A(G,'sph',DOUX,.13,.17,.11,0,.7,.35);A(G,'cone',DOUX,.06,.14,.06,0,.82,.35);return true}
+  if(o.arme==='jambieres'){for(const s of ['l','r']){const C=h.B[OS['calf_'+s]],a=h.J[OS['calf_'+s]],b=h.J[OS['foot_'+s]],P=k=>[(b.x-a.x)*k,(b.y-a.y)*k,(b.z-a.z)*k];
+      const p=P(.45);A(C,'box',ME,.1,.27,.05,p[0],p[1],p[2]+.062);for(const k of [.14,.4,.68]){const q=P(k);A(C,'cyl',CU,.155-.03*k,.05,.165-.03*k,...q)}
+      A(C,'sph',ME,.12,.13,.09,0,.01,.055);A(C,'box',TR,.035,.25,.03,p[0],p[1],p[2]+.09);if(o.lueur)A(C,'oct',LU,.07,.1,.05,0,.01,.1)
+      const F=h.B[OS['foot_'+s]];A(F,'box',ME,.09,.045,.13,0,-.005,.06);A(F,'box',TR,.095,.02,.05,0,.022,.06)}return true}
+  return false}
+/* hors attaque : le fusil porté en travers, les poings levés du Voltigeur */
+function poseRepos(h,s,mv){
+  if(h.tient==='fusil'){const w=.9;viser(h,'upperarm_r','lowerarm_r',-.3,-1,-.1,w);viser(h,'lowerarm_r','hand_r',.22,-.3,1,w);tenir(h,1,v3(.62,.3,.75),v3(-.2,1,-.25),w);viser(h,'upperarm_l','lowerarm_l',.2,-.95,.4,w);viser(h,'lowerarm_l','hand_l',-.35,.3,.85,w);jouer(h,'garde',.2,w*.8,{os:POING_D});jouer(h,'garde',.2,w*.6,{os:POING_G})}
+  else if(h.tient==='pistolets'){jouer(h,'garde',.2,.9,{os:POING_D});jouer(h,'garde',.2,.9,{os:POING_G})}
+  else if(s.kind==='kick')poings(h,(.35+.6*Math.min(1,h.garde*2))*(1-mv*.8),0)}
+function poings(h,w,o){for(const [c,k] of [['l',1],['r',-1]]){viser(h,'upperarm_'+c,'lowerarm_'+c,.32*k,-.85,c==='l'?.65:.35,w);viser(h,'lowerarm_'+c,'hand_'+c,-.18*k,.75+o,c==='l'?.75:.55,w)}jouer(h,'garde',.2,w,{os:POING_G});jouer(h,'garde',.2,w,{os:POING_D})}
+/* tir : les bras montent, le coup recule, l'arme redescend */
+function poseTir(h,s,a){const w=kf(a,[0,.2,.18,1,.8,1,1,.35]),r=kf(a,[.3,0,.4,1,.62,.25,.85,0]);
+  if(h.tient==='fusil'){tourne(h,'spine_02',-.1*r,-.32*w,0);viser(h,'upperarm_r','lowerarm_r',-.75,-.45,.35-r*.25,w);viser(h,'lowerarm_r','hand_r',.45,.55,.75,w);tenir(h,1,v3(0,.02+r*.22,1),UP,w);viser(h,'upperarm_l','lowerarm_l',.2,-.35,1,w);viser(h,'lowerarm_l','hand_l',-.42,.45,.9,w);tourne(h,'Head',.06*w,.2*w,0);jouer(h,'garde',.2,w,{os:POING_D});jouer(h,'garde',.2,w*.7,{os:POING_G});return}
+  const deux=s.big,d=h.coup%2,L=[['r',-1,1,deux||d===0],['l',1,0,deux||d===1]];
+  for(const [c,k,i,tire] of L){const q=w*(tire?1:.72),R=tire?r:0;viser(h,'upperarm_'+c,'lowerarm_'+c,.2*k,-.12+R*.25-(tire?0:.35),1,q);viser(h,'lowerarm_'+c,'hand_'+c,-.1*k,.03+R*.55-(tire?0:.1),1,q);tenir(h,i,v3(0,.02+R*.6,1),UP,q);jouer(h,'garde',.2,q,{os:i?POING_D:POING_G})}
+  tourne(h,'spine_02',-.07*r,deux?0:(d?.18:-.18)*w,0)}
+/* coups de pied : le genou monte, la jambe se détend, puis revient. Trois formes qui se suivent, et une grande */
+function posePied(h,s,a){const c=h.coup===1?'l':'r',k=c==='l'?1:-1,haut=s.big?1:[.45,.6,.8][h.coup],g=kf(a,[0,.15,.24,1,.72,1,1,.1]),e=kf(a,[.18,0,.4,1,.6,.9,.82,0]),tour=kf(a,[0,.5,.4,0,1,-.15]);
+  const x=k*(.55*(1-e)+.05),A=v3(x+k*tour*.5,-.15+haut*.75*e+.2*(1-e),1).normalize();
+  viser(h,'thigh_'+c,'calf_'+c,A.x,A.y,A.z,g);viser(h,'calf_'+c,'foot_'+c,lerp(k*.35,A.x,e),lerp(-1,A.y+.12,e),lerp(.05,A.z,e),g);
+  const o=c==='l'?'r':'l';viser(h,'thigh_'+o,'calf_'+o,-k*.12,-1,.1-.12*e,g*.8);viser(h,'calf_'+o,'foot_'+o,-k*.03,-1,-.12,g*.8);
+  tourne(h,'spine_01',-.28*e*(.5+haut*.6),k*.35*e,0);tourne(h,'spine_02',-.08*e,k*.2*e,-k*.12*e);tourne(h,'neck_01',.22*e,-k*.4*e,0);poings(h,.9,-.25*e)}
+
+const LOOKS={Novice:{chev:'#7a4a2a',coupe:'court'},'Épéiste':{chev:'#a5532a',coupe:'court'},Mage:{chev:'#cfc4a8',coupe:'long',iris:'#3fb8d8'},Archer:{chev:'#b8743a',coupe:'queue',iris:'#5a9a4a'},Briselame:{chev:'#8a2c20',coupe:'long'},Gardelune:{chev:'#f0e6c0',coupe:'long',iris:'#6aa0e0'},Tempestaire:{chev:'#8ab8ff',coupe:'long',iris:'#5ee6ff'},Runiste:{chev:'#5a2c78',coupe:'meches',iris:'#c77aff'},Veilleur:{chev:'#5a4428',coupe:'queue',iris:'#a8c83a'},Chantevent:{chev:'#ffb8e0',coupe:'queue',iris:'#d85aa8'},Sourcier:{chev:'#d8b070',coupe:'long',iris:'#5a9a4a'},Larron:{chev:'#2c2430',coupe:'meches',iris:'#9a6ae0'},Colporteur:{chev:'#8a4a24',coupe:'court'},Tirepoudre:{chev:'#6a4028',coupe:'court',iris:'#8a6a3a'},Voltigeur:{chev:'#2c2430',coupe:'queue',iris:'#6a4a3a'}};
 for(const j in JOBS)if(!LOOKS[j])LOOKS[j]=LOOKS[JOBS[j].haute]||LOOKS[JOBS[j].base];
 let hero=humanoid();scene.add(hero.g);hero.sx=0;
 const portes=()=>{if(civil&&!civil.nu&&!(film&&film.i>9))return TENUE_CIVILE;const e={};for(const k in P.eq)if(P.eq[k]&&EQUIP[P.eq[k]])e[k]=EQUIP[P.eq[k]].v;return e};
@@ -2600,12 +2780,15 @@ function attack(){
   const m=P.target;if(distant&&!fantome)distant('geste','',m);P.atkT=atkDelay();P.swingD=P.swing=Math.min(.42,atkDelay()*.92);P.swingBig=false;P.face=Math.atan2(m.x-P.x,m.y-P.y);combo++;
   const crit=Math.random()<critique(),sup=surprise(),dmg=baseDmg()*rnd(.85,1.15)*(crit?forceCrit():1)*sup,D=P.swingD,hit=()=>{if(m.dead)return;hitMob(m,dmg,crit);if(m.dead)return;
     if(Math.random()*100<nc('jumeau')*5&&typeArme()==='dague')later(.09,()=>{if(m.dead)return;const [x,y,z]=heroAt(.5,1.2);slash(x,y,z,P.face,'#e0d0ff',{s:1.05,roll:.6,flip:true,life:.18});hitMob(m,baseDmg()*rnd(.85,1.15),false)});
-    if(Math.random()*100<nc('toxines')*3)empoisonner(m,baseDmg()*.28);if(Math.random()*100<nc('maindor')*2)voler(m);
+    suiteCoup(m);if(Math.random()*100<nc('toxines')*3)empoisonner(m,baseDmg()*.28);if(Math.random()*100<nc('maindor')*2)voler(m);
     if(Math.random()*100<nc('echo')*3&&nc('givre'))later(.1,()=>{if(!m.dead){float(P.x,P.y,'écho','#c79bff');ATTAQUES.givre(m,COMP.givre.val(nc('givre'))*.7,baseDmg(),P.face)}});
     if(nc('compagnon')&&Math.random()*100<nc('compagnon')*2+stat('CHA')/3)later(.1,()=>{if(!m.dead)rapaceVol(m)})};
   if(metier()==='Mage')later(D*.45,()=>{sfx(700,.12,'sine',.03,300);light(P.x,P.y,'#5ee6ff',3.6,1.1,.22,m.x,m.y,.09);shoot('ice',heroAt(.5,2),m,.17,()=>{spray('spark',7,m.rx+.5,groundY(m.rx+.5,m.ry+.5)+m.d.top*.5,m.ry+.5,['#dffaff','#5ee6ff'],{v:3,up:2.5,s:.13,life:.45});light(m.rx,m.ry,'#5ee6ff',3,1,.35);hit()},{arc:.25})});
   else if(metier()==='Archer')later(D*.58,()=>{sfx(900,.06,'triangle',.04,200);light(P.x,P.y,'#8dffb0',2,.5,.16,m.x,m.y,.03);shoot('arrow',heroAt(.6,1.6),m,.12,hit)});
   else if(metier()==='Sourcier'&&mage())later(D*.45,()=>{sfx(880,.12,'sine',.03,1300);light(P.x,P.y,'#ffe9a0',3.6,1.1,.22,m.x,m.y,.09);shoot('lum',heroAt(.5,2),m,.18,()=>{spray('spark',8,m.rx+.5,groundY(m.rx+.5,m.ry+.5)+m.d.top*.5,m.ry+.5,['#fff6dc','#ffe08a'],{v:3,up:2.5,s:.2,life:.45});light(m.rx,m.ry,'#ffe9a0',3,1,.35);hit()},{arc:.2,col:'#ffe08a'})});
+  else if(metier()==='Tirepoudre')later(D*.36,()=>faireFeu(m,{i:combo%2,fin:hit}));
+  else if(estJob('Passâme'))later(D*.45,()=>{sfx(520,.16,'sine',.03,900);const q=heroAt(.5,1.7);ame(q,m,.2,hit)});
+  else if(metier()==='Voltigeur')later(D*.3,()=>{balai(P.face,combo%2?1:-1,'#ffe6b8',{h:1.1+(combo%3)*.12});sfx(300,.1,'triangle',.035,120);later(D*.14,hit)});
   else if(metier()==='Épéiste'||metier()==='Colporteur'||estJob('Ascète')){later(D*.3,()=>{const [x,y,z]=heroAt(.35,1.15);slash(x,y,z,P.face,ARME_COL[(portes().arme||{}).arme]||'#ff9a4c',{s:1.15,roll:combo%2?.35:-.4,flip:combo%2===0,life:.24});sfx(420,.09,'sawtooth',.02,150)});later(D*.46,hit)}
   else{later(D*.32,()=>{const [x,y,z]=heroAt(.45,1.1);slash(x,y,z,P.face,'#ffe6a8',{s:.85,roll:combo%2?.2:-.25,flip:combo%2===0,life:.2});for(let i=0;i<5;i++)emit({k:'spark',x:x+Math.sin(P.face)*i*.13,y,z:z+Math.cos(P.face)*i*.13,g:0,s:.1,life:.14+i*.015,col:'#fff3cf'})});later(D*.42,hit)}
 }
@@ -2917,6 +3100,96 @@ function tickAuras(dt){const L=[];if(P.lvl>=NIV_MAX&&!P.dead&&!civil&&!film&&!(e
     if((A.r-=dt)<=0){A.r=.7;const q0=rnd(0,6.28),s=Math.random()<.5?1:-1,D=rnd(.75,1);sillage(k=>{const w=q0+s*k*4.2,d=D*(1-.35*k);return [q.rx+.5+Math.cos(w)*d,c.g.position.y+.1+k*2.1,q.ry+.5+Math.sin(w)*d]},2.1,AURA.clair[h],.12,{long:.4,f:1,in:.2,out:.35})}
     if((A.p-=dt)<=0){A.p=.16;const w=rnd(0,6.28),d=rnd(.4,1.05);emit({k:'spark',x:q.rx+.5+Math.cos(w)*d,y:c.g.position.y+.1,z:q.ry+.5+Math.sin(w)*d,vy:rnd(.5,1),g:-.1,s:rnd(.07,.13),life:rnd(1.4,2.2),col:Math.random()<.3?'#ffffff':col})}}}
 
+/* ================= Attaques du Tirepoudre et du Voltigeur, et de leurs suites ================= */
+/* --- briques : la bouche du canon, la balle, le balayage d'une jambe, l'âme lancée, le bond --- */
+const POUDRE='#ffb060',FROID='#a8ccf0',AME='#8fe8dc';
+function bouche(i,a){const f=typeArme()==='fusil',A=a===undefined?P.face:a,d=f?1.6:1,l=f?-.05:i?.2:-.2,y=hero.g.position.y+(f?1.95:1.8);return [P.rx+.5+Math.sin(A)*d+Math.cos(A)*l,y,P.ry+.5+Math.cos(A)*d-Math.sin(A)*l]}
+/* flamme courte puis fumée claire qui s'étire : jamais d'éclat sec */
+function feuDeBouche(p,col,r){orbe(p[0],p[1],p[2],(r||.24)*.75,col||POUDRE,.3,{f:.95,in:.1,out:.85});poussiere(p[0],p[1]-.1,p[2],'#b8aea0',3,.12,{up:.7,g:-.2,h:.2,v:.35,s:.24,life:.8});light(P.x,P.y,col||POUDRE,2.6,.8,.24)}
+/* une balle vers un monstre : son trait, puis ce qu'elle fait */
+function faireFeu(m,o){o=o||{};const p=bouche(o.i,Math.atan2(m.rx-P.rx,m.ry-P.ry)),q=milieu(m),c=o.col||POUDRE,j=o.jeu||0,x=q[0]+rnd(-j,j),y=q[1]+rnd(-j,j),z=q[2]+rnd(-j,j);
+  feuDeBouche(p,c,o.r);sillage(k=>[lerp(p[0],x,k),lerp(p[1],y,k),lerp(p[2],z,k)],.08,c,o.w||.1,{long:.7,f:1.05});sfx(o.f||230,.11,'square',.035,60);later(.08,()=>{if(m.dead)return;poussiere(x,y,z,c,3,.15,{up:.6,v:.8,s:.14,life:.35});if(o.fin)o.fin()})}
+/* un talent de tir joue une pièce misée s'il en reste */
+function miser(){const e=P.effets.pieces;if(fantome||!misees()||e.v<1)return 1;e.v--;if(e.v<1)e.t=0;const [x,y,z]=heroAt(.3,2);orbe(x,y,z,.15,'#ffd070',.5,{in:.1,out:.7});return MISE.gain}
+function gagnerPiece(){const n=Math.min(MISE.max,misees()+1);P.effets.pieces={t:MISE.temps,v:n};float(P.x,P.y,n+(n>1?' pièces misées':' pièce misée'),'#ffd070',false,2.5)}
+/* appelé après chaque attaque simple qui touche */
+function suiteCoup(m){if(fantome)return;
+  if(Math.random()*100<nc('barillet')*4&&metier()==='Tirepoudre')later(.12,()=>{if(!m.dead)faireFeu(m,{i:(combo+1)%2,fin:()=>hitMob(m,baseDmg()*rnd(.85,1.15),false)})});
+  if(Math.random()*100<nc('veinard')*3)gagnerPiece();
+  if(Math.random()*100<nc('cadence')*3&&metier()==='Voltigeur'&&typeArme()==='jambes'){const L=['talon','trombe','revers'].filter(nc),id=L[(Math.random()*L.length)|0];if(id)later(.16,()=>{if(m.dead||P.dead||cheb(m,P)>2)return;P.swingD=P.swing=.5;P.swingBig=true;float(P.x,P.y,COMP[id].nom,'#f0dca8',false,2.6);if(distant)distant('geste',id,m);ATTAQUES[id](m,COMP[id].val(nc(id))*.7,baseDmg(),P.face)})}}
+/* balayage : un arc de lumière qui suit la jambe */
+function balai(a,sens,col,o){o=o||{};const r=o.r||1.15,h=o.h||1.1,d=o.d||0,X=P.rx+.5,Z=P.ry+.5,Y=hero.g.position.y,L=o.arc||1.3;sillage(k=>{const q=a+sens*(k*2-1)*L;return [X+Math.sin(q)*r,Y+h-d*k,Z+Math.cos(q)*r]},o.t||.2,col,o.w||.26,{long:.85,f:1.05});sillage(k=>{const q=a+sens*(k*2-1)*L;return [X+Math.sin(q)*r*.86,Y+h-d*k,Z+Math.cos(q)*r*.86]},o.t||.2,'#fff8e8',(o.w||.26)*.35,{long:.6,f:.8})}
+/* une âme : une lueur ronde et sa traîne, qui ondule jusqu'à la cible */
+function ame(p,m,t,fin,o){o=o||{};const s=o.cote||0,c=o.col||AME,f=k=>{const q=milieu(m),w=Math.sin(k*3.14);return [lerp(p[0],q[0],k)+w*s*Math.cos(P.face),lerp(p[1],q[1],k)+w*(o.h===undefined?.5:o.h)+Math.sin(k*9)*.06,lerp(p[2],q[2],k)-w*s*Math.sin(P.face)]};
+  sillage(f,t,c,o.w||.2,{long:.75,f:1});orbe(p[0],p[1],p[2],o.r||.2,'#e8fff8',t+.06,{in:.1,out:.15,suivre:e=>f(Math.min(1,e.t/t))});later(t,()=>{if(!m.dead)fin&&fin()})}
+/* saut du héros jusqu'à côté de la cible */
+function bondir(m,t,h){const d=DIRS.map(([x,y])=>({x:m.x+x,y:m.y+y})).filter(c=>!blocked(c.x,c.y)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0],x0=P.rx,y0=P.ry;P.bond=P.bondD=t;P.bondH=h;P.path=null;if(!d)return;
+  const n=Math.max(4,Math.round(t*40));for(let i=1;i<=n;i++)later(t*i/n,()=>{if(P.dead)return;const k=i/n;P.rx=lerp(x0,d.x,k);P.ry=lerp(y0,d.y,k);if(i===n){P.x=d.x;P.y=d.y}})
+  sillage(k=>[P.rx+.5,hero.g.position.y+.7,P.ry+.5],t,'#ffe6b8',.3,{long:.8,f:.8})}
+const devant=(a,L,ouv)=>mobs.filter(q=>{if(q.dead||Math.hypot(q.x-P.x,q.y-P.y)>L+.3)return false;const e=Math.atan2(q.x-P.x,q.y-P.y)-a;return cheb(q,P)<1||Math.cos(e)>ouv});
+const avec=(L,m)=>{if(!L.includes(m)&&!m.dead)L.push(m);return L};
+const etoile5=(x,y,z,r,col,life)=>{for(let i=0;i<5;i++){const a=i*2.513-1.571,b=(i+1)*2.513-1.571;later(i*.03,()=>sillage(k=>[x+lerp(Math.cos(a),Math.cos(b),k)*r*Math.cos(P.face),y-lerp(Math.sin(a),Math.sin(b),k)*r,z-lerp(Math.cos(a),Math.cos(b),k)*r*Math.sin(P.face)],.12,col,.1,{long:1,f:1,out:life||.4}))}};
+Object.assign(ATTAQUES,{
+  /* --- Tirepoudre --- */
+  triple(m,v,b){const g=miser();for(let i=0;i<3;i++)later(.14+i*.11,()=>{if(m.dead)return;faireFeu(m,{i:i%2,jeu:.1,w:g>1?.16:.12,f:240+i*30,fin:()=>{kick=Math.max(kick,.03);if(i===2)choc(m,POUDRE,.9);hitMob(m,b*v*g*rnd(.94,1.06),i===2,'triple')}})})},
+  pile(m,v){const ok=Math.random()<v,x=()=>P.rx+.5+Math.sin(P.face)*.35,z=()=>P.ry+.5+Math.cos(P.face)*.35;P.cheer=.35;orbe(x(),hero.g.position.y+1.4,z(),.13,'#ffd070',.7,{in:.08,out:.2,suivre:f=>[x(),hero.g.position.y+1.4+Math.sin(Math.min(1,f.t/.62)*3.14)*1.2,z()]});sfx(1500,.12,'triangle',.04,2100);
+    later(.62,()=>{if(fantome)return;if(ok){sfx(1900,.2,'triangle',.05,2300);gagnerPiece();vague(P.rx+.5,P.ry+.5,1.1,'#ffd070',.6,{f:.5})}else float(P.x,P.y,'raté','#9aa0c0',false,2.5);dirtyHud=true})},
+  decharge(m,v,b,a){later(.16,()=>{const p=bouche(0,a);feuDeBouche(p,POUDRE,.5);kick=.08;shake=.4;buzz(35);sfx(110,.3,'sawtooth',.06,45);for(let i=-3;i<4;i++)percee(p[0],p[1]-.1,p[2],a+i*.16,2.9,POUDRE,.1,{t:.11,dy:-.4});poussiere(p[0]+Math.sin(a)*.8,p[1]-.3,p[2]+Math.cos(a)*.8,'#c8bcae',12,.7,{up:.7,g:-.15,h:.5,v:.7,s:.28,life:1});
+      for(const q of avec(devant(a,3,.55),m)){choc(q,POUDRE,.8);hitMob(q,b*v*rnd(.94,1.06),q===m,'decharge');if(!q.dead)repousser(q,a,3)}})},
+  /* --- Voltigeur --- */
+  talon(m,v,b,a){later(.12,()=>{const X=P.rx+.5,Z=P.ry+.5,Y=hero.g.position.y;sillage(k=>[X+Math.sin(a)*(.4+k*.75),Y+2.3-k*k*1.9,Z+Math.cos(a)*(.4+k*.75)],.17,'#ffe0a8',.34,{long:.9,f:1.15})});
+    later(.27,()=>{if(m.dead)return;kick=.07;shake=.35;buzz(35);sfx(150,.22,'triangle',.08,50);choc(m,'#ffd8a0',1.1);vague(m.rx+.5,m.ry+.5,1.6,'#ffe0a8',.7,{f:.7});hitMob(m,b*v,true,'talon');figer(m,1.2)})},
+  trombe(m,v,b){P.toupie=.5;P.swingD=P.swing=.55;P.swingBig=true;for(let i=0;i<3;i++)later(.05+i*.12,()=>{balai(P.face+i*2.1,1,'#ffe0a8',{r:1.3+i*.22,h:.75+i*.3,arc:2.4,t:.24,w:.3});sfx(260+i*60,.16,'triangle',.04,130)});vague(P.rx+.5,P.ry+.5,2.1,'#ffe0a8',.8,{f:.6});poussiere(P.rx+.5,hero.g.position.y+.1,P.ry+.5,'#c8b898',14,1.4,{up:1,v:1,s:.2,life:.8});
+    later(.26,()=>{shake=Math.max(shake,.25);for(const q of avec(autour(P.x,P.y,1.7),m)){choc(q,'#ffe0a8',.7);hitMob(q,b*v*rnd(.94,1.06),false,'trombe')}})},
+  revers(m,v,b,a){P.toupie=.2;later(.17,()=>{balai(a,-1,'#ffe0a8',{r:1.25,h:1.25,arc:1.6,w:.36});sfx(340,.18,'triangle',.06,110)});later(.25,()=>{kick=.07;buzz(30);const L=avec(devant(a,1.8,.3),m);for(const q of L){choc(q,'#ffd8a0',1);hitMob(q,b*v*rnd(.94,1.06),q===m,'revers');if(!q.dead)repousser(q,a,2)}})},
+  plongeon(m,v,b,a){const d=Math.hypot(m.x-P.x,m.y-P.y),t=clamp(d*.06,.16,.42);poussiere(P.rx+.5,hero.g.position.y+.1,P.ry+.5,'#c8b898',8,.5,{up:.8,v:.8,life:.6});bondir(m,t,.5+d*.16);sfx(420,.25,'sine',.05,900);
+    later(t,()=>{if(m.dead)return;P.face=Math.atan2(m.x-P.x,m.y-P.y);kick=.08;shake=.45;buzz(40);sfx(120,.3,'triangle',.09,45);choc(m,'#ffd8a0',1.2);vague(m.rx+.5,m.ry+.5,2,'#ffe0a8',.8,{f:.75});hitMob(m,b*v,true,'plongeon')})},
+  /* --- Barilleur --- */
+  vidange(m,v,b){const g=miser();for(let i=0;i<6;i++)later(.12+i*.075,()=>{if(m.dead)return;faireFeu(m,{i:i%2,jeu:.2,w:.13,f:220+i*26,fin:()=>{kick=Math.max(kick,.025);if(i%3===2)choc(m,POUDRE,.8);hitMob(m,b*v*g*rnd(.92,1.08),i===5,'vidange')}})})},
+  deluge(m,v,b){salves(8,3,.13,v,b,'deluge',POUDRE)},
+  echauffe(m,v){renforcer('vite',duree('echauffe'),v);P.cheer=.5;sfx(260,.5,'sawtooth',.04,620);aura(POUDRE,.9);for(const i of [0,1]){const p=bouche(i);poussiere(p[0],p[1]-.4,p[2],POUDRE,7,.15,{up:1.2,g:-.3,h:.3,life:.8})}},
+  /* --- Longuemire --- */
+  affut(m,v,b,a){const g=miser();later(.12,()=>{if(m.dead)return;const p=bouche(0,a),q=milieu(m),d=Math.hypot(q[0]-p[0],q[2]-p[2]);feuDeBouche(p,FROID,.42);kick=.1;shake=.45;buzz(50);sfx(90,.5,'sawtooth',.07,30);sfx(1300,.3,'sine',.04,200);percee(p[0],p[1],p[2],a,d,FROID,.24,{t:.09,dy:q[1]-p[1]});for(let i=1;i<4;i++)vagueDebout(p,q,i/4,FROID);
+      later(.09,()=>{if(m.dead)return;hitStop=.06;choc(m,FROID,1.5);hitMob(m,b*v*g,true,'affut')})})},
+  perforante(m,v,b,a){later(.16,()=>{const p=bouche(0,a);feuDeBouche(p,FROID,.36);kick=.07;shake=.3;sfx(140,.35,'sawtooth',.06,50);percee(p[0],p[1]-.2,p[2],a,9.6,'#dce8f8',.26,{t:.14,dy:-.5});percee(p[0],p[1]-.2,p[2],a,9.6,FROID,.5,{t:.18,dy:-.5});for(const q of avec(surLigne(a,10,.9),m))later(cheb(q,P)*.014,()=>{if(q.dead)return;choc(q,FROID,.9);hitMob(q,b*v*rnd(.95,1.05),q===m,'perforante')})})},
+  mitraille(m,v,b,a){later(.16,()=>{const p=bouche(0,a);feuDeBouche(p,POUDRE,.55);kick=.09;shake=.5;buzz(45);sfx(95,.4,'sawtooth',.07,35);for(let i=-4;i<5;i++)percee(p[0],p[1]-.15,p[2],a+i*.1+rnd(-.03,.03),4.6+rnd(-.5,.5),i%2?POUDRE:'#ffe0b8',.09,{t:.13,dy:-.7});poussiere(p[0]+Math.sin(a),p[1]-.3,p[2]+Math.cos(a),'#c8bcae',14,.9,{up:.6,g:-.15,h:.6,v:.8,s:.3,life:1.1});
+      for(const q of avec(devant(a,5,.8),m))later(cheb(q,P)*.02,()=>{if(q.dead)return;choc(q,POUDRE,.9);hitMob(q,b*v*rnd(.94,1.06),q===m,'mitraille')})})},
+  /* --- Foulastre --- */
+  solaire(m,v,b){const S='#ff9a3c',X=P.rx+.5,Z=P.ry+.5;P.toupie=.45;P.swingD=P.swing=.55;for(let i=0;i<2;i++)later(.06+i*.14,()=>balai(P.face+i*3.14,1,S,{r:1.9,h:.9+i*.3,arc:3,t:.3,w:.42}));later(.22,()=>{sfx(180,.6,'sawtooth',.05,420);shake=.35;trace(2,X,Z,2.7,S,2.2,{f:.8});vague(X,Z,3,S,.95,{f:.9});poussiere(X,groundY(X,Z)+.1,Z,S,22,2.2,{up:1.6,g:-.3,h:.4,s:.2,life:1});light(P.x,P.y,S,6,1.5,.7);for(const q of avec(autour(P.x,P.y,2.5),m)){choc(q,S,.9);hitMob(q,b*v*rnd(.94,1.06),q===m,'solaire')}})},
+  lunaire(m,v,b,a){const L='#a8d4ff';later(.18,()=>{balai(a,1,L,{r:1.4,h:1.2,arc:1.5,w:.4});sfx(700,.5,'sine',.06,240);const X=P.rx+.5,Z=P.ry+.5,Y=hero.g.position.y+1;
+      for(const e of [-1,1])sillage(k=>{const d=.8+k*4.4,l=e*(1.15-.5*k);return [X+Math.sin(a)*d+Math.cos(a)*l,Y,Z+Math.cos(a)*d-Math.sin(a)*l]},.3,L,.24,{long:.45});orbe(X,Y,Z,.6,L,.42,{in:.1,out:.4,f:.85,suivre:f=>{const d=.8+Math.min(1,f.t/.3)*4.4;return [X+Math.sin(a)*d,Y,Z+Math.cos(a)*d]}});for(let i=1;i<5;i++)later(i*.06,()=>trace(3,X+Math.sin(a)*i*1.1,Z+Math.cos(a)*i*1.1,.9,L,1.4,{f:.5}));
+      for(const q of avec(surLigne(a,5,1.3),m))later(cheb(q,P)*.055,()=>{if(q.dead)return;choc(q,L,1);hitMob(q,b*v*rnd(.94,1.06),q===m,'lunaire')})})},
+  stellaire(m,v,b,a){for(let i=0;i<7;i++)later(.1+i*.085,()=>{if(m.dead)return;P.swingD=P.swing=.2;hero.coup=(hero.coup+1)%3;balai(a+rnd(-.4,.4),i%2?1:-1,i%2?'#ffe08a':'#fff4d8',{r:1.15,h:.8+(i%3)*.35,w:.2,t:.12});sfx(500+i*70,.09,'triangle',.05,220);kick=Math.max(kick,.03);if(i===6){const [x,y,z]=milieu(m);etoile5(x,y,z,1.1,'#ffe08a',.6);choc(m,'#ffe08a',1.4);shake=.4}hitMob(m,b*v*rnd(.92,1.08),i===6,'stellaire')})},
+  /* --- Passâme --- */
+  traitdame(m,v,b){const p=heroAt(.6,1.9);sfx(420,.4,'sine',.06,840);light(P.x,P.y,AME,3,.9,.4);ame(p,m,.26,()=>{choc(m,AME,1.2);light(m.x,m.y,AME,4,1.1,.4);sfx(620,.35,'triangle',.05,200);hitMob(m,b*v*rnd(.95,1.05),true,'traitdame')},{r:.3,w:.34,h:.35})},
+  ronde(m,v,b){const V=[];cercle(P.rx+.5,P.ry+.5,1.4,AME,1.3);for(let i=0;i<6;i++){const q0=i*1.047;later(i*.09,()=>{const L=autour(m.x,m.y,2.5),c=i%2&&L.length>1?L[i%L.length]:m.dead?L[0]:m;if(!c)return;const p=[P.rx+.5+Math.cos(q0)*1,hero.g.position.y+1.5,P.ry+.5+Math.sin(q0)*1];sfx(480+i*60,.25,'sine',.04,900);ame(p,c,.36,()=>{choc(c,AME,.8);hitMob(c,b*v*rnd(.93,1.07),i===5,'ronde')},{cote:(i%2?1:-1)*(.5+i*.12),h:.9,r:.22})})}},
+  lien(m,v){const h=Math.round(maxHp()*v);P.hp=Math.min(maxHp(),P.hp+h);float(P.x,P.y,'+'+h,'#8dffb0',true);renforcer('force',20,.1);healFx(AME);P.cheer=.5;accord([392,523,659]);for(let i=0;i<3;i++)orbe(0,-9,0,.18,'#e0fff8',2,{in:.12,out:.3,suivre:f=>{const q=i*2.094+f.t*2.6;return [P.rx+.5+Math.cos(q)*.9,hero.g.position.y+1.2+Math.sin(q*2)*.2,P.ry+.5+Math.sin(q)*.9]}})},
+  /* --- Dansepoudre --- */
+  valse(m,v,b){salves(10,4,.16,v,b,'valse','#ffc070',true)},
+  tapis(m,v,b,a){const n=fantome?3:misees();if(!fantome&&P.effets.pieces)P.effets.pieces.t=0;for(let i=0;i<=n;i++)orbe(0,-9,0,.13,'#ffd070',.5,{in:.1,out:.15,suivre:f=>{const k=Math.min(1,f.t/.4),q=i*1.2+f.t*7,d=.8*(1-k),p=bouche(0,a);return [p[0]+Math.cos(q)*d,p[1]+Math.sin(q)*d,p[2]+Math.sin(q)*d*.4]}});
+    later(.42,()=>{if(m.dead)return;const p=bouche(0,a),q=milieu(m),d=Math.hypot(q[0]-p[0],q[2]-p[2]);feuDeBouche(p,'#ffd070',.45+n*.05);kick=.1;shake=.4+n*.08;hitStop=.06;buzz(60);sfx(100,.6,'sawtooth',.07,35);accord([784,988,1319]);percee(p[0],p[1],p[2],a,d,'#ffd070',.3+n*.06,{t:.1,dy:q[1]-p[1]});later(.1,()=>{if(m.dead)return;choc(m,'#ffd070',1.3+n*.18);spray('chip',5+n*3,q[0],q[1],q[2],['#ffd070','#e8a83c'],{v:3,up:4.5,s:.17,life:1.1});hitMob(m,b*v*(1+n*.5),true,'tapis')})})},
+  /* --- Percenuit --- */
+  obus(m,v,b,a){const N='#8ab0f0',cx=m.x,cy=m.y,x=m.rx+.5,z=m.ry+.5,g=groundY(x,z);feuDeBouche(bouche(0,a),FROID,.4);sfx(160,.5,'sawtooth',.05,60);cercle(x,z,2.9,N,1.1,{trace:.4,f:.8});
+    later(.25,()=>{sfx(1400,.4,'sine',.05,300);sillage(k=>[x+(1-k)*2.2,g+9*(1-k)+.3,z-(1-k)*1.4],.36,N,.5,{long:.7,f:1.1});orbe(x,g+9,z,.34,'#e8f0ff',.4,{in:.05,out:.1,suivre:f=>{const k=Math.min(1,f.t/.36);return [x+(1-k)*2.2,g+9*(1-k)+.3,z-(1-k)*1.4]}})});
+    later(.61,()=>{shake=.9;kick=.1;hitStop=.07;buzz(80);sfx(55,1.1,'sine',.13,25);sfx(120,.6,'sawtooth',.06,40);orbe(x,g+.7,z,1.9,N,.75,{f:.9,in:.08,out:.85});vague(x,z,4.2,N,1.1,{f:1});trace(4,x,z,3.1,N,1.8,{f:.6});poussiere(x,g+.2,z,'#a8a8b4',26,2.4,{up:1.7,h:.8,v:1.4,s:.3,life:1.3});light(cx,cy,N,8,1.8,.9);for(const q of avec(autour(cx,cy,3),m)){hitMob(q,b*v*rnd(.95,1.05),q===m,'obus')}})},
+  marque(m,v,b,a){const R='#e88a7a',n=Math.max(1,nc('marque')),ou=()=>m.dead?null:[m.rx+.5,0,m.ry+.5];later(.15,()=>{if(m.dead)return;faireFeu(m,{col:FROID,w:.18,r:.3,fin:()=>{cercle(m.rx+.5,m.ry+.5,1.2,R,5,{trace:.3,suivre:ou,f:.8});choc(m,R,1);sfx(880,.3,'triangle',.05,440);hitMob(m,b*v,true,'marque');if(!fantome&&!m.dead)alterer(m,'faible',.12+n*.02,12)}})})},
+  /* --- Zénithal --- */
+  zenith(m,v,b){const S='#ffb040',cx=m.x,cy=m.y,x=m.rx+.5,z=m.ry+.5,g=groundY(x,z);cercle(x,z,2.9,S,1.1,{trace:.4});bondir(m,.6,4.2);sfx(300,.6,'sine',.06,1200);orbe(0,-9,0,.55,S,.62,{in:.3,out:.1,suivre:()=>[P.rx+.5,hero.g.position.y+.6,P.ry+.5]});
+    later(.6,()=>{shake=1;kick=.12;hitStop=.09;buzz(90);sfx(60,1,'sine',.13,28);sfx(240,.5,'sawtooth',.05,70);pilier(x,z,1,6,S,.9,{f:.9});orbe(x,g+.6,z,1.7,S,.7,{f:.95,in:.08,out:.85});vague(x,z,4.2,S,1.1,{f:1});trace(2,x,z,3.2,S,3,{f:.9});spray('chip',18,x,g+.1,z,['#7a6b4c','#4d4433'],{v:4,up:5,s:.24,life:1.2});light(cx,cy,S,9,2,1);for(const q of avec(autour(cx,cy,3),m))hitMob(q,b*v*(q===m?1:.5)*rnd(.95,1.05),q===m,'zenith')})},
+  eclipse(m,v){const t=duree('eclipse');renforcer('force',t,v);renforcer('vite',t,.2);P.cheer=.8;sfx(110,1,'sine',.07,440);aura('#ffcf70',1.2);const y=()=>hero.g.position.y+2.7;orbe(P.rx+.5,y(),P.ry+.5,.5,'#ffb040',1.7,{suivre:()=>[P.rx+.5,y(),P.ry+.5]});for(let i=0;i<10;i++){const q=i*.628;sillage(k=>[P.rx+.5+Math.cos(q)*(.5+k*.7),y()+Math.sin(q)*(.5+k*.7),P.ry+.5],.7,'#ffe0a0',.08,{long:.6})}},
+  /* --- Guidâme --- */
+  cortege(m,v,b,a){const X=P.rx+.5,Z=P.ry+.5,Y=hero.g.position.y;sfx(260,1.1,'sine',.07,520);accord([330,415,494]);for(let i=0;i<9;i++){const l=((i%5)-2)*.55,h=.6+((i*7)%4)*.4,w=i*.045,f=k=>{const d=.6+k*8.8,o=Math.sin(k*8+i)*.22;return [X+Math.sin(a)*d+Math.cos(a)*(l+o),Y+h+Math.sin(k*6+i*2)*.18,Z+Math.cos(a)*d-Math.sin(a)*(l+o)]};
+      later(w,()=>{sillage(f,.6,i%3?AME:'#d8fff4',.26,{long:.5,f:.95});orbe(0,-9,0,.2,'#e8fff8',.66,{in:.1,out:.25,suivre:e=>f(Math.min(1,e.t/.6))})})}light(P.x+Math.sin(a)*4,P.y+Math.cos(a)*4,AME,7,1.4,.9);
+    for(const q of avec(surLigne(a,9,1.6),m))later(.08+cheb(q,P)*.065,()=>{if(q.dead)return;choc(q,AME,1.1);hitMob(q,b*v*rnd(.95,1.05),q===m,'cortege')})},
+  rive(m,v){const n=Math.round((v-.12)/.022);renforcer('grace',30+n*5,v);P.cheer=.7;bouclierDe('#c0f4ea',2.3);trace(4,P.rx+.5,P.ry+.5,1.9,AME,2,{f:.6});accord([330,494,659]);for(let i=0;i<4;i++){const q=i*1.571+.4;later(i*.09,()=>pilier(P.rx+.5+Math.cos(q)*1.1,P.ry+.5+Math.sin(q)*1.1,.22,2.4,AME,1.4,{f:.7}))}}
+});
+/* cercles dressés que la balle traverse */
+function vagueDebout(p,q,k,col){const x=lerp(p[0],q[0],k),y=lerp(p[1],q[1],k),z=lerp(p[2],q[2],k),a=P.face;sillage(u=>{const t=u*6.4;return [x+Math.cos(t)*.32*Math.cos(a),y+Math.sin(t)*.32,z-Math.cos(t)*.32*Math.sin(a)]},.14,col,.06,{long:1,f:.7})}
+/* tirs tout autour du héros ; ils le suivent s'il court */
+function salves(n,r,dt,v,b,id,col,suit){const x0=P.x,y0=P.y;P.toupie=n*dt;for(let i=0;i<n;i++)later(.08+i*dt,()=>{if(P.dead)return;const x=suit?P.x:x0,y=suit?P.y:y0;P.swingD=P.swing=.3;P.swingBig=true;
+    for(let k=0;k<4;k++){const a=i*.7+k*1.571,p=[P.rx+.5+Math.sin(a)*.8,hero.g.position.y+1.4,P.ry+.5+Math.cos(a)*.8];percee(p[0],p[1],p[2],a,r,col,.09,{t:.11,dy:-.7});if(k<2)orbe(p[0],p[1],p[2],.22,col,.26,{f:.9,in:.1,out:.85})}
+    if(i%2===0)poussiere(P.rx+.5,hero.g.position.y+1,P.ry+.5,'#c0b4a6',4,1,{up:.7,g:-.15,h:.5,s:.26,life:.9});sfx(200+(i%3)*40,.1,'square',.035,60);light(P.x,P.y,col,4,.9,.22);kick=Math.max(kick,.02);for(const q of autour(x,y,r))hitMob(q,b*v*rnd(.92,1.08),false,id)})}
+
 /* ================= Filtre ASCII : chaque cellule de l'écran devient un caractère ================= */
 const GLYPHS=" .,:;!+ixzXO0Q8&$#MW@'|/\\*o-~=()_ZSNHEKDBRA4569";      // les 32 premiers ont un rôle fixe ; ensuite, lettres et chiffres pour varier les matières
 const stage=$('stage'),ov=$('ov'),octx=ov.getContext('2d');octx.lineJoin='round';
@@ -3120,7 +3393,7 @@ function sync(t,dt){
   if(P.apercu){const n=(t%1.5)/.62;P.swingD=.62;P.swing=n<1?.62*(1-n):0}   // création : la classe choisie montre son attaque
   const px=P.rx+.5,pz=P.ry+.5,py=Math.max(groundY(px,pz),WY-.62);
   {const a=P.swing>0?1-P.swing/P.swingD:-1,l=a>=0&&JOBS[P.job].range===1?Math.sin(Math.min(1,a*1.25)*Math.PI)*(P.swingBig?.5:.28):0;hero.g.position.set(px+Math.sin(P.face)*l,py,pz+Math.cos(P.face)*l)}if(P.toupie>0)P.toupie-=dt;hero.g.rotation.y=ward==='visage'?lerpA(hero.g.rotation.y,.28+Math.sin(t*.7)*.75,Math.min(1,dt*5)):ward?hero.g.rotation.y+dt*.8:P.toupie>0?hero.g.rotation.y+dt*23:lerpA(hero.g.rotation.y,P.face,Math.min(1,dt*14));
-  hero.g.position.y+=pose(hero,{mv:P.mv,ph:P.walk,seed:0,atk:P.swing>0?1-P.swing/P.swingD:-1,kind:geste(),assis:P.assis,parle:!!(civil&&civil.dialogue),big:P.swingBig,cheer:P.cheer,inc:P.incA=(P.incA||0)+((P.inc||P.geste>0?1:0)-(P.incA||0))*Math.min(1,dt*9),hurt:P.hurtA,dead:P.dead>0?2.2-P.dead+.001:0,roule:P.roule>0?1-P.roule/ROULE.duree:-1,wade:(inWater()||civil)&&!P.dead},t,dt);
+  if(P.bond>0)P.bond-=dt;hero.g.position.y+=(P.bond>0?Math.sin(Math.min(1,P.bond/P.bondD)*Math.PI)*P.bondH:0)+pose(hero,{mv:P.mv,ph:P.walk,seed:0,atk:P.swing>0?1-P.swing/P.swingD:-1,kind:geste(),assis:P.assis,parle:!!(civil&&civil.dialogue),big:P.swingBig,cheer:P.cheer,inc:P.incA=(P.incA||0)+((P.inc||P.geste>0?1:0)-(P.incA||0))*Math.min(1,dt*9),hurt:P.hurtA,dead:P.dead>0?2.2-P.dead+.001:0,roule:P.roule>0?1-P.roule/ROULE.duree:-1,wade:(inWater()||civil)&&!P.dead},t,dt);
   eclat(hero.mats,P.flash)
   marquer(hero.mats,1);if(!film)hero.g.visible=!cache();tirerChariot(px,pz,dt);
   lamp.position.set(px,py+3,pz+.5);
@@ -3292,6 +3565,8 @@ const ICONES={
   plante:'...##..##... ..####+###.. .##+####+##. ..########.. ...o+++o.... ...######... .....oo..... ..#..oo..#.. .###.oo.###. ..####o###.. ....#oo#.... .....oo.....',
   pointe:'............ .....#...... .....##..... ....#+#..... .#..#+##.... .##.#+##..#. .#+##+###.## #+##++###+## #+##+####+## ############ oooooooooooo ............',
   astre:'..........#. ........##+. ......##+#.. .....#+##... ..#####+#... .#++####.... #+++++##.... #++++++#.... #++++++#.... .#++++#..... ..####...... ............',
+  pistolet:'............ ............ .##########. .#++++++++#. .##########. ..oooo.#.... .oooo..#.... .ooo.##..... .ooo........ .ooo........ .oo......... ............',
+  jambe:'...###...... ...#+#...... ...#+##..... ...##+#..... ....#+##.... ....##+##... .....##++##. ......##++#. .......####. ......oooooo ......oooooo ............',
   main:'....#.#..... ...#+#+#.... ...#+#+#+#.. ...#+#+#+#.. ...#+#+#+#.. .#.#+++++#.. #+##+++++#.. .#+++++++#.. ..#++++++#.. ...#+++++#.. ....#####... ....ooooo...'
 };
 const dessins={};
@@ -3307,12 +3582,12 @@ const ICO_TALENT={soin:'coeur',endurance:'coeur',frappe:'epee',tourbillon:'tourb
   danse:'griffes',griffe:'griffes',nuee:'nuage',crocs:'griffes',toxines:'crane',traitrise:'dague',croche:'bottes',fumee:'bombe',maindor:'main',finelame:'dague',enclume:'marteau',fievre:'fleches',trempe:'flamme',metal:'minerai',maitre:'marteau',acide:'fiole',gregeois:'bombe',vorace:'plante',elixir:'fiole',econome:'main'};
 const ICO_OBJET={potion:'fiole',gelee:'goutte',spore:'plante',croc:'feuille',rune:'rune',zen:'piece',gland:'gland',lueur:'bocal',nenuphar:'fleur',pic:'cristal',bois:'arc',fer:'minerai',ecaille:'cristal',tison:'flamme',plaque:'bouclier',plume:'aile',page:'parchemin'};
 const ICO_EMPL={tete:'casque',milieu:'lunettes',bouche:'foulard',armure:'armure',cape:'cape',arme:'epee',bouclier:'bouclier',pieds:'bottes',acc1:'anneau',acc2:'anneau',acc:'anneau'};
-const ICO_ARME={dague:'dague',epee:'epee',large:'epee',runique:'epee',jumelles:'dague',griffes:'griffes',hache:'hache',marteau:'marteau',poings:'poing',baton:'baton',croissant:'baton',astral:'baton',sceptre:'croix',soleil:'croix',arc:'arc',courbe:'arc',lune:'arc'};
+const ICO_ARME={dague:'dague',epee:'epee',large:'epee',runique:'epee',jumelles:'dague',griffes:'griffes',hache:'hache',marteau:'marteau',poings:'poing',baton:'baton',croissant:'baton',astral:'baton',sceptre:'croix',soleil:'croix',arc:'arc',courbe:'arc',lune:'arc',pistolets:'pistolet',tromblon:'pistolet',fusil:'mire',jambieres:'jambe',lanterne:'flamme'};
 const icoObjet=k=>ITEMS[k].card?'carte':ICO_OBJET[k]||'minerai';
 const icoArme=v=>ICO_ARME[v]||'epee';
 const icoPiece=q=>q.empl==='arme'?icoArme(q.v.arme):ICO_EMPL[q.empl]||'anneau';
-const ICO_CLASSE={Novice:'tete','Épéiste':'epee',Mage:'baton',Archer:'arc',Sourcier:'croix',Larron:'dague',Colporteur:'piece',Briselame:'epee',Gardelune:'bouclier',Tempestaire:'eclair',Runiste:'rune',Veilleur:'aile',Chantevent:'note',Auroral:'lumiere','Ascète':'poing',Ombrelame:'griffes','Détrousseur':'crane',Forgefeu:'marteau',Distilleur:'fiole'},icoClasse=j=>ICO_CLASSE[j]||JOBS[j].ico||'tete';
-Object.assign(ICO_TALENT,{perce:'fleche',furie:'flamme',sangfroid:'bouclier',ricochet:'bouclier',rempart:'armure',serment:'coeur',gravite:'tourbillon',ampli:'etoile',oeilcyclone:'nuage',prison:'rune',reecrire:'parchemin',marges:'livre',faille:'mire',acuite:'oeil',courant:'aile',crescendo:'onde',ode:'note',justesse:'note',verdict:'lumiere',grace:'aile',source:'goutte',tigre:'poing',souffles:'tourbillon',coeuracier:'coeur',minuit:'dague',mortel:'crane',mainnoire:'griffes',sosies:'cape',depouille:'main',instinct:'bottes',convoi:'roue',surchauffe:'flamme',brasdefer:'poing',regale:'fiole',elixirs:'pluie',grandoeuvre:'astre'});
+const ICO_CLASSE={Novice:'tete','Épéiste':'epee',Mage:'baton',Archer:'arc',Sourcier:'croix',Larron:'dague',Colporteur:'piece',Briselame:'epee',Gardelune:'bouclier',Tempestaire:'eclair',Runiste:'rune',Veilleur:'aile',Chantevent:'note',Auroral:'lumiere','Ascète':'poing',Ombrelame:'griffes','Détrousseur':'crane',Forgefeu:'marteau',Distilleur:'fiole',Tirepoudre:'pistolet',Voltigeur:'jambe',Barilleur:'pistolet',Longuemire:'mire',Foulastre:'astre','Passâme':'flamme'},icoClasse=j=>ICO_CLASSE[j]||JOBS[j].ico||'tete';
+Object.assign(ICO_TALENT,{perce:'fleche',furie:'flamme',sangfroid:'bouclier',ricochet:'bouclier',rempart:'armure',serment:'coeur',gravite:'tourbillon',ampli:'etoile',oeilcyclone:'nuage',prison:'rune',reecrire:'parchemin',marges:'livre',faille:'mire',acuite:'oeil',courant:'aile',crescendo:'onde',ode:'note',justesse:'note',verdict:'lumiere',grace:'aile',source:'goutte',tigre:'poing',souffles:'tourbillon',coeuracier:'coeur',minuit:'dague',mortel:'crane',mainnoire:'griffes',sosies:'cape',depouille:'main',instinct:'bottes',convoi:'roue',surchauffe:'flamme',brasdefer:'poing',regale:'fiole',elixirs:'pluie',grandoeuvre:'astre',triple:'pistolet',pile:'piece',decharge:'bombe',poudrefine:'minerai',barillet:'roue',canonlong:'mire',talon:'jambe',trombe:'tourbillon',revers:'jambe',plongeon:'fleches',cadence:'poing',jarret:'bottes',soufflecourt:'coeur',vidange:'pistolet',deluge:'pluie',echauffe:'flamme',deuxmains:'main',veinard:'etoile',affut:'mire',perforante:'fleche',mitraille:'bombe',longuevue:'oeil',gibier:'crane',solaire:'astre',lunaire:'onde',stellaire:'etoile',chaleur:'flamme',carteciel:'carte',traitdame:'flamme',ronde:'tourbillon',lien:'coeur',oreille:'note',veillee:'goutte',valse:'tourbillon',tapis:'piece',aubaine:'etoile',obus:'bombe',marque:'mire',silence:'oeil',zenith:'astre',eclipse:'lumiere',orbite:'roue',cortege:'nuage',rive:'bouclier',memoire:'livre'});
 /* arme en main : l'icône du bouton Attaque */
 const icoAttaque=()=>PNJ.length>2&&pnjProche(2.3)&&!nearestMob(5)?'bulle':P.eq.arme&&EQUIP[P.eq.arme]?icoArme(EQUIP[P.eq.arme].v.arme):'poing';
 
@@ -3808,7 +4083,7 @@ const SX=PLACE[0]+.5,SZ=PLACE[1]+.5;
 const ANGE={nom:'Ilmaël',demon:'Ozmar',
   accueil:'Bon. Ton corps est resté là-bas. On va te réécrire.\nCommence par ton nom, si tu t\'en souviens.',
   noms:{vide:['Pas de nom ? Très bien. Je t\'appellerai « le prochain ».'],court:['{nom}. C\'est tout ? Tu es à court de lettres, déjà ?'],long:['{nom}. Le temps de le crier, tu seras déjà par terre.'],autre:['{nom}. Je ne vais pas le retenir. Personne n\'en aura le temps.','{nom}. Ça fera joli sur une tombe.','{nom}. J\'ai connu une chèvre qui s\'appelait comme ça. Brave bête.']},
-  voies:{'Épéiste':['L\'épée. Le côté pointu, c\'est vers les autres.','Épéiste. Tu comptes les battre, ou les attendrir ?'],Mage:['Mage ? Tu lisais à peine pendant les cours.','Le bâton, ce n\'est pas pour s\'appuyer dessus.'],Archer:['Archer. De loin, donc. Je comprends, moi aussi j\'aurais peur.','L\'arc. Vise bien. Enfin, vise.'],Sourcier:['Soigneur. Parfait, tu vas en avoir besoin.','Soigneur. Et qui va te soigner, toi ?'],Larron:['Voleur. Au moins, tu sais courir.','Deux dagues. Pour rater deux fois plus vite.'],Colporteur:['Marchand. Tu vas proposer une remise au roi démon ?','Une charrette. Contre le mal absolu. Une charrette.'],Novice:['Sans classe. Au moins, c\'est honnête.','Rien du tout ? Voilà enfin un choix qui te ressemble.']},
+  voies:{'Épéiste':['L\'épée. Le côté pointu, c\'est vers les autres.','Épéiste. Tu comptes les battre, ou les attendrir ?'],Mage:['Mage ? Tu lisais à peine pendant les cours.','Le bâton, ce n\'est pas pour s\'appuyer dessus.'],Archer:['Archer. De loin, donc. Je comprends, moi aussi j\'aurais peur.','L\'arc. Vise bien. Enfin, vise.'],Sourcier:['Soigneur. Parfait, tu vas en avoir besoin.','Soigneur. Et qui va te soigner, toi ?'],Larron:['Voleur. Au moins, tu sais courir.','Deux dagues. Pour rater deux fois plus vite.'],Colporteur:['Marchand. Tu vas proposer une remise au roi démon ?','Une charrette. Contre le mal absolu. Une charrette.'],Tirepoudre:['Des pistolets. Le bruit fera peur à quelqu\'un, au moins.','Tirepoudre. Le trou, c\'est devant.'],Voltigeur:['Des coups de pied. Tu as pensé à une épée ?','Voltigeur. Tombe avec grâce, c\'est tout ce que je demande.'],Novice:['Sans classe. Au moins, c\'est honnête.','Rien du tout ? Voilà enfin un choix qui te ressemble.']},
   coupe:{court:['Court. Prudent. Ennuyeux.'],long:['Long. Pratique, ils auront où t\'attraper.'],meches:['En bataille. La seule que tu gagneras.'],queue:['Une queue. Vue de dos, quand tu fuiras, ce sera élégant.'],crete:['Une crête. Le roi démon va mourir de rire. C\'est un plan ?'],ras:['Ras. Rien à décoiffer, rien à perdre.']},
   chev:['Cette couleur. Tu es sûr de toi, pour une fois.','On te verra venir de loin. Eux aussi.','Joli. Ça ne servira à rien, mais joli.'],
   iris:['De beaux yeux. Garde-les ouverts, surtout.','Avec ces yeux-là, tu verras très bien le coup arriver.'],
@@ -3977,7 +4252,7 @@ function agirVille(s){const [a,o]=s.split(/:(.*)/),dit=t=>{P.reponse=t},n=P.pnj&
 
 /* ================= Le Maître des voies : les étapes du parcours, leurs épreuves, la renaissance ================= */
 const VOIES_DIT={
-  'Épéiste':'Lame et bouclier, au contact.',Mage:'Glace, feu et foudre, à distance.',Archer:'Flèches rapides et coups critiques.',Sourcier:'Soigne, bénit et lance la lumière.',Larron:'Deux dagues, du poison, et de l\'argent facile.',Colporteur:'Frappe à coups de pièces, vend mieux que personne.'};
+  'Épéiste':'Lame et bouclier, au contact.',Mage:'Glace, feu et foudre, à distance.',Archer:'Flèches rapides et coups critiques.',Sourcier:'Soigne, bénit et lance la lumière.',Larron:'Deux dagues, du poison, et de l\'argent facile.',Colporteur:'Frappe à coups de pièces, vend mieux que personne.',Tirepoudre:'Pistolets et fusils, de loin. Mise des pièces.',Voltigeur:'Coups de pied enchaînés et grands sauts.'};
 const niveauVoulu=()=>P.job==='Novice'?10:superieure()?PARCOURS.metier:JOB_CHANGE;
 /* une phrase : où en est le héros, et ce qu'il lui reste à faire */
 function ditEtape(){const v=GENS.voies.nom+', à Clairval';if(P.essai)return 'Partie d\'essai';
@@ -4146,7 +4421,7 @@ function charger(s){
 /* partie d'essai : la vraie est gardée de côté dans P.essai */
 function debutEssai(j){if(!P.essai)P.essai=JSON.parse(JSON.stringify(snap()));const h=JOBS[j].haute,L=h?99:60;Object.assign(P,{haut:!!h,voie:h||null,epreuve:null,job:JOBS[j].base,lvl:L,xp:0,jl:h?50:40,jx:0,acquis:10,comp:{},barre:[null,null,null,null],inv:Object.keys(EQUIP),eq:{},objets:{},zen:99999,pot:30,mats:{fer:30,ecaille:30},cards:Object.keys(ITEMS).filter(k=>ITEMS[k].empl),effets:{},cds:{},inc:null,target:null,dead:0});P.pts=ptsDuNiveau(L);for(const k in P.st)P.st[k]=1;
   doter(P.job);initComp();changerMetier(j);P.jl=h?70:30;
-  repartir();{const B=Object.values(EQUIP).filter(q=>q.empl==='arme'&&permis(q.id,P.job)).sort((a,b)=>Math.max(b.b.atk||0,b.b.mag||0)-Math.max(a.b.atk||0,a.b.mag||0));if(h&&B.length)P.eq.arme=(estJob('Ascète')?B.find(q=>typeDe(q)==='poings'):B[0]).id}
+  repartir();{const B=Object.values(EQUIP).filter(q=>q.empl==='arme'&&permis(q.id,P.job)).sort((a,b)=>Math.max(b.b.atk||0,b.b.mag||0)-Math.max(a.b.atk||0,a.b.mag||0));if(h&&B.length&&!DEPART[j].arme)P.eq.arme=(estJob('Ascète')?B.find(q=>typeDe(q)==='poings'):B[0]).id}
   const A=Object.keys(COMP).filter(k=>COMP[k].classe===j).sort((a,b)=>COMP[a].type<COMP[b].type?-1:1);P.barre=[null,null,null,null];const suivre=(k,n)=>{for(const r in COMP[k].req||{})suivre(r,COMP[k].req[r]);while(nc(k)<n&&apprendre(k));};for(const k of A)suivre(k,3);for(const k of A)suivre(k,h?10:8);
   P.barre=[null,null,null,null];A.filter(k=>COMP[k].type==='a').concat(h?DEBUT[h]:[],DEBUT[metier()]).slice(0,4).forEach((k,i)=>P.barre[i]=k);
   dress();P.hp=maxHp();P.sp=maxSp();dirtyHud=true;fx(P.x,P.y,JOBS[j].col,5,1);say('Partie d\'essai : <b style="color:'+JOBS[j].col+'">'+j+'</b>. Rien n\'est enregistré. Réglages pour quitter.')}
@@ -4190,7 +4465,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='3706e2138f8c';let occupe=false;
+<script>(()=>{const V='ac67ef031068';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
