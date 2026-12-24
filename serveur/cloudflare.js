@@ -141,7 +141,7 @@ function genVillage(){
   for(let y=3;y<=11;y++)for(let x=18;x<=30;x++){const edge=x===18||x===30||y===3||y===11;map[x+y*W]=edge?(r()<.12?T.FLOOR:T.WALL):T.FLOOR}
   for(const [x,y] of [[21,5],[27,5],[21,9],[27,9]])map[x+y*W]=T.WALL;
   for(let x=23;x<=25;x++)map[x+11*W]=T.FLOOR;
-  for(let y=12;y<=42;y++)map[24+y*W]=T.PATH;
+  for(let y=12;y<=44;y++)map[24+y*W]=T.PATH;
   for(let x=2;x<=45;x++)map[x+24*W]=T.PATH;
   for(let y=21;y<=27;y++)for(let x=21;x<=27;x++)map[x+y*W]=T.PATH;
   for(const [hx,hy] of [[18,19],[29,19],[18,28]])for(let y=hy;y<hy+2;y++)for(let x=hx;x<hx+2;x++)map[x+y*W]=T.HOUSE;
@@ -172,6 +172,7 @@ function tracerSentiers(z){
 function preparerCarte(id){const z=MONDE[id];ZONE=id;const vers=(a,b)=>{a.length=0;a.push(...b)};vers(LAKES,z.lacs);vers(HOUSES,z.maisons);vers(ZONES,z.mobs);vers(PASSAGES,z.passages);
   MURS.clear();if(z.plan)z.plan();else if(id==='clairval')genVillage();else genSauvage(z);SPAWN[0]=z.repos[0];SPAWN[1]=z.repos[1];NPC.x=z.marchande?z.marchande[0]:-99;NPC.y=z.marchande?z.marchande[1]:-99;FORGE.x=z.forgeron?z.forgeron[0]:-99;FORGE.y=z.forgeron?z.forgeron[1]:-99;if(z.gens)placerGens(z);else PNJ.length=2;if(z.lave)fermerLave();
   for(const [x0,y0,l] of z.cascades||[]){for(let y=y0-1;y<=y0;y++)for(let x=x0-3;x<x0+l+3;x++)map[x+y*W]=T.HOUSE;for(let y=y0+1;y<=y0+3;y++)for(let x=x0-1;x<=x0+l;x++)map[x+y*W]=T.WATER}   // cascade : le rocher est fermé, un bassin à son pied
+  if(z.apres)z.apres();if(z.poses)fermerPoses(z);   // champs, vergers, ponts, moulins : voir 02f-plaines.js
   if(!z.plan&&!z.civil)tracerSentiers(z);
   for(const p of PASSAGES)for(let y=p.y-1;y<=p.y+1;y++)for(let x=p.x-1;x<=p.x+1;x++)if(x>0&&y>0&&x<W-1&&y<H-1&&map[x+y*W]!==T.WALL)map[x+y*W]=T.PATH;
   for(let j=0;j<=H;j++)for(let i=0;i<=W;i++)hv[i+j*(W+1)]=(tileH(i-1,j-1)+tileH(i,j-1)+tileH(i-1,j)+tileH(i,j))/4;
@@ -409,6 +410,86 @@ Object.assign(ITEMS,{
 /* au fond de la carte, dans la clairière du nord */
 for(const [z,k] of [['noyees','murenor'],['ambrees','serambre'],['glacier','tonnegivre'],['envers','relieur']])MONDE[z].mobs.push({type:k,x0:22,y0:8,x1:26,y1:11,n:1});
 
+/* ================= Les plaines de Clairval : huit cartes autour du village =================
+   Première région du grand monde (plan complet : /mnt/project-files/monde/monde.md). Les cartes se touchent par leurs bords : voir RELIE.
+   Données seulement, sans affichage : le serveur s'en sert aussi. Noms et textes provisoires, à changer ici.
+   poses : objets du décor [genre, x, y], leur emprise est fermée ; apres : retouche du plan avant les sentiers. */
+Object.assign(MOBS,{
+  aigrelin:{name:'Aigrelin',el:'vent',race:'plante',gab:'petit',niv:5,fam:'vol',col:'#e8ecd0',ecl:['#f6f4e4','#c8d8a0','#ffe9a0'],hp:54,atk:10,def:2,xp:26,spd:.65,aggr:false,top:1.9,loot:[['aigrette',.6],['potion',.15],['c_aigrelin',.02]],zen:[4,11]},
+  sanglepi:{name:'Sanglépi',el:'terre',race:'bete',gab:'moyen',niv:10,fam:'quadru',col:'#d8a850',ecl:['#e8c878','#8a5c34','#f4e0a0'],hp:108,atk:19,def:4,xp:66,spd:.42,aggr:true,top:1.45,loot:[['fer',.08],['epi',.55],['potion',.2],['c_sanglepi',.02]],zen:[9,20]},
+  epouvantin:{name:'Épouvantin',el:'ombre',race:'plante',gab:'grand',niv:12,fam:'bipede',col:'#c8a878',ecl:['#e0c078','#6a4a5a','#ff9a4a'],hp:122,atk:22,def:4,xp:84,spd:.6,aggr:true,top:2.3,loot:[['ecaille',.08],['chiffon',.55],['potion',.2],['c_epouvantin',.02]],zen:[11,23]}
+});
+for(const k of ['aigrelin','sanglepi','epouvantin'])reglerMob(MOBS[k]);
+{const o=(name,col,val)=>({name,ch:'%',col,val}),c=(name,empl,fx,x)=>Object.assign({name:'Carte '+name,ch:'▪',col:'#ffe08a',card:true,empl,fx},x);
+Object.assign(ITEMS,{
+  aigrette:o('Duvet d\'aigrette','#eef0d8',9),epi:o('Épi doré','#e8c060',17),chiffon:o('Chiffon rapiécé','#b88a78',22),
+  c_aigrelin:c('Aigrelin','cape','+8 d\'esquive',{b:{esq:8}}),
+  c_sanglepi:c('Sanglépi','arme','+15 % contre les moyens',{contre:{moyen:15}}),
+  c_epouvantin:c('Épouvantin','tete','+3 VIT, +3 de défense',{b:{VIT:3,def:3}})
+})}
+/* emprise au sol des objets : largeur, profondeur ; rien : on passe au travers */
+const EMPRISES={moulin:[3,3],meule:[2,2],menhir:[1,1],charrette:[3,2],puits:[1,1],colonne:[1,1]};
+function fermerPoses(z){for(const [g,x,y] of z.poses||[]){const e=EMPRISES[g];if(e)for(let j=0;j<e[1];j++)for(let i=0;i<e[0];i++)map[x+i+(y+j)*W]=T.HOUSE}}
+/* outils de plan : un champ d'herbes hautes, un verger en rangs, un pont sur l'eau */
+const champ=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=x+y*W;if(map[k]===T.GRASS||map[k]===T.TREE||map[k]===T.FLOWER)map[k]=T.TALL}};
+const verger=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=x+y*W;if(map[k]===T.PATH||map[k]===T.WATER)continue;map[k]=(x-x0)%3===0&&(y-y0)%3===0?T.TREE:T.GRASS}};
+const riviere=(x0,x1,f,r)=>{const L=[];for(let x=x0;x<=x1;x+=2)L.push([x,Math.round(f(x)),r]);return L};
+{const vert=(o)=>Object.assign({sol:[.3,.46,.18],chemin:[.105,.32,.36],brins:['#1c3414','#5c9a3c','#a4c464'],haut:.9,voile:[1.05,1,.92],pins:.08,feuille:[.27,.1,.48,.33],vif:[.12,.09],eau:[.57,.4,.08]},o);
+Object.assign(MONDE,{
+  pl_o:{nom:'Prés aux aigrettes',niv:'3 à 8',graine:3107,repos:[24,24],lacs:[[36,37,4],[11,10,3]],maisons:[],clairieres:[[24,24,6],[12,34,5],[35,12,5],[13,18,4]],dense:.45,fleurs:{c:['#fbfbf0','#ffe48a'],s:2.3,seuil:.5},
+    mobs:[{type:'moussu',x0:26,y0:5,x1:43,y1:22,n:8},{type:'aigrelin',x0:4,y0:14,x1:24,y1:42,n:8},{type:'aigrelin',x0:26,y0:26,x1:43,y1:43,n:4}],
+    poses:[['charrette',29,20],['meule',14,31],['puits',20,20],['barriere',27,28,34,28],['barriere',8,38,15,38]],
+    theme:vert({brins:['#24401c','#6aa84a','#c8dc8c'],haut:1})},
+  pl_e:{nom:'Champs dorés',niv:'4 à 8',graine:5211,repos:[24,24],lacs:[[38,8,3]],maisons:[],clairieres:[[24,24,6],[36,34,6],[12,12,5],[11,36,4]],dense:.28,fleurs:{c:['#d83a28','#ffe0a0'],s:6.4,seuil:.95},
+    mobs:[{type:'aigrelin',x0:5,y0:5,x1:22,y1:22,n:7},{type:'glandin',x0:27,y0:26,x1:43,y1:43,n:7},{type:'moussu',x0:5,y0:28,x1:21,y1:43,n:5}],
+    poses:[['meule',34,31],['meule',38,35],['meule',10,10],['meule',14,14],['meule',30,17],['meule',9,34],['charrette',18,28],['epouvantail',36,20],['epouvantail',14,20],['barriere',28,28,34,28],['barriere',6,24,6,33],['barriere',38,13,44,13]],
+    apres(){champ(27,5,43,21);champ(5,5,21,21);champ(28,29,43,43);champ(5,30,20,43)},
+    theme:vert({sol:[.125,.42,.24],brins:['#5a3e12','#c0923a','#ecd088'],haut:1.5,feuille:[.2,.08,.5,.34],voile:[1.2,1,.8]})},
+  pl_s:{nom:'Rives du Serpentin',niv:'5 à 9',graine:8123,repos:[24,20],lacs:riviere(1,47,x=>32+Math.sin(x*.24+.6)*4,3),maisons:[],clairieres:[[24,20,6],[12,14,5],[37,14,5],[24,40,5],[38,42,4],[10,42,4]],dense:.7,fleurs:{c:['#6a9cff','#f0f4ff'],s:3.4,seuil:.8},
+    mobs:[{type:'aigrelin',x0:5,y0:6,x1:22,y1:24,n:8},{type:'glandin',x0:26,y0:6,x1:43,y1:24,n:7},{type:'glandin',x0:5,y0:38,x1:43,y1:44,n:5}],
+    poses:[['pont',23,24,38],['barque',33,33],['barque',9,33],['barriere',28,17,34,17],['charrette',16,12]],
+    apres(){for(let y=24;y<=38;y++)for(let x=23;x<=25;x++)if(map[x+y*W]===T.WATER||x===24)map[x+y*W]=T.PATH},
+    theme:vert({brins:['#12301c','#3c9050','#8cc478'],haut:1.15,voile:[.95,1.05,1.05],eau:[.56,.45,.1]})},
+  pl_so:{nom:'Vergers perdus',niv:'7 à 11',graine:6451,repos:[24,24],lacs:[[39,10,4],[8,42,3]],maisons:[],clairieres:[[24,24,5],[12,12,4],[36,36,5],[34,20,4],[12,34,4]],dense:.3,fleurs:{c:['#f4a8c4','#fff0f4'],s:7.7,seuil:.75},
+    mobs:[{type:'glandin',x0:5,y0:5,x1:22,y1:22,n:8},{type:'sanglepi',x0:26,y0:26,x1:43,y1:43,n:7},{type:'sanglepi',x0:5,y0:28,x1:20,y1:43,n:4}],
+    poses:[['charrette',29,29],['caisses',21,20],['caisses',33,33],['puits',28,20],['barriere',6,24,18,24],['barriere',30,24,42,24]],
+    apres(){verger(6,6,20,21);verger(28,27,42,42);verger(6,29,18,40)},
+    theme:vert({feuille:[.93,.05,.5,.62],vif:[.98,.92],brins:['#20381c','#5a9448','#b4cc80'],feuilles:'#ffc4d8',voile:[1.12,.98,1.02]})},
+  pl_se:{nom:'Moulins d\'Avelle',niv:'8 à 12',graine:9277,repos:[24,24],lacs:[[10,11,3]],maisons:[],clairieres:[[24,24,6],[13,34,6],[35,12,6],[36,36,6]],dense:.3,fleurs:{c:['#ffd23c','#fff4c8'],s:9.1,seuil:.85},
+    mobs:[{type:'sanglepi',x0:26,y0:5,x1:43,y1:22,n:7},{type:'sanglepi',x0:26,y0:27,x1:43,y1:43,n:5},{type:'glandin',x0:5,y0:16,x1:21,y1:43,n:7}],
+    poses:[['moulin',12,30],['moulin',34,8],['moulin',35,32],['meule',17,35],['meule',39,14],['meule',31,38],['charrette',29,20],['barriere',8,38,18,38],['barriere',31,17,40,17],['epouvantail',40,38]],
+    apres(){champ(27,5,43,19);champ(6,18,20,43);champ(28,28,43,43)},
+    theme:vert({sol:[.17,.42,.22],brins:['#4a4014','#a8a040','#e4dc8c'],haut:1.25,voile:[1.12,1.02,.86]})},
+  pl_n:{nom:'Vieille chaussée',niv:'9 à 13',graine:4483,repos:[24,30],lacs:[[10,36,4],[38,12,3]],maisons:[],clairieres:[[24,30,5],[24,16,5],[11,14,5],[37,33,5]],dense:.8,fleurs:{c:['#b48cff','#f0e8ff'],s:1.7,seuil:.9},
+    pierres:[[18,14],[30,14],[18,20],[31,19],[9,12],[13,12],[9,16],[36,31]],
+    mobs:[{type:'sanglepi',x0:5,y0:22,x1:21,y1:43,n:6},{type:'epouvantin',x0:27,y0:18,x1:43,y1:43,n:7},{type:'feuillard',x0:5,y0:5,x1:21,y1:20,n:6}],
+    poses:[['colonne',21,8],['colonne',27,8],['colonne',21,14],['colonne',27,14],['colonne',21,20],['colonne',27,20],['colonne',21,34],['colonne',27,34],['colonne',21,40],['colonne',27,40],['fut',30,25],['fut',16,32]],
+    apres(){for(let y=2;y<=45;y++)for(let x=23;x<=25;x++)map[x+y*W]=(x*31+y*17)%11<2?T.GRASS:T.FLOOR},
+    theme:vert({sol:[.27,.3,.19],dalle:[.1,.1,.38],brins:['#22301c','#5e7c4c','#a0b080'],haut:.8,voile:[1,1.02,1.05],feuille:[.24,.08,.36,.3]})},
+  pl_no:{nom:'Bois clair',niv:'10 à 14',graine:7013,repos:[24,24],lacs:[[36,12,4],[9,30,3]],cascades:[[35,7,3]],maisons:[],clairieres:[[24,24,5],[12,12,5],[36,34,5],[13,38,4]],dense:1.7,fleurs:{c:['#e8f0ff','#b8d4ff'],s:4.8,seuil:.85},
+    mobs:[{type:'feuillard',x0:5,y0:5,x1:22,y1:22,n:7},{type:'feuillard',x0:26,y0:26,x1:43,y1:43,n:6},{type:'lanternin',x0:5,y0:28,x1:21,y1:43,n:6}],
+    poses:[['buches',20,20],['buches',32,31],['charrette',27,20]],
+    theme:vert({sol:[.24,.36,.19],bouleaux:1,feuille:[.19,.07,.5,.46],vif:[.14,.16],brins:['#26381c','#6e9850','#b8cc88'],feuilles:'#f0dc84',haut:.8,voile:[1.02,1.06,.98]})},
+  pl_ne:{nom:'Colline aux menhirs',niv:'10 à 14',graine:2659,repos:[24,31],lacs:[[10,38,4]],maisons:[],clairieres:[[24,15,8],[24,31,5],[11,24,4],[38,33,5],[39,12,4]],dense:.45,fleurs:{c:['#a878e0','#e4d0ff'],s:5.9,seuil:.6},
+    mobs:[{type:'epouvantin',x0:5,y0:5,x1:43,y1:20,n:9},{type:'sanglepi',x0:27,y0:25,x1:43,y1:43,n:6},{type:'epouvantin',x0:5,y0:26,x1:20,y1:43,n:4}],
+    poses:[...Array.from({length:10},(_,i)=>['menhir',Math.round(24+Math.cos(i*.628+.31)*6),Math.round(15+Math.sin(i*.628+.31)*6)]),['autel',24,15],['menhir',12,22],['menhir',39,31],['menhir',36,36],['menhir',9,12]],
+    theme:vert({sol:[.33,.28,.19],brins:['#1e3024','#56805c','#a49cc0'],haut:.75,voile:[1,.98,1.14],feuille:[.36,.08,.3,.28],pins:.4})}
+})}
+/* les bords qui se touchent : [ouest, est] puis [nord, sud]. Une entrée peut fixer ses cases quand une carte d'avant a déjà ses portes. */
+const RELIE={
+  ouestEst:[['pl_no','pl_n'],['pl_n','pl_ne'],['pl_o','clairval'],['clairval','pl_e'],['pl_so','pl_s'],['pl_s','pl_se'],['marais','pl_o'],['pl_e','rousse']],
+  nordSud:[['pl_no','pl_o'],['pl_n','clairval'],['pl_ne','pl_e'],['pl_o','pl_so'],['clairval','pl_s'],['pl_e','pl_se'],['cimes','pl_n']]};
+const PORTES={marais:{e:[45,20],ae:[43,20]},rousse:{o:[2,24],ao:[4,24]},clairval:{n:[24,4],an:[24,12]}};
+{const porte=(id,c)=>(PORTES[id]||{})[c]||{e:[45,24],o:[2,24],n:[24,3],s:[24,45],ae:[43,24],ao:[4,24],an:[24,5],as:[24,43]}[c],
+  oter=(a,b)=>{MONDE[a].passages=(MONDE[a].passages||[]).filter(p=>p.vers!==b)},
+  relier=(a,b,ca,cb)=>{oter(a,b);oter(b,a);const [x,y]=porte(a,ca),[u,v]=porte(b,cb);MONDE[a].passages.push({x,y,vers:b,a:porte(b,'a'+cb).slice()});MONDE[b].passages.push({x:u,y:v,vers:a,a:porte(a,'a'+ca).slice()})};
+  /* les anciens raccourcis : ces cartes ne se touchent plus */
+  for(const [a,b] of [['clairval','rousse'],['clairval','marais'],['clairval','cimes'],['rousse','marais']]){oter(a,b);oter(b,a)}
+  for(const [a,b] of RELIE.ouestEst)relier(a,b,'e','o');for(const [a,b] of RELIE.nordSud)relier(a,b,'s','n')}
+/* place de chaque carte sur la carte du monde : colonne, ligne. Les trous seront remplis par les prochaines régions. */
+const PLACES_MONDE={arene:[8,0],envers:[7,1],noire:[8,1],cendres:[8,2],cimes:[8,3],neige:[9,3],glacier:[10,3],pl_no:[7,5],pl_n:[8,5],pl_ne:[9,5],noyees:[4,6],port:[5,6],marais:[6,6],pl_o:[7,6],clairval:[8,6],pl_e:[9,6],rousse:[10,6],ambre:[11,6],pl_so:[7,7],pl_s:[8,7],pl_se:[9,7],ambrees:[11,7]};
+const DONJONS=['noyees','ambrees','glacier','envers'];
+
 /* ================= État du jeu ================= */
 let P={x:SPAWN[0],y:SPAWN[1],rx:SPAWN[0],ry:SPAWN[1],lvl:1,xp:0,pts:48,job:'Novice',haut:false,voie:null,epreuve:null,
   st:{FOR:1,AGI:1,VIT:1,INT:1,DEX:1,CHA:1},jl:1,jx:0,acquis:0,objets:{},inc:null,hp:1,sp:1,pot:3,zen:0,mats:{},cards:[],eq:{},inv:[],comp:{},barre:[null,null,null,null],cds:{},effets:{},
@@ -604,6 +685,10 @@ const piece=(id,empl,nom,b,v,o)=>{EQUIP[id]=Object.assign({id,empl,nom,b,v},o||{
   piece('x-sceau','acc','Sceau de la Reine',{FOR:3,INT:3,VIT:3},{brassard:'#a83c2c',c3:'#ffd35a'});
   piece('t-ozmar','tete','Cornes d\'Ozmar',{def:7,FOR:5,INT:5,hp:120},cha('#241826','#180e1e','#ff2a30',{casque:'cornes',metal:'#3a2838'}),{pris:['ozmar']});
   piece('c-ozmar','cape','Manteau du roi démon',{def:6,atk:20,mag:20,hp:120},cha('#5a1020','#2a0a14','#ff3a44',{cape:'#6a1424',metal:'#8a7088',plastron:1}),{pris:['ozmar']});
+  // les plaines de Clairval
+  piece('x-aigrette','acc','Pompon d\'aigrette',{esq:4,hp:10},{pendentif:'#f4f2dc',metal:'#8aa05a'},{pris:['aigrelin']});
+  piece('c-moisson','cape','Cape de moisson',{def:2,VIT:1,hp:25},cha('#c89a48','#6a4a28','#f4e0a0',{cape:'#c89a48',plastron:1}),{pris:['sanglepi']});
+  piece('t-epouvantail','tete','Chapeau d\'épouvantail',{def:2,DEX:2},cha('#8a6a48','#4a3428','#ff9a4a',{chapeau:'mage'}),{pris:['epouvantin']});
   // les profondeurs, du niveau 50 au niveau 99
   piece('s-nacre','bouclier','Valve de nacre',{def:12,VIT:4,hp:150},cha('#c8dcd8','#6a9aa0','#e8c8d0',{bouclier:'rond',metal:'#dfe8e4'}),{pris:['nacrier']});
   piece('c-lune','cape','Voile de lune',{def:5,INT:5,AGI:4},cha('#a8bce8','#5a70a8','#dce8ff',{cape:'#a8bce8',plastron:1}),{pris:['voilune']});
@@ -1156,6 +1241,7 @@ Object.assign(EPREUVES,{
    Rien d'affiché ici : le serveur s'en sert aussi. mange : le butin que ce familier aime ; b : ce qu'il apporte quand il est complice. */
 const FAMILIERS={
   bulbille:{mange:'spore',b:{hp:60}},moussu:{mange:'gelee',b:{def:4}},glandin:{mange:'gelee',b:{DEX:4}},feuillard:{mange:'gland',b:{AGI:5}},
+  aigrelin:{mange:'spore',b:{esq:6}},sanglepi:{mange:'gland',b:{VIT:4}},epouvantin:{mange:'epi',b:{DEX:5}},
   lanternin:{mange:'nenuphar',b:{INT:6}},crapaud:{mange:'lueur',b:{VIT:6}},givrelin:{mange:'nenuphar',b:{esq:10}},cerf:{mange:'pic',b:{FOR:7}},
   braisard:{mange:'plume',b:{atk:25}},veilleur:{mange:'tison',b:{def:12}},corbeau:{mange:'page',b:{crit:6}},scribe:{mange:'plume',b:{mag:30}},
   nacrier:{mange:'voile',b:{hp:400}},voilune:{mange:'nacre',b:{sp:80}},scarambre:{mange:'masque',b:{VIT:10}},gisant:{mange:'resine',b:{INT:10}},
@@ -1353,7 +1439,7 @@ function ouvrirCarte(zone){
 return ouvrirCarte(zone)}
 /* ================= Une salle : jusqu'à quatre joueurs répartis sur les cartes =================
    Ne sait rien du réseau : on lui donne une fonction d'envoi par joueur. Sert au serveur local et à Cloudflare. */
-const PLACES=4,PAS=.1,ZONES_OUVERTES=['clairval','rousse','marais','cimes','port','ambre','neige','cendres','noire','arene'];
+const PLACES=4,PAS=.1,ZONES_OUVERTES=['clairval','rousse','marais','cimes','port','ambre','neige','cendres','noire','arene','pl_o','pl_e','pl_s','pl_so','pl_se','pl_n','pl_no','pl_ne'];
 class Salle{
   constructor(creerCarte){this.creer=creerCarte;this.cartes={};this.joueurs=new Set();this.suite=0}
   carte(z){return this.cartes[z]||(this.cartes[z]=this.creer(z))}
