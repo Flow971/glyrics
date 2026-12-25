@@ -4183,7 +4183,7 @@ function overlay(t){
 }
 
 /* ================= Le son : instruments, musiques, ambiances, impacts =================
-   Tout est fabriqué par le jeu, sans aucun fichier : les musiques sont des compositions originales, écrites ci-dessous en notes.
+   Les bruitages et les musiques d'attente sont fabriqués par le jeu, sans fichier. Les airs joués par de vrais instruments sont dans site/musique/.
    Deux réglages séparés (Réglages) : la musique, et les sons. */
 
 /* --- musiques ---
@@ -4213,6 +4213,12 @@ const MUSIQUES={
   gardien:{t:138,r:52,g:'harmonique',acc:[0,0,5,4,0,4,3,4],a:['7.7.9.8.','7...4...','5.5.7.6.','4...8...'],b:['b.b.a.9.','8.7.6...','7.5.3.5.','4.6.8...'],mel:'cordes',arp:['basse','vif'],nappe:.8,basse:1,tamb:1},
   roi:{t:126,r:50,g:'phrygien',acc:[0,1,3,0,2,0,1,0],a:['7...8.7.','5.4.5...','7...8.a.','9...8...'],b:['b...a.8.','9.8.7...','5.4.3.1.','0...7...'],mel:'cordes',arp:['basse','vif'],nappe:1,basse:1,tamb:1}
 };
+/* --- musiques enregistrées ---
+   Airs originaux joués par de vrais instruments (dossier musique/, à côté du jeu). d : durée de la boucle en secondes. Chaque fichier
+   commence un quart de seconde avant la boucle et finit après elle : le blanc ajouté par le mp3 ne s'entend jamais.
+   Un lieu sans air enregistré, ou un air qui n'arrive pas, garde sa musique calculée. */
+const AIRS={'ville-des-iles':{d:3112941/44100},plage:{d:3038469/44100},grotte:{d:3024000/44100},clairval:{d:2574486/44100},plaine:{d:4557703/44100},bois:{d:3791284/44100},desert:{d:3229017/44100},hautambre:{d:4739104/44100},neige:{d:4114730/44100},cimes:{d:3531270/44100},marais:{d:4053447/44100},titre:{d:3810240/44100},catacombes:{d:2557208/44100},cendres:{d:4739104/44100},envers:{d:4733217/44100},glacier:{d:4097032/44100},citadelle:{d:3148959/44100},gardien:{d:2646000/44100}};
+const AIR_DU_LIEU={titre:'titre',clairval:'clairval',pl_o:'plaine',pl_e:'plaine',pl_se:'plaine',pl_n:'plaine',pl_s:'plage',pl_no:'bois',pl_so:'bois',pl_ne:'bois',rousse:'desert',marais:'marais',cimes:'cimes',port:'ville-des-iles',ambre:'hautambre',neige:'neige',cendres:'cendres',noire:'citadelle',noyees:'grotte',ambrees:'catacombes',glacier:'glacier',envers:'envers',gardien:'gardien',roi:'gardien'};
 /* ce qu'on entend autour de soi : vent, eau (rivage), feu, gouttes, oiseaux, grillons, foule ; de 0 à 1 */
 const AMBIANCES={clairval:{vent:.3,oiseaux:1,grillons:.8},rousse:{vent:.5,oiseaux:.5,grillons:.5},marais:{vent:.2,eau:.35,grillons:1,gouttes:.3},cimes:{vent:1},port:{vent:.3,eau:.9,oiseaux:.3},ambre:{vent:.2,oiseaux:.6,feu:.2},neige:{vent:.55,feu:.4},
   cendres:{vent:.6,feu:1},noire:{vent:.8},arene:{vent:.35,feu:.3},noyees:{eau:.5,gouttes:1},ambrees:{vent:.15,feu:.3,gouttes:.3},glacier:{vent:.9,gouttes:.2},envers:{vent:.45},ville:{vent:.25,oiseaux:.4},salle:{},seuil:{vent:.25},trone:{vent:.4}};
@@ -4252,9 +4258,18 @@ function morceau(ctx,sortie,echo,nom,t0){const m=MUSIQUES[nom],pas=30/m.t,g=ctx.
       if(p===0||p===3||p===6)note('tambour',57,t,.6,.24,ten);if(p===2||p===5||p===7)note('peau',62,t,.3,.13,ten);if(p%2===0)note('basse',deg(0)-24,t,pas*.9,.2,ten);
       k++;quand+=pas}}}}
 
+/* un air enregistré : même forme qu'un morceau calculé. Deux airs gardés au plus, car un air déplié pèse près de 30 Mo. */
+const airs=new Map();
+function chargerAir(ctx,nom){let a=airs.get(nom);if(a&&!(a.rate&&performance.now()>a.rate)){airs.delete(nom);airs.set(nom,a);return a}
+  a={son:null,rate:0,depuis:performance.now()};airs.set(nom,a);for(const k of airs.keys()){if(airs.size<=2)break;airs.delete(k)}
+  const echec=()=>{a.rate=performance.now()+30000};
+  fetch('musique/'+nom+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,ko)=>{const p=ctx.decodeAudioData(b,ok,ko);if(p&&p.catch)p.catch(ko)})).then(b=>{a.son=b}).catch(echec);return a}
+function enregistre(ctx,sortie,nom,tampon,t0){const g=ctx.createGain(),ten=ctx.createGain(),s=ctx.createBufferSource();g.gain.value=0;g.connect(sortie);ten.gain.value=0;s.buffer=tampon;s.loop=true;s.loopStart=.25;s.loopEnd=.25+AIRS[nom].d;
+  s.connect(g);s.start(t0,.25);return {nom,g,ten,air:true,prevoir(){},arret(t){try{s.stop(t)}catch(e){}}}}
+
 const son=(function(){
   const NIV={musique:[0,.55,1],sons:[0,.6,1]},MOTS=['Coupée','Douce','Forte'];
-  const reg={musique:2,sons:2};let B=null,cours=null,prochain='',boucles={},bruit=null,pasT=0,criT=0,ventT=0,oiseau=3,goutte=1,feu=0,tension=0,appel=0,nb=0,avance=0;const aFaire=Object.keys(FABRIQUE);
+  const reg={musique:2,sons:2};let B=null,cours=null,boucles={},bruit=null,pasT=0,criT=0,ventT=0,oiseau=3,goutte=1,feu=0,tension=0,appel=0,nb=0,avance=0;const aFaire=Object.keys(FABRIQUE);
   try{const s=JSON.parse(localStorage.getItem('glyphe-son')||'null');if(s)for(const k in reg)if(NIV[k][s[k]]!==undefined)reg[k]=s[k]}catch(e){}
   /* la table de mixage, faite une fois le son autorisé par l'appareil */
   function table(ctx,sortie){const G=v=>{const g=ctx.createGain();g.gain.value=v;return g},c=ctx.createDynamicsCompressor();c.threshold.value=-16;c.ratio.value=5;c.attack.value=.004;c.release.value=.2;const m=G(.85),lim=ctx.createWaveShaper(),L=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1,a=Math.abs(x);L[i]=Math.sign(x)*(a<.6?a:.6+.32*Math.tanh((a-.6)/.32))}lim.curve=L;c.connect(m);m.connect(lim);lim.connect(sortie);   // au-delà d'un certain niveau, le son s'arrondit au lieu de saturer
@@ -4263,7 +4278,7 @@ const son=(function(){
     return {ctx,mu,ef,am,echo:em}}
   function blanc(ctx){if(!bruit){const n=ctx.sampleRate*2;bruit=ctx.createBuffer(1,n,ctx.sampleRate);const d=bruit.getChannelData(0),r=mulberry(77);for(let i=0;i<n;i++)d[i]=r()*2-1}return bruit}
   function volumes(){if(!B)return;const t=B.ctx.currentTime;B.mu.gain.setTargetAtTime(.8*NIV.musique[reg.musique],t,.1);B.ef.gain.setTargetAtTime(NIV.sons[reg.sons],t,.05);B.am.gain.setTargetAtTime(.5*NIV.sons[reg.sons],t,.1)}
-  function pret(){if(!AC||AC.state!=='running')return false;if(!B||B.ctx!==AC){B=table(AC,AC.destination);cours=null;prochain='';boucles={};nb=0;volumes()}return true}
+  function pret(){if(!AC||AC.state!=='running')return false;if(!B||B.ctx!==AC){B=table(AC,AC.destination);cours=null;boucles={};nb=0;volumes()}return true}
   /* un souffle filtré : pas, impacts, vent d'une lame, explosion */
   function souffle(f,to,d,vol,o){o=o||{};const c=B.ctx,t=c.currentTime+(o.t||0),s=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain();s.buffer=blanc(c);q.type=o.type||'bandpass';q.Q.value=o.q||.8;q.frequency.setValueAtTime(clamp(f,30,9000),t);q.frequency.exponentialRampToValueAtTime(clamp(to||f,30,9000),t+d);
     g.gain.value=0;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+(o.a||.004));g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(q);q.connect(g);g.connect(o.vers||B.ef);if(o.echo){const e=c.createGain();e.gain.value=o.echo;g.connect(e);e.connect(B.echo)}s.start(t,Math.random()*1.5);s.stop(t+d+.05)}
@@ -4285,8 +4300,10 @@ const son=(function(){
   function chant(f,d,v,to,e){if(!B||!reg.sons)return;const c=B.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to||f*1.25,t+d);g.gain.value=0;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.25);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(B.am);const k=c.createGain();k.gain.value=e||.35;g.connect(k);k.connect(B.echo);o.start(t);o.stop(t+d+.02)}
   const boss=()=>{for(const m of mobs)if(m.d.boss&&!m.dead&&m.aggro&&Math.hypot(m.rx-P.rx,m.ry-P.ry)<15)return m.d.roi?'roi':'gardien';return ''};
   function voulue(){if(film&&!civil)return 'titre';if(ZONE==='ville'||ZONE==='salle')return 'fac';if(ZONE==='seuil')return 'ange';if(ZONE==='trone')return 'noire';return boss()||(ZONE==='arene'?'noire':MUSIQUES[ZONE]?ZONE:'clairval')}
-  function jouer(nom){const t=B.ctx.currentTime;if(cours){const c=cours;c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,.45);setTimeout(()=>{try{c.g.disconnect()}catch(e){}},3200)}
-    cours=morceau(B.ctx,B.mu,B.echo,nom,t+.35);cours.g.gain.setTargetAtTime(1,t+.3,nom==='gardien'||nom==='roi'?.2:.9)}
+  /* l'air enregistré du lieu : prêt, en route (on garde la musique en cours, six secondes au plus), ou rien */
+  function airDe(v){const n=AIR_DU_LIEU[v==='clairval'?ZONE:v]||AIR_DU_LIEU[v];if(!n)return null;const a=chargerAir(B.ctx,n);return a.son?{n,a}:!a.rate&&performance.now()-a.depuis<6000?'attente':null}
+  function jouer(nom,air){const t=B.ctx.currentTime;if(cours){const c=cours;if(c.arret)c.arret(t+3);c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,.45);setTimeout(()=>{try{c.g.disconnect()}catch(e){}},3200)}
+    cours=air?enregistre(B.ctx,B.mu,air.n,air.a.son,t+.3):morceau(B.ctx,B.mu,B.echo,nom,t+.35);cours.lieu=nom;cours.g.gain.setTargetAtTime(air?.6:1,t+.3,nom==='gardien'||nom==='roi'?.2:.9)}
   return {reg,morceau,table,blanc,
     mot:k=>k==='sons'?['Coupés','Doux','Forts'][reg.sons]:MOTS[reg.musique],
     changer(k){reg[k]=(reg[k]+2)%3;try{localStorage.setItem('glyphe-son',JSON.stringify(reg))}catch(e){}volumes();sessionSon()},
@@ -4309,11 +4326,12 @@ const son=(function(){
     /* à chaque image : la bonne musique, les notes à venir, l'ambiance, les pas */
     tick(dt){if(!pret())return;
       if(reg.musique&&aFaire.length&&(avance-=dt)<=0){avance=.35;instrument(B.ctx,aFaire.shift())}   // un instrument à la fois, d'avance : jamais d'à-coup au premier gardien
-      if(reg.musique){const v=voulue();if(v!==prochain){prochain=v;if(!cours||cours.nom!==v)jouer(v)}else if(!cours)jouer(v);cours.prevoir(B.ctx.currentTime+.7);
-        const a=mobs.some(m=>m.aggro&&!m.dead&&m.cible===P&&Math.hypot(m.rx-P.rx,m.ry-P.ry)<9)?1:0;tension+=(a-tension)*Math.min(1,dt*(a?1.6:.5));cours.ten.gain.setTargetAtTime(tension*.9,B.ctx.currentTime,.2)}
-      else if(cours){try{cours.g.disconnect()}catch(e){}cours=null;prochain=''}
+      if(reg.musique){const v=voulue(),r=airDe(v),n=r&&r.n||v;if(r!=='attente'&&(!cours||cours.nom!==n))jouer(v,r);
+        if(cours)cours.prevoir(B.ctx.currentTime+.7);
+        const a=mobs.some(m=>m.aggro&&!m.dead&&m.cible===P&&Math.hypot(m.rx-P.rx,m.ry-P.ry)<9)?1:0;tension+=(a-tension)*Math.min(1,dt*(a?1.6:.5));if(cours)cours.ten.gain.setTargetAtTime(tension*.9,B.ctx.currentTime,.2)}
+      else if(cours){if(cours.arret)cours.arret(0);try{cours.g.disconnect()}catch(e){}cours=null}
       if(reg.sons){ambiance(dt);if(P.mv>.45&&!P.dead&&!(P.roule>0)&&!film){if((pasT-=dt)<=0){pasT=P.mv>.8?.27:.38;this.pas()}}else pasT=.06}else for(const k in boucles)boucles[k].g.gain.value=0},
-    etat:()=>({musique:cours&&cours.nom,tension,voix:nb})}})();
+    etat:()=>({musique:cours&&cours.lieu,air:cours&&cours.air?cours.nom:'',tension,voix:nb})}})();
 /* --- réveil du son ---
    iPhone range par défaut le son d'une page avec la sonnerie : le mode silencieux le coupe. On le déclare donc comme une lecture,
    tant qu'un des deux réglages est ouvert. Avant iOS 17, un élément audio muet en boucle produit le même effet. */
@@ -5418,7 +5436,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='171c7b9a0045';let occupe=false;
+<script>(()=>{const V='00f652ef908f';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
