@@ -96,11 +96,15 @@ const DUR={
   grand:{colere:[6.2,5,4],force:1.7},
   xp:[1,1.9],metier:1.5,                 // expérience demandée par niveau, au début puis à partir du niveau 12
   mort:.05,mortNiv:5,                    // part du niveau perdue à la mort, à partir du niveau 5, jamais un niveau entier
+  /* hordes : au niveau 1, puis à partir du niveau 9. nombre de monstres par carte, taille d'une bande ; puis pour chaque monstre ordinaire :
+     vie, attaque, expérience, butin. Les gardiens et les boss ne changent pas. cadence : le héros frappe plus vite (gardien : leur vie en plus, pour qu'ils tiennent autant) */
+  horde:{nombre:[1.3,2.3],bande:[2,6],pv:[.8,.42],atk:[.85,.5],xp:[.8,.38],butin:[.8,.42],retour:14,cadence:.72,gardien:1.35},
   potion:.35,potionT:2.5,prix:l=>Math.round(15+l*1.5)};   // potion : part des PV rendue, attente entre deux, prix selon le niveau
 const palier=(v,n,max)=>v[0]+(v[1]-v[0])*clamp((n-1)/(max-1),0,1);
-for(const k of ['glandin','feuillard','givrelin','cerf','braisard','corbeau'])MOBS[k].bande=true;   // frappes-en un, les voisins viennent
 /* une créature écrite en valeurs de base devient prête à combattre */
-function reglerMob(d){const B=d.boss;d.hp=Math.round(d.hp*(B?DUR.boss.pv:palier(DUR.pv,d.niv,9)));d.atk=Math.round(d.atk*(B?DUR.boss.atk:palier(DUR.atk,d.niv,9)));
+function reglerMob(d){const B=d.boss,h=k=>palier(DUR.horde[k],d.niv,9);d.hp=Math.round(d.hp*(B?DUR.boss.pv*DUR.horde.gardien:palier(DUR.pv,d.niv,9)*h('pv')));d.atk=Math.round(d.atk*(B?DUR.boss.atk:palier(DUR.atk,d.niv,9)*h('atk')));
+  if(!B){d.xp=Math.max(3,Math.round(d.xp*h('xp')));d.zen=d.zen.map(n=>Math.max(1,Math.round(n*h('butin'))));d.loot=d.loot.map(([k,p])=>[k,p*h('butin')]);if(d.niv>=7)d.bande=true}
+
   d.esq=Math.round(d.niv*1.3);d.prec=Math.round(d.niv*1.35+3);d.mdf=d.race==='esprit'?30:d.race==='mineral'?5:12;d.jx=Math.max(3,Math.round(d.xp*.75))}
 for(const k in MOBS)reglerMob(MOBS[k]);
 
@@ -343,7 +347,6 @@ Object.assign(MOBS,{
   rature:{name:'Rature',el:'ombre',race:'esprit',gab:'moyen',niv:90,fam:'quadru',col:'#7a7288',ecl:['#2a2634','#5a5268','#b84a48'],hp:2660,atk:214,def:22,xp:2380,spd:.4,aggr:true,top:1.7,loot:[['fer',.22],['encre',.55],['potion',.45],['c_rature',.02]],zen:[190,320]},
   vergeure:{name:'Garde-page',el:'sacre',race:'mineral',gab:'grand',niv:96,fam:'bipede',col:'#e0d8c4',ecl:['#efe8d8','#b0a488','#b84a48'],hp:3200,atk:233,def:34,xp:2700,spd:.6,aggr:true,top:2.6,loot:[['fer',.22],['ecaille',.22],['velin',.55],['potion',.45],['c_vergeure',.02]],zen:[210,350]}
 });
-for(const k of ['voilune','scarambre','lynx','rature'])MOBS[k].bande=true;
 for(const k of ['nacrier','voilune','scarambre','gisant','lynx','harfang','rature','vergeure'])reglerMob(MOBS[k]);
 {const o=(name,col,val)=>({name,ch:'%',col,val}),c=(name,empl,fx,x)=>Object.assign({name:'Carte '+name,ch:'▪',col:'#ffe08a',card:true,empl,fx},x);
 Object.assign(ITEMS,{
@@ -514,7 +517,7 @@ const maxHp=()=>{const l=P.lvl;return Math.round((35+l*5+JOBS[P.job].pv*l*(l+1)/
 const maxSp=()=>Math.round((12+P.lvl*JOBS[P.job].pm)*(1+stat('INT')/100)*(1+nc('esprit')*.04+nc('priere')*.05)*(P.haut?1+PARCOURS.vie:1)+bonus('sp'));
 const defense=()=>bonus('def')+nc('cuir'),critique=()=>(1+stat('CHA')*.3+bonus('crit')+effet('crit')+nc('flot')+bon('crit'))/100,forceCrit=()=>1.4+nc('cible')*.12,portee=()=>JOBS[P.job].range+(metier()==='Archer'?Math.floor(nc('oeil')/4):Math.floor(nc('canonlong')/5));
 const need=l=>Math.round(18*Math.pow(l,1.7)*palier(DUR.xp,l,12)*(P.haut?PARCOURS.xp:1));
-const atkDelay=()=>Math.max(.28,DELAI[typeArme()]*(1-(stat('AGI')*4+stat('DEX'))/1000)*(1-effet('vite'))*(1-bon('vit')));
+const atkDelay=()=>Math.max(.22,DUR.horde.cadence*DELAI[typeArme()]*(1-(stat('AGI')*4+stat('DEX'))/1000)*(1-effet('vite'))*(1-bon('vit')));
 const baseDmg=()=>(mage()?magie()*(1+nc('litanie')*.02):forceStat()+forceArme())*(1+effet('force')+effet('grav')+effet('mortel'));
 let civil=null;   // prologue en cours (src/11c-prologue.js)
 const inWater=()=>map[P.x+P.y*W]===T.WATER;
@@ -1296,16 +1299,24 @@ let signal=()=>{},numero=0;
 let distant=null;                    // à plusieurs : fonction qui envoie une demande au serveur au lieu d'agir ici
 const pret=h=>!h.dead&&!(h.effets&&h.effets.cache&&h.effets.cache.t>0);
 const surHeros=(x,y)=>HEROS.some(h=>h.x===x&&h.y===y);
-function naitre(z){
-  for(let k=0;k<40;k++){const x=(rnd(z.x0,z.x1+1))|0,y=(rnd(z.y0,z.y1+1))|0;
+/* les monstres vivent en bandes : chaque zone a des foyers, et chaque foyer garde sa bande. affluence : part des monstres, moins sur un téléphone */
+let affluence=1;
+const nombreDe=z=>MOBS[z.type].boss?z.n:Math.max(1,Math.round(z.n*palier(DUR.horde.nombre,MOBS[z.type].niv,9)*affluence));
+function peuplerZones(){for(const z of ZONES){const n=nombreDe(z),B=palier(DUR.horde.bande,MOBS[z.type].niv,9);z.foyers=[];
+  if(!MOBS[z.type].boss)for(let i=0,F=Math.max(1,Math.round(n/B));i<F;i++){let b=null,bd=-1;   // des foyers bien écartés les uns des autres
+    for(let k=0;k<14;k++){const x=rnd(z.x0,z.x1+1)|0,y=rnd(z.y0,z.y1+1)|0;if(blocked(x,y,true)||map[x+y*W]===T.TREE)continue;let d=99;for(const f of z.foyers)d=Math.min(d,Math.hypot(f.x-x,f.y-y));if(d>bd){bd=d;b={x,y,n:0}}}if(b)z.foyers.push(b)}
+  for(let i=0;i<n;i++)naitre(z)}}
+function naitre(z){let f=null;if(z.foyers)for(const q of z.foyers){q.n=0;for(const m of mobs)if(m.f===q&&!m.dead)q.n++;if(!f||q.n<f.n)f=q}
+  for(let k=0;k<40;k++){const pr=f&&k<28,x=(pr?rnd(f.x-2,f.x+3):rnd(z.x0,z.x1+1))|0,y=(pr?rnd(f.y-2,f.y+3):rnd(z.y0,z.y1+1))|0;if(pr&&k<20&&occupe(x,y))continue;
     if(blocked(x,y,true)||map[x+y*W]===T.TREE||HEROS.some(h=>Math.hypot(x-h.x,y-h.y)<5))continue;
-    const d=MOBS[z.type],m={id:++numero,zone:ZONE,type:z.type,d,z,x,y,rx:x,ry:y,hp:d.hp,moveT:rnd(0,1),atkT:0,aggro:false,cible:null,coup:null,flash:0,dead:false,pop:0,seed:rnd(0,6),face:rnd(0,6),par:new Set()};
+    const d=MOBS[z.type],m={id:++numero,zone:ZONE,type:z.type,d,z,f,x,y,rx:x,ry:y,hp:d.hp,moveT:rnd(0,1),atkT:0,aggro:false,cible:null,coup:null,flash:0,dead:false,pop:0,seed:rnd(0,6),face:rnd(0,6),par:new Set()};
     mobs.push(m);signal('nait',m);return m}
   return null}
 /* le monstre garde sa cible tant qu'elle est prête et proche ; sinon il prend le héros le plus proche */
 function cibler(m){const c=m.cible;if(c&&HEROS.includes(c)&&pret(c)&&cheb(m,c)<=(m.d.roi?24:13))return c;let b=null,bd=1e9;for(const h of HEROS){if(!pret(h))continue;const d=cheb(m,h)-(m.par.has(h)?20:0);if(d<bd){bd=d;b=h}}return m.cible=b}
+const occupe=(x,y,sauf)=>mobs.some(q=>q!==sauf&&!q.dead&&q.x===x&&q.y===y);
 function reveiller(m,h){m.aggro=true;if(h&&(!m.cible||!pret(m.cible)||cheb(m,m.cible)>2))m.cible=h;
-  if(m.d.bande){let n=0;for(const q of mobs)if(n<2&&q!==m&&!q.dead&&q.type===m.type&&cheb(q,m)<=4){if(!q.aggro){signal('appelle',q);q.cible=h||null}q.aggro=true;n++}}}
+  if(m.d.bande){let n=0;for(const q of mobs)if(n<7&&q!==m&&!q.dead&&(m.f?q.f===m.f:q.type===m.type)&&cheb(q,m)<=6){if(!q.aggro){signal('appelle',q);q.cible=h||null}q.aggro=true;n++}}}
 /* un coup porté par le héros h ; brut : attaque × compétence ; id : la compétence, rien pour une attaque simple. P doit être h. */
 function frapperMob(m,h,brut,crit,id){
   if(m.dead)return;const R=degats(m,brut,crit,id);m.par.add(h);reveiller(m,h);
@@ -1314,7 +1325,7 @@ function frapperMob(m,h,brut,crit,id){
   m.hp-=R.d;if(m.gel>0){m.gel=0;m.cold=0}
   signal('touche',m,{h,n:R.d,crit:!!crit,ef:R.ef});if(m.hp<=0)mourir(m,h)}
 function blesserMob(m,h,n){if(m.dead)return;n=Math.max(1,Math.round(n));m.hp-=n;m.aggro=true;if(h)m.par.add(h);signal('blesse',m,{n});if(m.hp<=0)mourir(m,h)}
-function mourir(m,h){m.dead=true;m.coup=m.vise=m.zones=null;m.retour=m.d.boss?60:8;signal('meurt',m,{h})}
+function mourir(m,h){m.dead=true;m.coup=m.vise=m.zones=null;m.retour=m.d.boss?60:DUR.horde.retour;signal('meurt',m,{h})}
 /* ce que les talents changent chez un monstre : gel, étourdissement, poison, recul, faiblesse, provocation */
 function alterer(m,quoi,v,w){
   if(distant){distant('etat',m,quoi,v,w);return}
@@ -1339,16 +1350,18 @@ function vivre(m,dt){
     if(d>(m.d.roi?24:m.d.suite?16:13)){m.aggro=false;m.cible=null;m.vise=null;m.hp=Math.min(m.d.hp,m.hp+m.d.hp*.3);if(!HEROS.some(h=>cheb(h,m)<=20))m.par.clear();return}
     if(m.d.boss&&(m.d.suite?vivreGrand:vivreGardien)(m,c,d,dt))return;
     m.face=Math.atan2(c.x-m.x,c.y-m.y);
-    if(d<=1){if(m.atkT<=0){m.atkT=m.d.boss?(m.rage?1.15:1.6):1.1;m.coup={t:m.d.boss?.56:.24,c};signal('arme',m,{t:m.d.boss?.8:.44})}}
-    else if(m.moveT<=0){m.moveT=m.d.spd*.6;const sx=Math.sign(c.x-m.x),sy=Math.sign(c.y-m.y);
-      for(const [dx,dy] of [[sx,sy],[sx,0],[0,sy]]){if((dx||dy)&&!blocked(m.x+dx,m.y+dy,true)&&!surHeros(m.x+dx,m.y+dy)){m.x+=dx;m.y+=dy;break}}}
+    if(d<=1){if(m.atkT<=0){m.atkT=m.d.boss?(m.rage?1.15:1.6):rnd(.95,1.3);m.coup={t:m.d.boss?.56:.24,c};signal('arme',m,{t:m.d.boss?.8:.44})}}
+    else if(m.moveT<=0){m.moveT=m.d.spd*.6;// la bande encercle : chacun prend la case libre la plus proche du héros
+      const ou=Math.hypot(c.x-m.x,c.y-m.y);let b=null,bd=ou+.45;
+      for(let dx=-1;dx<2;dx++)for(let dy=-1;dy<2;dy++){if(!dx&&!dy)continue;const x=m.x+dx,y=m.y+dy,e=Math.hypot(c.x-x,c.y-y)+(m.avant===x+y*W?.6:0);if(e<bd&&!blocked(x,y,true)&&!surHeros(x,y)&&!occupe(x,y,m)){bd=e;b=[x,y]}}
+      if(b){m.avant=m.x+m.y*W;m.x=b[0];m.y=b[1]}}
   }else if(m.moveT<=0){m.moveT=m.d.spd*rnd(1.5,4);const [dx,dy]=DIRS[(Math.random()*4)|0],nx=m.x+dx,ny=m.y+dy;
-    if(!blocked(nx,ny,true)&&!surHeros(nx,ny)&&nx>=m.z.x0-2&&nx<=m.z.x1+2&&ny>=m.z.y0-2&&ny<=m.z.y1+2){m.x=nx;m.y=ny;m.face=Math.atan2(dx,dy)}}
+    if(!blocked(nx,ny,true)&&!surHeros(nx,ny)&&!(m.f&&Math.max(Math.abs(nx-m.f.x),Math.abs(ny-m.f.y))>3&&Math.hypot(nx-m.f.x,ny-m.f.y)>=Math.hypot(m.x-m.f.x,m.y-m.f.y))&&!occupe(nx,ny,m)&&nx>=m.z.x0-2&&nx<=m.z.x1+2&&ny>=m.z.y0-2&&ny<=m.z.y1+2){m.x=nx;m.y=ny;m.face=Math.atan2(dx,dy)}}
 }
 /* gardiens : un grand coup annoncé par un cercle rouge au sol, des renforts à mi-vie, puis la rage */
 function vivreGardien(m,c,d,dt){const B=DUR.boss,f=m.hp/m.d.hp;
   if(!m.appel&&f<=B.renforts){m.appel=true;signal('renforts',m);const type=m.type==='golem'?'moussu':'givrelin';
-    for(let i=0;i<2+HEROS.length;i++){const q=naitre({type,renfort:true,x0:m.x-4,x1:m.x+4,y0:m.y-2,y1:m.y+5});if(q){q.aggro=true;signal('renfort',q)}}}
+    for(let i=0;i<3+2*HEROS.length;i++){const q=naitre({type,renfort:true,x0:m.x-4,x1:m.x+4,y0:m.y-2,y1:m.y+5});if(q){q.aggro=true;signal('renfort',q)}}}
   if(!m.rage&&f<=B.rage){m.rage=true;signal('rage',m)}
   if(m.vise){const v=m.vise;v.t-=dt;if(v.t<=0){m.vise=null;signal('abat',m,{x:v.x,y:v.y});for(const h of HEROS)if(!h.dead&&Math.hypot(h.rx-v.x,h.ry-v.y)<=1.75)signal('frappe',m,{c:h,k:B.force})}return true}
   m.grand=(m.grand===undefined?B.colere*.6:m.grand)-dt;
@@ -1378,7 +1391,7 @@ const LISTE_COUPS=Object.keys(COUPS);
 const seuils=d=>d.roi?DUR.roi.phases:d.suite?d.suite.slice(1).map((_,i)=>1-(i+1)/d.suite.length):[DUR.boss.renforts,DUR.boss.rage];
 function vivreGrand(m,c,d,dt){const B=m.d.roi?DUR.roi:DUR.grand,f=m.hp/m.d.hp,ph=seuils(m.d).filter(s=>f<=s).length;
   if(ph>(m.phase||0)){m.phase=ph;signal('phase',m,{n:ph});if(ph===m.d.suite.length-1)m.rage=true;
-    if(ph===1||HEROS.length>1){signal('renforts',m);for(let i=0;i<1+HEROS.length;i++){const q=naitre({type:m.d.aide,renfort:true,x0:m.x-6,x1:m.x+6,y0:m.y-3,y1:m.y+6});if(q){q.aggro=true;signal('renfort',q)}}}}
+    if(ph===1||HEROS.length>1){signal('renforts',m);for(let i=0;i<2+2*HEROS.length;i++){const q=naitre({type:m.d.aide,renfort:true,x0:m.x-6,x1:m.x+6,y0:m.y-3,y1:m.y+6});if(q){q.aggro=true;signal('renfort',q)}}}}
   if(m.zones){let vite=0;for(const z of m.zones){z.t-=dt;if(z.t>0){vite=1;continue}if(z.fini)continue;z.fini=1;signal('tombe',m,{x:z.x,y:z.y,r:z.r,ri:z.ri||0});
       for(const h of HEROS){if(h.dead||m.pris&&m.pris.has(h))continue;const e=Math.hypot(h.rx-z.x,h.ry-z.y);if(e<=z.r-.1&&e>=(z.ri||0)){if(m.pris)m.pris.add(h);signal('frappe',m,{c:h,k:B.force})}}}
     if(!vite)m.zones=null;return true}
@@ -1390,7 +1403,7 @@ function vivreGrand(m,c,d,dt){const B=m.d.roi?DUR.roi:DUR.grand,f=m.hp/m.d.hp,ph
 function revenir(dt){for(let i=mobs.length-1;i>=0;i--){const m=mobs[i];if(!m.dead||m.retour===undefined)continue;m.retour-=dt;if(m.retour<=0){mobs.splice(i,1);signal('ote',m);if(!m.z.renfort)naitre(m.z)}}}
 /* le butin de P sur ce monstre : [genre, quantité] */
 function butin(m){const L=[['zen',Math.round(((rnd(m.d.zen[0],m.d.zen[1]+1))|0)*(1+nc('flair')*.2))]];for(const [k,p] of m.d.loot)if(Math.random()<p*(1+nc('chance')*.1))L.push([k,1]);
-  const E=Object.values(EQUIP).filter(q=>q.pris&&q.pris.includes(m.type)&&permis(q.id,P.job)&&!P.inv.includes(q.id));if(E.length&&Math.random()<(m.d.boss?1:.05*(1+nc('chance')*.1)))L.push(['e:'+E[(Math.random()*E.length)|0].id,1]);return L}
+  const E=Object.values(EQUIP).filter(q=>q.pris&&q.pris.includes(m.type)&&permis(q.id,P.job)&&!P.inv.includes(q.id));if(E.length&&Math.random()<(m.d.boss?1:.05*palier(DUR.horde.butin,m.d.niv,9)*(1+nc('chance')*.1)))L.push(['e:'+E[(Math.random()*E.length)|0].id,1]);return L}
 
 /* ================= Une carte tenue par le serveur =================
    Placé à la suite des règles du jeu (voir tools/serveur.js) : mobs, vivre, frapperMob… viennent de src/. P désigne le héros dont on applique les règles. */
@@ -1404,7 +1417,7 @@ function ouvrirCarte(zone){
   /* chacun de ceux qui ont frappé, ou soigné quelqu'un qui frappait, reçoit une part égale et son propre butin ; être plusieurs rapporte un peu plus au total */
   function recompenses(m){const L=new Set([...m.par].filter(h=>HEROS.includes(h)));for(const h of [...L])for(const [a,t] of h.soutiens)if(temps-t<30&&HEROS.includes(a))L.add(a);
     const n=L.size,part=(1+.25*(n-1))/n;for(const h of L)if(cheb(h,m)<=24)pour(h,()=>h.dire(['gain',m.id,Math.ceil(m.d.xp*part),Math.ceil(m.d.jx*part),butin(m)]))}
-  for(const z of ZONES)for(let i=0;i<z.n;i++)naitre(z);evenements=[];
+  peuplerZones();evenements=[];
   /* tout ce qu'un joueur annonce de son héros est vérifié et borné ici */
   function lireFiche(h,f){if(!f||typeof f!=='object')return;const o=f.objets||{},p=f.perso||{};
     h.job=JOBS[f.job]?f.job:'Novice';h.lvl=num(f.lvl,1,NIV_MAX,1)|0;h.jl=num(f.jl,1,70,1)|0;h.haut=!!f.haut;h.st={};for(const k of ['FOR','AGI','VIT','INT','DEX','CHA'])h.st[k]=num(f.st&&f.st[k],1,99,1)|0;
