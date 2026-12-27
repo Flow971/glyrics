@@ -5638,7 +5638,7 @@ function finGardien(m,mieux,L){if(mieux){const t=P.records.boss[m.type].t.v;late
   fete('RELIQUE TROUVÉE',q.nom);for(let i=0;i<4;i++)later(.4+i*.5,()=>{vague(x,z,3+i*1.6,c,1.6,{f:.45});pilier(x,z,.8-i*.12,9,c,2.2,{f:.55,in:.25})});buzz(200);later(4.6,()=>parleAnge(DIT_ANGE.relique[0],6))}
 
 /* ----- le petit bouton sous la mini-carte : seulement quand c'est l'heure, ou bientôt ----- */
-function suivreRdv(){const e=$('rdv');let r=null,s=null;if(!P.essai&&!distant&&!civil&&!P.neuf&&P.lvl>=RDV.niv){r=rdvActif();if(r)s=etatRdv(r);else for(const q of HEURES){const x=etatRdv(q);if(!x.ici&&!x.demain&&x.t<=RDV.avant){r=q;s=x}}}
+function suivreRdv(){const e=$('rdv');if(P.essai&&!distant&&!civil){e.hidden=false;e.className='ici';ecrire(e,dessin('cloche')+'<span>faire<b>venir</b></span>');e.setAttribute('aria-label','Faire venir une créature des rendez-vous');return}let r=null,s=null;if(!P.essai&&!distant&&!civil&&!P.neuf&&P.lvl>=RDV.niv){r=rdvActif();if(r)s=etatRdv(r);else for(const q of HEURES){const x=etatRdv(q);if(!x.ici&&!x.demain&&x.t<=RDV.avant){r=q;s=x}}}
   e.hidden=!r;if(!r)return;e.className=s.ici?'ici':'';ecrire(e,dessin(ICO_RDV[r.k])+'<span>'+(s.ici?'reste':'dans')+'<b>'+dureeRdv(s.t)+'</b></span>');e.setAttribute('aria-label',MOBS[r.k].name+(s.ici?', encore ':', dans ')+dureeRdv(s.t))}
 /* en tête du panneau des quêtes */
 function ligneRdv(){if(P.essai||distant)return '';const r=rdvActif();let t='Midi, 18 h, 21 h. Reliques et records.';if(P.lvl<RDV.niv)t='À partir du niveau '+RDV.niv+'.';else if(r)t=MOBS[r.k].name+' : '+MONDE[lieuRdv(r).zone].nom+', encore '+dureeRdv(etatRdv(r).t);
@@ -5853,7 +5853,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='278de3b50998';let occupe=false;
+<script>(()=>{const V='3be7396ab9af';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
