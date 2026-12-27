@@ -1277,6 +1277,68 @@ function vivreFam(dt){const f=familier();if(!f)return '';const a=f.f;f.f=Math.ma
 /* ce que la Marchande n'achète pas : le minerai, les appâts et le repas du familier qui t'accompagne */
 const garde=k=>k==='fer'||k==='ecaille'||!!ITEMS[k].appat||!!familier()&&FAMILIERS[P.fam.actif].mange===k;
 
+/* ================= Les rendez-vous : trois créatures qui viennent à heure fixe =================
+   Midi, 18 h et 21 h, à l'heure du téléphone, pendant une heure. Une victoire par jour et par créature. Elles prennent le niveau du héros.
+   Manquer un jour ne coûte rien. Règles seules ; ce qui se voit est dans 06i-heures.js et 11i-rendezvous.js. Noms et textes provisoires. */
+const HEURES=[{k:'bourdon',h:12},{k:'allumeur',h:18},{k:'portelune',h:21}];
+const RDV={duree:60,avant:30,niv:10,          // minutes sur place, minutes d'annonce, niveau demandé
+  rare:.2,relique:.03,mieux:.01};             // chances : pièce rare, relique, et ce que la relique gagne à chaque victoire sans elle
+Object.assign(MOBS,{
+  bourdon:{name:'Bourdon de midi',el:'vent',race:'bete',gab:'grand',niv:10,fam:'vol',taille:1.4,col:'#e8b84a',ecl:['#e8b84a','#4a3828','#fff0b8'],boss:true,heure:true,aggr:true,spd:.42,force:1,suite:[['glas','pluie'],['glas','dard','couronne','pluie']],top:4.2},
+  allumeur:{name:'L\'Allumeur',el:'feu',race:'esprit',gab:'grand',niv:10,fam:'bipede',taille:1.4,col:'#ff9a4a',ecl:['#ff9a4a','#2c2838','#ffe0a0'],boss:true,heure:true,aggr:true,spd:.5,force:1,suite:[['reverberes','lame'],['reverberes','croix','pluie','lame']],top:4.6},
+  portelune:{name:'Portelune',el:'eau',race:'mineral',gab:'grand',niv:10,fam:'quadru',taille:1.45,col:'#c8d8f0',ecl:['#c8d8f0','#4a5a50','#ffffff'],boss:true,heure:true,aggr:true,spd:.62,force:1.1,suite:[['lunaison','eclats'],['lunaison','maree','eclats','couronne']],top:4.2}});
+/* les valeurs des gardiens déjà réglés, reliées entre elles : [niveau, vie, attaque, défense, expérience, éclats] avant reglerMob */
+const ECHELLE=[[10,330,17,4,340,90],[16,520,25,6,640,140],[22,1050,41,9,1250,210],[32,2500,76,14,2400,330],[50,6000,108,22,5200,1100],[62,7800,136,24,8000,1800],[75,11500,172,32,11000,2300],[88,16500,206,34,14500,2800],[99,22500,240,34,19000,3800]];
+function mobHeure(k,niv){niv=clamp(niv|0,RDV.niv,99);let i=0;while(i<ECHELLE.length-2&&ECHELLE[i+1][0]<niv)i++;const A=ECHELLE[i],B=ECHELLE[i+1],u=(niv-A[0])/(B[0]-A[0]),v=n=>A[n]+(B[n]-A[n])*u,f=MOBS[k].force;
+  const d=Object.assign({},MOBS[k],{niv,hp:v(1)*f,atk:v(2),def:Math.round(v(3)),xp:Math.round(v(4)),zen:[Math.round(v(5)*.8),Math.round(v(5)*1.2)],loot:[['fer',1],['ecaille',1],['potion',1],['potion',1],['potion',1]]});reglerMob(d);return d}
+for(const {k} of HEURES)Object.assign(MOBS[k],mobHeure(k,RDV.niv));
+/* pièces : heure = la créature qui la donne ; relique = très rare, et visible de loin */
+{const c=(c1,c2,c3,o)=>Object.assign({c1,c2,c3,cuir:c2,metal:'#e0b860'},o);
+  piece('c-bourdon','cape','Manteau de bourdon',{def:3,AGI:3,hp:60},c('#c8963a','#33281e','#ffe6a0',{cape:'#c8963a',plastron:1}),{heure:'bourdon'});
+  piece('t-allumeur','tete','Feutre de l\'Allumeur',{def:3,DEX:3,sp:30},c('#2c2a38','#1a1822','#ff9a4a',{chapeau:'plume'}),{heure:'allumeur'});
+  piece('s-portelune','bouclier','Écaille de Portelune',{def:7,VIT:4,hp:80},c('#a8b8cc','#4a5a68','#f0f6ff',{bouclier:'rond',metal:'#d4e0f0'}),{heure:'portelune'});
+  piece('r-ailes','acc','Ailes de midi',{AGI:7,esq:7,crit:5},{relique:'ailes',lueur:'#ffd35a'},{heure:'bourdon',relique:true});
+  piece('r-lanternes','acc','Lanternes fidèles',{atk:20,mag:20,DEX:5},{relique:'lanternes',lueur:'#ff9a4a'},{heure:'allumeur',relique:true});
+  piece('r-lune','acc','Lune captive',{hp:150,FOR:5,INT:5,VIT:5},{relique:'lune',lueur:'#cfe0ff'},{heure:'portelune',relique:true});
+  for(const i of ['c-bourdon','t-allumeur','s-portelune','r-ailes','r-lanternes','r-lune'])ITEMS['e:'+i]={name:EQUIP[i].nom,ch:'¤',col:EQUIP[i].relique?EQUIP[i].v.lueur:'#ffe08a',card:true,eq:i}}
+const RELIQUES=Object.values(EQUIP).filter(q=>q.relique).map(q=>q.id),pieceDe=(k,r)=>Object.values(EQUIP).find(q=>q.heure===k&&!!q.relique===!!r);
+
+/* ----- l'heure ----- */
+let heureEssai=null;                                       // une date imposée, pour les vérifications
+const maintenant=()=>heureEssai||new Date(),cleJour=(d,plus)=>{const q=new Date(d.getFullYear(),d.getMonth(),d.getDate()+(plus||0));return q.getFullYear()*10000+(q.getMonth()+1)*100+q.getDate()};
+const lireHeures=s=>{const H={v:{},rdv:null};for(const {k} of HEURES){const q=s&&s.v&&s.v[k]||{};H.v[k]={n:Math.max(0,q.n|0),j:q.j|0,sans:Math.max(0,q.sans|0)}}
+  const r=s&&s.rdv;if(r&&HEURES.some(q=>q.k===r.k)&&MONDE[r.zone])H.rdv={j:r.j|0,k:r.k,zone:r.zone,niv:clamp(r.niv|0,RDV.niv,99)};return H};
+P.heures=lireHeures();
+const vaincuAujourdhui=k=>P.heures.v[k].j===cleJour(maintenant());
+/* état d'un rendez-vous : t minutes avant qu'il commence (ou qu'il finisse, si ici), demain s'il est passé */
+function etatRdv(r){const d=maintenant(),m=d.getHours()*60+d.getMinutes()+d.getSeconds()/60,a=r.h*60,ici=m>=a&&m<a+RDV.duree;return {ici,fait:vaincuAujourdhui(r.k),demain:m>=a+RDV.duree,t:ici?a+RDV.duree-m:m<a?a-m:a+1440-m}}
+const rdvActif=()=>P.lvl<RDV.niv?null:HEURES.find(r=>{const e=etatRdv(r);return e.ici&&!e.fait})||null;
+/* le lieu : une des trois cartes de chasse les plus proches du niveau, tirée chaque jour, puis gardée jusqu'au lendemain */
+const niveauCarte=id=>{const L=(MONDE[id].mobs||[]).filter(m=>!MOBS[m.type].boss);return L.reduce((s,m)=>s+MOBS[m.type].niv,0)/L.length};
+function lieuRdv(r){const j=cleJour(maintenant()),H=P.heures;if(H.rdv&&H.rdv.j===j&&H.rdv.k===r.k)return H.rdv;
+  const L=Object.keys(MONDE).filter(id=>!MONDE[id].ville&&!MONDE[id].civil&&!MONDE[id].salle&&(MONDE[id].mobs||[]).some(m=>!MOBS[m.type].boss)&&id!=='clairval').sort((a,b)=>Math.abs(niveauCarte(a)-P.lvl)-Math.abs(niveauCarte(b)-P.lvl)).slice(0,3);
+  return H.rdv={j,k:r.k,zone:L[(mulberry(j*31+r.h)()*L.length)|0],niv:clamp(P.lvl,RDV.niv,99)}}
+/* ----- le butin ----- */
+const chanceRelique=k=>{const q=pieceDe(k,true);return P.inv.includes(q.id)?0:RDV.relique+P.heures.v[k].sans*RDV.mieux};
+function butinHeure(m){const L=[],k=m.type,V=P.heures.v[k],rare=pieceDe(k),rel=pieceDe(k,true);if(m.appele)return L;
+  if(!P.inv.includes(rare.id)&&Math.random()<RDV.rare)L.push(['e:'+rare.id,1]);
+  if(!P.inv.includes(rel.id)){if(Math.random()<chanceRelique(k)){L.push(['e:'+rel.id,1]);V.sans=0}else V.sans++}
+  return L}
+function vaincreHeure(m){if(m.appele)return;const V=P.heures.v[m.type];V.n++;V.j=cleJour(maintenant())}
+
+/* ================= Les records =================
+   Ceux du joueur aujourd'hui. Chaque ligne porte sa date et son niveau : un classement entre joueurs pourra les reprendre tels quels,
+   une fois que le serveur mènera les combats (tant que le téléphone les calcule seul, ils ne prouvent rien). */
+const lireRecords=s=>{const n=v=>Math.max(0,+v||0),R={coup:null,tues:0,jours:0,der:0,boss:{}};if(!s)return R;const li=q=>q&&n(q.v)?{v:n(q.v),niv:q.niv|0,j:q.j|0,job:JOBS[q.job]?q.job:'Novice'}:null;
+  R.coup=li(s.coup);R.tues=n(s.tues)|0;R.jours=n(s.jours)|0;R.der=s.der|0;for(const k in s.boss||{})if(MOBS[k]&&MOBS[k].boss){const q=s.boss[k];R.boss[k]={n:n(q.n)|0,t:li(q.t)}}return R};
+P.records=lireRecords();
+const ligneRecord=v=>({v,niv:P.lvl,j:cleJour(maintenant()),job:P.job});
+function recordCoup(n){if(P.essai)return;const R=P.records;if(!R.coup||n>R.coup.v)R.coup=ligneRecord(n)}
+/* une victoire ; t : durée du combat en secondes. Rend vrai si c'est un meilleur temps à battre. */
+function recordMort(m){if(P.essai)return false;const R=P.records;R.tues++;if(!m.d.boss)return false;const q=R.boss[m.type]||(R.boss[m.type]={n:0,t:null});q.n++;const t=Math.round((m.chrono||0)*10)/10;if(t<1)return false;const avant=q.t;if(!avant||t<avant.v){q.t=ligneRecord(t);return !!avant}return false}
+/* compte les jours où l'on est venu, sans série à tenir : un jour manqué ne remet rien à zéro */
+function recordJour(){if(P.essai)return;const j=cleJour(maintenant());if(P.records.der!==j){P.records.der=j;P.records.jours++}}
+
 /* ================= Occupation et chemins ================= */
 function mobAt(x,y){for(const m of mobs)if(!m.dead&&m.x===x&&m.y===y)return m;return null}
 function blocked(x,y,mob){return x<1||y<1||x>=W-1||y>=H-1||(mob?solidM:solidP)(map[x+y*W])||MURS.has(x+y*W)||PNJ.some(n=>x===n.x&&y===n.y)||!!mobAt(x,y)}
@@ -1386,6 +1448,13 @@ const COUPS={
   eclats:m=>[{x:m.x,y:m.y,r:7,ri:2.7,t:1.7},{x:m.x,y:m.y,r:3.1,t:2.95}],
   /* un damier : une case sur deux, puis les autres */
   pages:(m,v)=>{const L=[];for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)L.push({x:v.x+i*2.3,y:v.y+j*2.3,r:1.15,t:(i+j)%2?2.35:1.4});return L}};
+Object.assign(COUPS,{
+  /* le glas : trois anneaux qui s'éloignent l'un après l'autre ; on les traverse en roulant, ou on reste dans celui qui vient de sonner */
+  glas:m=>[{x:m.x,y:m.y,r:2.9,t:1.3},{x:m.x,y:m.y,r:5.3,ri:2.9,t:2.1},{x:m.x,y:m.y,r:7.7,ri:5.3,t:2.9}],
+  /* une rue de réverbères : deux rangées s'allument de part et d'autre du héros, puis le milieu */
+  reverberes:(m,v)=>{const L=[],a=Math.atan2(v.y-m.y,v.x-m.x),c=Math.cos(a),s=Math.sin(a);for(let i=-2;i<=3;i++)for(const k of [-1,1])L.push({x:v.x+c*i*2-s*k*2.1,y:v.y+s*i*2+c*k*2.1,r:1.15,t:1.2+(i+2)*.13});for(let i=-2;i<=3;i++)L.push({x:v.x+c*i*2,y:v.y+s*i*2,r:1.05,t:2.5+(i+2)*.1});return L},
+  /* la lunaison : douze lunes tombent en cercle, l'une après l'autre, une sur deux plus loin */
+  lunaison:(m,v)=>{const L=[],a0=Math.atan2(v.y-m.y,v.x-m.x)+Math.PI;for(let i=0;i<12;i++){const a=a0+i*.5236,d=i%2?5.6:3.2;L.push({x:m.x+Math.cos(a)*d,y:m.y+Math.sin(a)*d,r:1.5,t:1.1+i*.12})}return L}});
 const LISTE_COUPS=Object.keys(COUPS);
 /* part de vie où commence chaque colère */
 const seuils=d=>d.roi?DUR.roi.phases:d.suite?d.suite.slice(1).map((_,i)=>1-(i+1)/d.suite.length):[DUR.boss.renforts,DUR.boss.rage];
@@ -1403,7 +1472,7 @@ function vivreGrand(m,c,d,dt){const B=m.d.roi?DUR.roi:DUR.grand,f=m.hp/m.d.hp,ph
 function revenir(dt){for(let i=mobs.length-1;i>=0;i--){const m=mobs[i];if(!m.dead||m.retour===undefined)continue;m.retour-=dt;if(m.retour<=0){mobs.splice(i,1);signal('ote',m);if(!m.z.renfort)naitre(m.z)}}}
 /* le butin de P sur ce monstre : [genre, quantité] */
 function butin(m){const L=[['zen',Math.round(((rnd(m.d.zen[0],m.d.zen[1]+1))|0)*(1+nc('flair')*.2))]];for(const [k,p] of m.d.loot)if(Math.random()<p*(1+nc('chance')*.1))L.push([k,1]);
-  const E=Object.values(EQUIP).filter(q=>q.pris&&q.pris.includes(m.type)&&permis(q.id,P.job)&&!P.inv.includes(q.id));if(E.length&&Math.random()<(m.d.boss?1:.05*palier(DUR.horde.butin,m.d.niv,9)*(1+nc('chance')*.1)))L.push(['e:'+E[(Math.random()*E.length)|0].id,1]);return L}
+  const E=Object.values(EQUIP).filter(q=>q.pris&&q.pris.includes(m.type)&&permis(q.id,P.job)&&!P.inv.includes(q.id));if(E.length&&Math.random()<(m.d.boss?1:.05*palier(DUR.horde.butin,m.d.niv,9)*(1+nc('chance')*.1)))L.push(['e:'+E[(Math.random()*E.length)|0].id,1]);if(m.d.heure)L.push(...butinHeure(m));return L}
 
 /* ================= Une carte tenue par le serveur =================
    Placé à la suite des règles du jeu (voir tools/serveur.js) : mobs, vivre, frapperMob… viennent de src/. P désigne le héros dont on applique les règles. */
