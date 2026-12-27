@@ -3569,7 +3569,7 @@ function gainXp(n,jn){
   float(P.x,P.y,'+'+n+' xp','#4fbf8b',false,2.5);const G=gagner(n,jn||0);
   if(G.j){float(P.x,P.y,'MÉTIER '+P.jl,'#c79bff',true,2.6);fx(P.x,P.y,'#c79bff',3.4,.8);for(let i=0;i<26;i++){const q=i*.7;emit({k:'spark',x:P.rx+.5+Math.cos(q)*.8,y:hero.g.position.y+i*.07,z:P.ry+.5+Math.sin(q)*.8,vy:1.5,g:0,s:.13,life:.6,wait:i*.012,col:i%2?'#c79bff':'#ffffff'})}[440,554,659].forEach((f,i)=>later(i*.09,()=>sfx(f,.14,'triangle',.04)));say('Niveau de métier '+P.jl+' : '+G.j+' point'+(G.j>1?'s':'')+' de talent.')}
   if(G.b){P.hp=maxHp();P.sp=maxSp();
-    for(let i=0;i<70;i++){const q=i*.9,r=.35+.75*((i*.37)%1);emit({k:'spark',x:P.rx+.5+Math.cos(q)*r,y:hero.g.position.y,z:P.ry+.5+Math.sin(q)*r,vy:rnd(3,7),g:0,s:.15,life:.75,wait:i*.012,col:i%3?'#ffe08a':'#ffffff'})}fx(P.x,P.y,'#ffe08a',5,1);pilier(P.rx+.5,P.ry+.5,1,6,'#ffb032',1.7,{f:.85});later(.18,()=>fx(P.x,P.y,'#ffffff',3,.7));light(P.x,P.y,'#ffe08a',8,1.8,1.3);buzz(40);P.cheer=1.2;if(!bruits.jouer('niveau-gagne'))[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.14,'square',.04),i*90));float(P.x,P.y,'NIVEAU '+P.lvl,'#ffe08a',true,3.1);say('Niveau '+P.lvl+' ! Tu as '+P.pts+' points de stats.')}
+    for(let i=0;i<70;i++){const q=i*.9,r=.35+.75*((i*.37)%1);emit({k:'spark',x:P.rx+.5+Math.cos(q)*r,y:hero.g.position.y,z:P.ry+.5+Math.sin(q)*r,vy:rnd(3,7),g:0,s:.15,life:.75,wait:i*.012,col:i%3?'#ffe08a':'#ffffff'})}fx(P.x,P.y,'#ffe08a',5,1);pilier(P.rx+.5,P.ry+.5,1,6,'#ffb032',1.7,{f:.85});later(.18,()=>fx(P.x,P.y,'#ffffff',3,.7));light(P.x,P.y,'#ffe08a',8,1.8,1.3);buzz(40);P.cheer=1.2;if(!bruits.jouer('magie-niveau'))[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.14,'square',.04),i*90));float(P.x,P.y,'NIVEAU '+P.lvl,'#ffe08a',true,3.1);say('Niveau '+P.lvl+' ! Tu as '+P.pts+' points de stats.')}
   if(!P.epreuve&&etapes().length&&(G.j&&P.jl===(P.job==='Novice'?10:JOB_CHANGE)||(G.b||G.j)&&etapes()[0]==='renaissance'))setTimeout(()=>{if(!paused&&!P.dead)openSheet('job')},900);
   dirtyHud=true;save();
 }
@@ -3582,7 +3582,7 @@ function attack(){
     suiteCoup(m);if(Math.random()*100<nc('toxines')*3)empoisonner(m,baseDmg()*.28);if(Math.random()*100<nc('maindor')*2)voler(m);
     if(Math.random()*100<nc('echo')*3&&nc('givre'))later(.1,()=>{if(!m.dead){float(P.x,P.y,'écho','#c79bff');ATTAQUES.givre(m,COMP.givre.val(nc('givre'))*.7,baseDmg(),P.face)}});
     if(nc('compagnon')&&Math.random()*100<nc('compagnon')*2+stat('CHA')/3)later(.1,()=>{if(!m.dead)rapaceVol(m)})};
-  if(metier()==='Mage')later(D*.45,()=>{sfx(700,.12,'sine',.03,300);light(P.x,P.y,'#5ee6ff',3.6,1.1,.22,m.x,m.y,.09);shoot('ice',heroAt(.5,2),m,.17,()=>{spray('spark',7,m.rx+.5,groundY(m.rx+.5,m.ry+.5)+m.d.top*.5,m.ry+.5,['#dffaff','#5ee6ff'],{v:3,up:2.5,s:.13,life:.45});light(m.rx,m.ry,'#5ee6ff',3,1,.35);hit()},{arc:.25})});
+  if(metier()==='Mage')later(D*.45,()=>{if(!bruits.jouer('trait-glace'))sfx(700,.12,'sine',.03,300);light(P.x,P.y,'#5ee6ff',3.6,1.1,.22,m.x,m.y,.09);shoot('ice',heroAt(.5,2),m,.17,()=>{spray('spark',7,m.rx+.5,groundY(m.rx+.5,m.ry+.5)+m.d.top*.5,m.ry+.5,['#dffaff','#5ee6ff'],{v:3,up:2.5,s:.13,life:.45});light(m.rx,m.ry,'#5ee6ff',3,1,.35);hit()},{arc:.25})});
   else if(metier()==='Archer')later(D*.58,()=>{sfxB('arc-chair',900,.06,'triangle',.04,200);light(P.x,P.y,'#8dffb0',2,.5,.16,m.x,m.y,.03);shoot('arrow',heroAt(.6,1.6),m,.12,hit)});
   else if(metier()==='Sourcier'&&mage())later(D*.45,()=>{sfx(880,.12,'sine',.03,1300);light(P.x,P.y,'#ffe9a0',3.6,1.1,.22,m.x,m.y,.09);shoot('lum',heroAt(.5,2),m,.18,()=>{spray('spark',8,m.rx+.5,groundY(m.rx+.5,m.ry+.5)+m.d.top*.5,m.ry+.5,['#fff6dc','#ffe08a'],{v:3,up:2.5,s:.2,life:.45});light(m.rx,m.ry,'#ffe9a0',3,1,.35);hit()},{arc:.2,col:'#ffe08a'})});
   else if(metier()==='Tirepoudre')later(D*.36,()=>faireFeu(m,{i:combo%2,fin:hit}));
@@ -4694,9 +4694,10 @@ document.addEventListener('visibilitychange',()=>{if(!AC)return;horloge=-1;try{i
 /* ================= Les bruitages enregistrés =================
    Fichiers de site/bruits/, créés avec SelimFx et choisis par Flow. BRUITS : nom du fichier et nombre de versions (nom-1.mp3, nom-2.mp3…).
    Un son absent de la liste, ou pas encore chargé, laisse la place au son calculé de 10b-son.js : le jeu n'est jamais muet. */
-const BRUITS={'epee-chair':4,'epee-critique':4,'epee-vide':4,'coup-os':4,'arc-chair':4,'bete-petite-touchee':4,'bete-moyenne-touchee':4,'colosse-touche':4,'gardien-rugissement':3};
+const BRUITS={'epee-chair':4,'epee-critique':4,'epee-vide':4,'coup-os':4,'arc-chair':4,'bete-petite-touchee':4,'bete-moyenne-touchee':4,'colosse-touche':4,'gardien-rugissement':3,
+  'magie-feu':3,'magie-foudre':2,'magie-glace':3,'magie-soin':2,'magie-niveau':3,'magie-ombre':2,'trait-glace':3};
 /* niveau de chaque famille, 1 par défaut */
-const FORCE_BRUIT={'epee-chair':.8,'epee-critique':.95,'epee-vide':.3,'coup-os':.6,'arc-chair':.75,'bete-petite-touchee':.38,'bete-moyenne-touchee':.4,'colosse-touche':.5,'gardien-rugissement':.6};
+const FORCE_BRUIT={'epee-chair':.8,'epee-critique':.95,'epee-vide':.3,'coup-os':.6,'arc-chair':.75,'bete-petite-touchee':.38,'bete-moyenne-touchee':.4,'colosse-touche':.5,'gardien-rugissement':.6,'magie-feu':.75,'magie-foudre':.8,'magie-glace':.8,'magie-soin':.6,'magie-niveau':.9,'magie-ombre':.8,'trait-glace':.35};
 /* le son du coup selon l'arme ; un bâton ou des poings écrasent, une lame tranche */
 const coupArme=(a,crit)=>a==='arc'?'arc-chair':a==='epee'||a==='dague'||a==='lourde'||a==='hache'&&(portes().arme||{}).arme!=='marteau'?(crit?'epee-critique':'epee-chair'):'coup-os';
 /* la plainte d'un monstre sans bruitage à son nom : la pierre craque, les autres crient selon leur taille ; [fichier, vitesse], moins vite = plus grave */
@@ -4712,6 +4713,9 @@ for(const [b,l] of Object.entries({
   ferraille:'ferraille','charrette-folle':'convoi','forge-ardente':'fievre trempe surchauffe','fiole-acide':'acide regale','flammes-au-sol':'gregeois solaire','plante-vorace':'vorace',poings:'rafale','energie-interieure':'dragon paume tigre',
   'coup-de-pied':'talon revers stellaire','grand-saut':'plongeon',trombe:'trombe lunaire',pistolet:'triple','pistolets-rafale':'vidange deluge valse',tromblon:'decharge mitraille','fusil-lointain':'affut perforante tapis',obus:'obus',
   'arme-preparee':'echauffe marque','piece-lancee':'pile'}))for(const id of l.split(' '))BRUIT_TALENT[id]=b;
+/* en attendant leur propre son, les talents empruntent le plus proche */
+const EMPRUNT={'feu-explosion':'magie-feu',meteores:'magie-feu','flammes-au-sol':'magie-feu',foudre:'magie-foudre','glace-eclats':'magie-glace',blizzard:'magie-glace',soin:'magie-soin',renfort:'magie-soin','bouclier-magique':'magie-soin','lumiere-durable':'magie-soin',
+  ombre:'magie-ombre','eclat-spectral':'magie-ombre','ames-en-ronde':'magie-ombre',gravite:'magie-ombre',runes:'magie-ombre','onde-de-choc':'colosse-touche','pics-de-pierre':'colosse-touche',tourbillon:'epee-vide',balayage:'epee-vide',percee:'epee-vide','trait-puissant':'arc-chair'};
 /* ceux-là sont des impacts : ils partent au moment fort du talent (SCENES, 08e-spectacle.js), les autres dès le geste */
 const AU_COUP=new Set(['glace-eclats','feu-explosion','foudre','onde-de-choc','pics-de-pierre','lumiere-sacree','ferraille','charrette-folle','fiole-acide','coup-de-pied','energie-interieure']);
 /* « Lynx d'écho » donne lynx-d-echo : le nom des fichiers d'un monstre */
@@ -4730,7 +4734,7 @@ const bruits=(function(){const T={},der={},quand={};let couvre=0,plainte=0;
     voix(m,mort){if(mort){if(m.d.boss)return jouer('gardien-rugissement',1,.75);const [k,v]=plainteDe(m.d);plainte=performance.now()+420;return jouer(k,1.15,v*.8)}
       return jouer(nomFichier(m.d.name),.7)||!!m.d.boss&&jouer(...(([k,v])=>[k,1.2,v])(plainteDe(m.d)))},
     /* un talent qui a son bruitage fait taire ses sons calculés */
-    talent(id,m){const b=BRUIT_TALENT[id];if(!b||!BRUITS[b]||!pret(b)||mute||!son.reg.sons)return;const S=SCENES[id],q=AU_COUP.has(b)&&S?S[2]:0,d=typeof q==='function'?q(m):q;couvre=performance.now()+d*1000+1500;if(d>.06)later(d-.03,()=>jouer(b));else jouer(b)},
+    talent(id,m){const b=BRUIT_TALENT[id],f=BRUITS[b]?b:EMPRUNT[b];if(!f||!BRUITS[f]||!pret(f)||mute||!son.reg.sons)return;const S=SCENES[id],q=AU_COUP.has(b)&&S?S[2]:0,d=typeof q==='function'?q(m):q;couvre=performance.now()+d*1000+1500;if(d>.06)later(d-.03,()=>jouer(f));else jouer(f)},
     couvert:()=>performance.now()<couvre,
     /* tout charger d'avance, un fichier à la fois, une fois le son autorisé */
     tick(){if(!AC||AC.state!=='running'||!son.reg.sons)return;for(const k in BRUITS)for(let i=1;i<=BRUITS[k];i++)if(!T[k+'-'+i]){charger(k+'-'+i);return}}}})();
@@ -5905,7 +5909,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='619ea79da50c';let occupe=false;
+<script>(()=>{const V='84bc055479be';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
