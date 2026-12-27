@@ -110,8 +110,8 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .k{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:7px;font-size:23px;background:var(--creux);box-shadow:inset 2px 2px 0 rgba(0,0,0,.45),inset -2px -2px 0 #3b4235} .k.rond{background:none;box-shadow:inset 0 0 0 2px var(--line)}
 .li .d{flex:1;min-width:0;white-space:normal;line-height:1.35} .li .d small,.tal small,.detail small{display:block;color:var(--dim)}
 .li em{font-style:normal;color:var(--amber)} .val{display:inline-block;min-width:2.2ch;margin-right:7px;font-size:22px;color:var(--amber)}
-.li button,.detail>button,#card>button.go,.li a.go,.tal button{min-height:44px;min-width:58px;padding:6px 10px;border:0;background:var(--touche);box-shadow:var(--cadre),var(--relief)}
-.li button.go,.detail>button.go,#card>button.go,.li a.go,.tal button.go,.fin .go,#debut button.go{color:#1b1f18!important;background:var(--os)!important;box-shadow:var(--cadre),inset 2px 2px 0 #fffdf4,inset -2px -4px 0 #b3aa8e!important}
+.li button,.lieu .tele,.detail>button,#card>button.go,.li a.go,.tal button{min-height:44px;min-width:58px;padding:6px 10px;border:0;background:var(--touche);box-shadow:var(--cadre),var(--relief)}
+.li button.go,.detail>button.go,#card>button.go,.li a.go,.tal button.go,.fin .go,.lieu .go,#debut button.go{color:#1b1f18!important;background:var(--os)!important;box-shadow:var(--cadre),inset 2px 2px 0 #fffdf4,inset -2px -4px 0 #b3aa8e!important}
 .li a.go{display:grid;place-items:center;text-decoration:none} .li button small{color:inherit;opacity:.75;font-size:13px}
 #card button:disabled{opacity:.32}
 .close{position:sticky;top:0;float:right;z-index:2;width:46px;height:46px;margin:0 0 0 8px;padding:0 0 3px;border:0;font-size:30px;line-height:1;background:var(--touche);box-shadow:var(--cadre),var(--relief)}
@@ -217,6 +217,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .records{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px 18px;margin-bottom:12px} .records span{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:2px solid var(--line);color:var(--dim)} .records b{color:var(--ink);white-space:nowrap} .records small{color:var(--dim)}
 .photo{display:block;height:min(230px,48vh);margin:0 auto;box-shadow:var(--cadre);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .li.ici button{margin-right:54px}   /* la croix, qui suit le défilement, ne le recouvre jamais */
+.lieu .tele{display:block;margin:8px 0;min-width:120px}
 </style>
 </head>
 <body>
@@ -1218,6 +1219,8 @@ const evolutions=()=>P.job==='Novice'?(P.jl<10?[]:P.haut?[metier(P.voie)]:PREMIE
 function changerMetier(j){if(!evolutions().includes(j))return false;P.acquis+=P.jl-1+(P.job==='Novice'?1:0);P.job=j;P.jl=1;P.jx=0;if(estJob('Ascète')||estJob('Passâme')){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl)}doter(j);initComp();return true}
 /* une partie d'avant ce système : stats rendues, niveau de métier déduit, cartes posées sur l'équipement porté */
 function convertir(){for(const k in P.st)P.st[k]=1;P.pts=ptsDuNiveau(P.lvl);if(P.job==='Novice'){P.jl=Math.min(10,P.lvl*3);P.acquis=0}else{P.jl=clamp(P.lvl,1,50);P.acquis=10}P.jx=0;for(const c of P.cards.slice()){const id=portees().find(i=>vaCarte(c,i));if(id)inserer(c,id)}}
+/* god mode (11j-dieu.js) : un coup touche toujours et enlève au moins un quart de la vie, un trentième chez un gardien. On peut ainsi se battre partout, quel que soit son niveau. */
+const minimumDieu=m=>P.dieu?Math.ceil(m.d.hp*(m.d.boss?1/30:.25)):0;
 
 /* ================= Quêtes : l'histoire, puis des contrats de chasse =================
    Textes provisoires, à changer ici. La récompense est une part du niveau `niv` (xp), jamais du niveau du joueur : revenir en arrière rapporte peu.
@@ -3107,8 +3110,8 @@ function reveiller(m,h){m.aggro=true;if(h&&(!m.cible||!pret(m.cible)||cheb(m,m.c
   if(m.d.bande){let n=0;for(const q of mobs)if(n<7&&q!==m&&!q.dead&&(m.f?q.f===m.f:q.type===m.type)&&cheb(q,m)<=6){if(!q.aggro){signal('appelle',q);q.cible=h||null}q.aggro=true;n++}}}
 /* un coup porté par le héros h ; brut : attaque × compétence ; id : la compétence, rien pour une attaque simple. P doit être h. */
 function frapperMob(m,h,brut,crit,id){
-  if(m.dead)return;const R=degats(m,brut,crit,id);m.par.add(h);reveiller(m,h);
-  if(!R.mg&&!crit&&!(id&&COMP[id].brut)&&Math.random()>touche(m)){signal('rate',m,{h});return}
+  if(m.dead)return;const R=degats(m,brut,crit,id),dieu=h===P?minimumDieu(m):0;if(dieu)R.d=Math.max(R.d,dieu);m.par.add(h);reveiller(m,h);
+  if(!dieu&&!R.mg&&!crit&&!(id&&COMP[id].brut)&&Math.random()>touche(m)){signal('rate',m,{h});return}
   if(!R.d){signal('rate',m,{h,nul:1});return}
   m.hp-=R.d;if(m.gel>0){m.gel=0;m.cold=0}
   signal('touche',m,{h,n:R.d,crit:!!crit,ef:R.ef});if(m.hp<=0)mourir(m,h)}
@@ -3701,6 +3704,7 @@ function tickSpectres(dt){for(const s of spectres){if(!s.me.visible)continue;s.t
 /* au milieu d'une bande, les coups pleuvent : l'écran ne tremble et le téléphone ne vibre qu'une fois par tiers de seconde */
 let foulT=0;const foulee=()=>{const n=performance.now();if(n-foulT<330)return true;foulT=n;return false};
 function hurtPlayer(m,k){
+  if(P.dieu){if(!foulee())float(P.x,P.y,'invincible','#ffe08a');return}
   if(P.roule>ROULE.duree-ROULE.abri){float(P.x,P.y,'esquivé','#e9e2cd');fait('roule');return}
   const nb=mobs.reduce((n,q)=>n+(!q.dead&&q.aggro&&cheb(q,P)<=1?1:0),0);
   if(Math.random()*100<parfaite()){float(P.x,P.y,'esquive parfaite','#ffe08a');return}
@@ -3714,6 +3718,7 @@ function hurtPlayer(m,k){
   if(P.hp<=0){P.hp=0;P.dead=2.2;saignerChute(P);deuilFam();P.path=null;P.target=null;P.pend=false;burst(P.x,P.y,'@#*.','#ffc857',28);shake=.8;say('Tu tombes face à <b style="color:'+m.d.col+'">'+m.d.name+'</b>. '+(retourVille()?'Retour à '+MONDE[retour()].nom:'Retour au point de repos')+'.');{const x=perdreXp();if(x)say('Tu perds <b style="color:#ff5d5d">'+x+' xp</b>.')}angeMort();save()}
 }
 function gainXp(n,jn){
+  if(P.dieu)return;   // ni niveau ni fenêtre de métier pendant une visite
   float(P.x,P.y,'+'+n+' xp','#4fbf8b',false,2.5);const G=gagner(n,jn||0);
   if(G.j){float(P.x,P.y,'MÉTIER '+P.jl,'#c79bff',true,2.6);fx(P.x,P.y,'#c79bff',3.4,.8);for(let i=0;i<26;i++){const q=i*.7;emit({k:'spark',x:P.rx+.5+Math.cos(q)*.8,y:hero.g.position.y+i*.07,z:P.ry+.5+Math.sin(q)*.8,vy:1.5,g:0,s:.13,life:.6,wait:i*.012,col:i%2?'#c79bff':'#ffffff'})}[440,554,659].forEach((f,i)=>later(i*.09,()=>sfx(f,.14,'triangle',.04)));say('Niveau de métier '+P.jl+' : '+G.j+' point'+(G.j>1?'s':'')+' de talent.')}
   if(G.b){P.hp=maxHp();P.sp=maxSp();
@@ -5419,7 +5424,7 @@ function enfonce(id){const b=$(id);b.classList.remove('tape');void b.offsetWidth
 function hud(){
   dirtyHud=false;const f=P.jl>=JOB_MAX(P.job);
   ecrire($('blason'),dessin(icoClasse(P.job)));{const n=$('niv');if(n.textContent!==''+P.lvl){n.textContent=P.lvl;n.classList.remove('saute');void n.offsetWidth;n.classList.add('saute')}}
-  ecrire($('who'),'<b>'+(P.essai?'Essai':P.perso&&P.perso.nom?P.perso.nom.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'):nomClasse(P.job))+'</b><span>'+dessin('piece')+P.zen+'</span>');
+  ecrire($('who'),'<b>'+(P.dieu?'God mode':P.essai?'Essai':P.perso&&P.perso.nom?P.perso.nom.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'):nomClasse(P.job))+'</b><span>'+dessin('piece')+P.zen+'</span>');
   remplir('hp',P.hp,maxHp(),Math.ceil(P.hp)+' / '+maxHp());remplir('sp',P.sp,maxSp(),Math.floor(P.sp)+' / '+maxSp());remplir('xp',P.xp,need(P.lvl),'');remplir('jx',f?1:P.jx,f?1:needJob(P.jl),'');$('hp').classList.toggle('bas',P.hp<maxHp()*.3&&!P.dead);
   for(let i=0;i<4;i++){const id=P.barre[i],b=$('bS'+i);if(!id){b.className='sk vide';b.style.removeProperty('--cd');ecrire(b,'<b>+</b>');b.dataset.t='';b.setAttribute('aria-label','Bouton libre : choisir un talent');continue}
     const c=COMP[id],cd=P.cds[id]||0,k=clamp(cd/cdDe(id),0,1),sec=P.sp<pmDe(id),pret=b.dataset.t==='1'&&cd<=0,tape=b.classList.contains('tape');b.dataset.t=cd>0?'1':'';
@@ -5501,7 +5506,7 @@ function openSheet(kind){son.touche();if(kind!=='reglages')aZero=false;
   }else if(kind==='talents'){h=ficheTalents()
   }else if(kind==='reglages'){
     const b=(a,t)=>'<button class="go" data-act="'+a+'">'+t+'</button>';
-    h='<h2>RÉGLAGES</h2><div class="cols">'+li('loupe','#ffc857','Zoom',ZOOMS[zoom.rang()][0]+', ou à deux doigts',b('zoom','Changer'))+li('note','#5ee6ff','Musique',son.mot('musique'),b('musique','Changer'))+li('son','#5ee6ff','Sons',son.mot('sons')+son.moteur(),b('sons','Changer'))+(adresseServeur()?li('main','#8affe8','Jouer à plusieurs',distant?'Salle '+salon.code:'De 2 à 4 joueurs',b('salle','Ouvrir')):'')+li('cristal','#8fb0ff','Image',image.nom(),b('image','Changer'))+(/github\.io$|^127\./.test(location.hostname)?li('goutte','#e8e6df','Ancien style','Pour comparer, avec une copie de ta partie','<a class="go" href="ancien/">Ouvrir</a>'):'')+(encre.oui?'':li('goutte','#e8e6df','Couleurs',TEINTES[couleurs.teinte],b('couleurs','Changer')))+li('epee','#a03a34','Sang',sang.actif?'Affiché':'Masqué',b('sang',sang.actif?'Masquer':'Afficher'))+li('eclair','#4fbf8b','Mesure de fluidité',perf.on?'Affichée':'Masquée',b('perf',perf.on?'Masquer':'Afficher'))+(document.fullscreenEnabled?li('carte','#c79bff','Plein écran',document.fullscreenElement?'Actif':'Masque les barres',b('plein',document.fullscreenElement?'Quitter':'Activer')):'')+li('tete','#f0c4a4','Apparence','Visage, cheveux, nom',b('apparence','Changer'))+li('etoile','#ffe08a','Partie d\'essai',P.essai?'En cours : rien n\'est enregistré':'Tester les hautes classes et l\'aura',P.essai?b('finessai','Quitter'):b('essais','Ouvrir'))+li('tourbillon','#ff5d5d','Recommencer de zéro',aZero?'Ton héros sera effacé pour toujours':'Efface la partie, sur cet appareil',b('zero',aZero?'Oui, effacer':'Effacer'))+(COMMUNAUTE?li('coeur','#ff9ad8','Communauté','Parler avec les autres joueurs','<a class="go" target="_blank" rel="noopener" href="'+COMMUNAUTE+'">Rejoindre</a>'):'')+'</div><div class="partage"><claude-share></claude-share><claude-comment></claude-comment></div>';
+    h='<h2>RÉGLAGES</h2><div class="cols">'+ligneDieu()+li('loupe','#ffc857','Zoom',ZOOMS[zoom.rang()][0]+', ou à deux doigts',b('zoom','Changer'))+li('note','#5ee6ff','Musique',son.mot('musique'),b('musique','Changer'))+li('son','#5ee6ff','Sons',son.mot('sons')+son.moteur(),b('sons','Changer'))+(adresseServeur()?li('main','#8affe8','Jouer à plusieurs',distant?'Salle '+salon.code:'De 2 à 4 joueurs',b('salle','Ouvrir')):'')+li('cristal','#8fb0ff','Image',image.nom(),b('image','Changer'))+(/github\.io$|^127\./.test(location.hostname)?li('goutte','#e8e6df','Ancien style','Pour comparer, avec une copie de ta partie','<a class="go" href="ancien/">Ouvrir</a>'):'')+(encre.oui?'':li('goutte','#e8e6df','Couleurs',TEINTES[couleurs.teinte],b('couleurs','Changer')))+li('epee','#a03a34','Sang',sang.actif?'Affiché':'Masqué',b('sang',sang.actif?'Masquer':'Afficher'))+li('eclair','#4fbf8b','Mesure de fluidité',perf.on?'Affichée':'Masquée',b('perf',perf.on?'Masquer':'Afficher'))+(document.fullscreenEnabled?li('carte','#c79bff','Plein écran',document.fullscreenElement?'Actif':'Masque les barres',b('plein',document.fullscreenElement?'Quitter':'Activer')):'')+li('tete','#f0c4a4','Apparence','Visage, cheveux, nom',b('apparence','Changer'))+li('etoile','#ffe08a','Partie d\'essai',P.essai?'En cours : rien n\'est enregistré':'Tester les hautes classes et l\'aura',P.essai?b('finessai','Quitter'):b('essais','Ouvrir'))+li('tourbillon','#ff5d5d','Recommencer de zéro',aZero?'Ton héros sera effacé pour toujours':'Efface la partie, sur cet appareil',b('zero',aZero?'Oui, effacer':'Effacer'))+(COMMUNAUTE?li('coeur','#ff9ad8','Communauté','Parler avec les autres joueurs','<a class="go" target="_blank" rel="noopener" href="'+COMMUNAUTE+'">Rejoindre</a>'):'')+'</div><div class="partage"><claude-share></claude-share><claude-comment></claude-comment></div>';
   }else if(kind==='salle'){h=ficheSalle()
   }else if(kind==='gens'){h=ficheGens()
   }else if(kind==='fam'){h=ficheFam()
@@ -5537,7 +5542,7 @@ $('sheet').addEventListener('click',e=>{
   if(vue.glisse){vue.glisse=false;return}
   if(performance.now()-sheetT<350)return;                        // l'appui qui ouvre le panneau, ou une attaque en cours, ne doit rien y choisir
   if(e.target===$('sheet')){if($('card').dataset.k!=='creation')closeSheet();return}const el=e.target.closest('[data-act]'),a=el&&el.dataset.act;if(!a||el.disabled)return;
-  if(a==='close'||a==='pret'){closeSheet();return}if(actCreation(a)||actSalle(a))return;
+  if(a==='close'||a==='pret'){closeSheet();return}if(actCreation(a)||actSalle(a)||actDieu(a))return;
   if(a==='zoom'){zoom.vers(ZOOMS[(zoom.rang()+1)%ZOOMS.length][1]);openSheet('reglages');return}
   if(a==='image'){image.suivant();openSheet('reglages');return}
   if(a==='sang'){sang.changer();openSheet('reglages');return}
@@ -5750,7 +5755,7 @@ function versAnge(i){rendreBouton();$('stage').classList.remove('civil');$('stag
 function finFilm(){sortir();if(ZONE!=='clairval')allerEn('clairval',SPAWN);P.x=P.rx=SPAWN[0];P.y=P.ry=SPAWN[1];camT.set(P.x+.5,1,P.y+.5);logs.length=0;$('log').innerHTML='';arriver();hud()}
 const NEUF=JSON.stringify(P);
 const effacer=()=>{try{localStorage.removeItem('glyphe-v1');localStorage.removeItem('glyphe-avant')}catch(e){}};
-function nouvelle(){quitterSalle();effacer();attente=null;P.essai=null;Object.assign(P,JSON.parse(NEUF));$('stage').classList.add('film');P.neuf=true;P.ange=lireAnge();lireQuetes();if(malle){scene.remove(malle);malle=null}P.perso=hasardPerso();initComp();dress();P.hp=maxHp();P.sp=maxSp();plan(PLANS[0],0)}
+function nouvelle(){quitterSalle();effacer();attente=null;P.essai=null;P.dieu=0;Object.assign(P,JSON.parse(NEUF));$('stage').classList.add('film');P.neuf=true;P.ange=lireAnge();lireQuetes();if(malle){scene.remove(malle);malle=null}P.perso=hasardPerso();initComp();dress();P.hp=maxHp();P.sp=maxSp();plan(PLANS[0],0)}
 function toucher(id,fn){press(id,fn)}
 toucher('bCont',()=>{if(!attente)return;const s=attente;attente=null;rendre(s);if(!P.perso){P.perso=Object.assign(hasardPerso(),{nom:'',sexe:0,visage:'rien'},{chev:'#a5532a',coupe:LOOKS[P.job].coupe});dress();openSheet('creation')}});
 toucher('bNeuf',()=>{if(attente&&!$('bNeuf').dataset.sur){$('bNeuf').dataset.sur=1;$('bNeuf').textContent='Effacer ta partie ?';setTimeout(()=>{delete $('bNeuf').dataset.sur;if(film&&film.i<0&&attente)$('bNeuf').textContent='Nouvelle partie'},4000);return}nouvelle()});
@@ -6215,7 +6220,7 @@ function ficheMonde(){if(!PLACES_MONDE[choixMonde])choixMonde=ZONE;const but=car
   const cases=Object.keys(PLACES_MONDE).map(id=>{const [x,y]=PLACES_MONDE[id],z=MONDE[id];return '<button data-carte="'+id+'" class="'+(id===choixMonde?'on ':'')+(but.includes(id)?'but ':'')+(rdvSur(id)?'rdv ':'')+(id===ZONE?'ici':'')+'" style="left:'+(x-X0_M)*CASE_M+'px;top:'+y*CASE_M+'px" aria-label="'+z.nom+'"><canvas width="48" height="48"></canvas>'+(z.ville||id==='clairval'?'<i class="v"></i>':DONJONS.includes(id)?'<i class="d"></i>':'')+'</button>'}).join('');
   return '<h2>CARTE DU MONDE</h2><div class="monde"><div class="plan" style="width:'+COLS_M*CASE_M+'px;height:'+8*CASE_M+'px"><svg width="'+COLS_M*CASE_M+'" height="'+8*CASE_M+'" aria-hidden="true">'+L.join('')+'</svg>'+cases+'</div><div class="lieu">'+ficheLieu(but)+'</div></div>'}
 function ficheLieu(but){const id=choixMonde,z=MONDE[id],types=[...new Set((z.mobs||[]).map(m=>m.type))].sort((a,b)=>MOBS[a].niv-MOBS[b].niv),v=[...new Set(z.passages.map(p=>p.vers))],n=niveauDe(id);
-  return '<b class="nom">'+z.nom+'</b><small>'+n[0].toUpperCase()+n.slice(1)+'</small>'+(id===ZONE?'<small class="ici">Tu es ici.</small>':'')+(but.includes(id)?'<small class="gain">Ta quête : '+queteEnCours().nom+'</small>':'')
+  return '<b class="nom">'+z.nom+'</b><small>'+n[0].toUpperCase()+n.slice(1)+'</small>'+(id===ZONE?'<small class="ici">Tu es ici.</small>':'')+boutonTele(id)+(but.includes(id)?'<small class="gain">Ta quête : '+queteEnCours().nom+'</small>':'')
     +(rdvSur(id)?'<small class="gain">'+MOBS[rdvActif().k].name+' est ici, encore '+dureeRdv(etatRdv(rdvActif()).t)+'</small>':'')
     +(types.length?'<h3>Créatures</h3>'+types.map(t=>'<small>'+MOBS[t].name+(MOBS[t].boss?', gardien':'')+' <em>niv. '+MOBS[t].niv+'</em></small>').join(''):'')
     +'<h3>Mène à</h3><small>'+v.map(k=>MONDE[k].nom).join(', ')+'</small><p class="cle"><i class="v"></i>ville <i class="d"></i>donjon</p>'}
@@ -6304,6 +6309,31 @@ const portrait={du:false,image:null,fichier:null,
   envoyer(){if(this.partageable())navigator.share({files:[this.fichier]}).catch(()=>{});else{const a=document.createElement('a');a.href=this.image;a.download='glyrics-portrait.jpg';a.click()}}};
 function fichePortrait(){if(!portrait.image)return '<h2>PORTRAIT</h2><p>Tourne ton héros avec un doigt, approche-le avec deux. Quand la pose te plaît, prends l\'image.</p><button class="ten portrait" data-act="rdv:prendre"><span class="k">'+dessin('oeil','#e9e2cd')+'</span><b>Prendre l\'image</b><small>Rien n\'est envoyé sans toi.</small></button>';
   return '<h2>PORTRAIT</h2><img class="photo" alt="Portrait de ton héros" src="'+portrait.image+'"><div class="actes"><button class="go" data-act="rdv:envoyer">Envoyer</button><button data-act="rdv:encore">Refaire</button></div><p>Tu peux aussi garder le doigt sur l\'image pour l\'enregistrer.</p>'}
+
+/* ================= God mode et téléportation =================
+   Pour Flow : visiter toutes les cartes sans risque. Le jeu est public, donc l'accès est discret : toucher cinq fois de suite le titre « RÉGLAGES » du Menu ;
+   la ligne « God mode » apparaît alors, et reste sur cet appareil. C'est une partie d'essai (P.essai) : rien n'est enregistré, la vraie partie revient en quittant.
+   P.dieu vaut 1 avec le vrai héros, 2 si une classe d'essai a pris sa place. */
+const DIEU={cle:'glyphe-dieu',touches:5,delai:1500,ouvert:false,n:0,t:0,
+  lire(){try{this.ouvert=localStorage.getItem(this.cle)==='oui'}catch(e){}},
+  ouvrir(){this.ouvert=true;try{localStorage.setItem(this.cle,'oui')}catch(e){}}};
+DIEU.lire();
+function debutDieu(){if(P.dieu||P.dead||civil||film||distant)return false;
+  if(P.essai)P.dieu=2;else{save();P.essai=JSON.parse(JSON.stringify(snap()));P.dieu=1}
+  P.hp=maxHp();P.sp=maxSp();fx(P.x,P.y,'#ffe08a',5,1);dirtyHud=true;say('<b style="color:#ffe08a">God mode</b> : rien ne peut te blesser. Touche la mini-carte pour te téléporter.');return true}
+/* la vie et les PM restent pleins, les talents sont toujours prêts */
+function tickDieu(){if(!P.dieu||P.dead)return;if(P.hp<maxHp()||P.sp<maxSp()){P.hp=maxHp();P.sp=maxSp();dirtyHud=true}for(const k in P.cds)if(k!=='roule'&&P.cds[k]>.3){P.cds[k]=.3;dirtyHud=true}}
+function teleporter(id){if(!P.dieu||P.dead||civil||distant||!MONDE[id]||MONDE[id].civil)return false;sfx(300,.5,'sine',.05,1200);allerEn(id,MONDE[id].repos);healFx('#8affe8');return true}
+const ligneDieu=()=>!DIEU.ouvert||distant?'':li('etoile','#ffe08a','God mode',P.dieu?'Actif : rien n\'est enregistré':'Invincible, et téléportation partout',P.dieu?'<button class="go" data-act="dieu:non">Quitter</button>':'<button class="go" data-act="dieu:oui">Activer</button>')
+  +(P.dieu?li('tourbillon','#8affe8','Téléportation','Choisis un lieu sur la carte','<button class="go" data-act="onglet:monde">Carte</button>'):'');
+const boutonTele=id=>P.dieu&&id!==ZONE?'<button class="go tele" data-act="dieu:vers:'+id+'">Y aller</button>':'';
+function actDieu(a){if(!a.startsWith('dieu:'))return false;a=a.slice(5);
+  if(a==='oui'){if(debutDieu()){choixMonde=ZONE;openSheet('monde')}}
+  else if(a==='non'){finEssai();closeSheet()}
+  else if(a.startsWith('vers:')){closeSheet();teleporter(a.slice(5))}
+  return true}
+$('card').addEventListener('click',e=>{if($('card').dataset.k!=='reglages'||DIEU.ouvert||!e.target.closest('h2'))return;
+  const n=performance.now();DIEU.n=n-DIEU.t<DIEU.delai?DIEU.n+1:1;DIEU.t=n;if(DIEU.n>=DIEU.touches){DIEU.ouvrir();sfx(660,.3,'sine',.05,1320);openSheet('reglages')}});
 
 /* ================= Jouer à plusieurs =================
    Le serveur (serveur/) fait vivre les monstres ; cette page montre ce qu'il annonce et lui envoie ce que fait le héros.
@@ -6437,13 +6467,13 @@ function charger(s){
     if(!blocked(s.x|0,s.y|0)){P.x=s.x|0;P.y=s.y|0;P.rx=P.x;P.ry=P.y;camT.set(P.x+.5,1,P.y+.5)}
     P.hp=clamp(s.hp||1,1,maxHp());P.sp=clamp(s.sp||0,0,maxSp());lireQuetes(s.quetes);if(s.v)say('Partie reprise. Bon retour.')}
 /* partie d'essai : la vraie est gardée de côté dans P.essai */
-function debutEssai(j){if(!P.essai)P.essai=JSON.parse(JSON.stringify(snap()));const h=JOBS[j].haute,L=h?99:60;Object.assign(P,{haut:!!h,voie:h||null,epreuve:null,job:JOBS[j].base,lvl:L,xp:0,jl:h?50:40,jx:0,acquis:10,comp:{},barre:[null,null,null,null],inv:Object.keys(EQUIP),eq:{},objets:{},zen:99999,pot:30,mats:{fer:30,ecaille:30,a_plante:9,a_bete:9,a_esprit:9,a_mineral:9},cards:Object.keys(ITEMS).filter(k=>ITEMS[k].empl),effets:{},cds:{},inc:null,target:null,dead:0});P.pts=ptsDuNiveau(L);for(const k in P.st)P.st[k]=1;
+function debutEssai(j){if(P.dieu)P.dieu=2;if(!P.essai)P.essai=JSON.parse(JSON.stringify(snap()));const h=JOBS[j].haute,L=h?99:60;Object.assign(P,{haut:!!h,voie:h||null,epreuve:null,job:JOBS[j].base,lvl:L,xp:0,jl:h?50:40,jx:0,acquis:10,comp:{},barre:[null,null,null,null],inv:Object.keys(EQUIP),eq:{},objets:{},zen:99999,pot:30,mats:{fer:30,ecaille:30,a_plante:9,a_bete:9,a_esprit:9,a_mineral:9},cards:Object.keys(ITEMS).filter(k=>ITEMS[k].empl),effets:{},cds:{},inc:null,target:null,dead:0});P.pts=ptsDuNiveau(L);for(const k in P.st)P.st[k]=1;
   doter(P.job);initComp();changerMetier(j);P.jl=h?70:30;
   repartir();{const B=Object.values(EQUIP).filter(q=>q.empl==='arme'&&permis(q.id,P.job)).sort((a,b)=>Math.max(b.b.atk||0,b.b.mag||0)-Math.max(a.b.atk||0,a.b.mag||0));if(h&&B.length&&!DEPART[j].arme)P.eq.arme=(estJob('Ascète')?B.find(q=>typeDe(q)==='poings'):B[0]).id}
   const A=Object.keys(COMP).filter(k=>COMP[k].classe===j).sort((a,b)=>COMP[a].type<COMP[b].type?-1:1);P.barre=[null,null,null,null];const suivre=(k,n)=>{for(const r in COMP[k].req||{})suivre(r,COMP[k].req[r]);while(nc(k)<n&&apprendre(k));};for(const k of A)suivre(k,3);for(const k of A)suivre(k,h?10:8);
   P.barre=[null,null,null,null];A.filter(k=>COMP[k].type==='a').concat(h?DEBUT[h]:[],DEBUT[metier()]).slice(0,4).forEach((k,i)=>P.barre[i]=k);
   dress();P.hp=maxHp();P.sp=maxSp();dirtyHud=true;fx(P.x,P.y,JOBS[j].col,5,1);say('Partie d\'essai : <b style="color:'+JOBS[j].col+'">'+j+'</b>. Rien n\'est enregistré. Réglages pour quitter.')}
-function finEssai(){const s=P.essai;if(!s)return;P.essai=null;P.target=null;P.dead=0;if(s.zone&&s.zone!==ZONE)allerEn(s.zone,[s.x,s.y]);charger(s);dress();dirtyHud=true;save()}
+function finEssai(){const s=P.essai;if(!s)return;P.target=null;P.dead=0;if(s.zone&&s.zone!==ZONE)allerEn(s.zone,[s.x,s.y]);P.essai=null;P.dieu=0;charger(s);dress();dirtyHud=true;save()}
 function start(d){
   let s=d&&d.lvl?d:null;if(!s){try{s=JSON.parse(localStorage.getItem('glyphe-v1')||'null')}catch(e){}}
   /* remise à zéro voulue par Flow le 24 décembre 2026, pour le nouveau parcours des classes : une seule fois, l'ancienne partie est gardée à part */
@@ -6458,7 +6488,7 @@ function start(d){
     perf.n++;perf.sum+=raw;perf.max=Math.max(perf.max,raw);if(perf.sum>=1000){perf.fps=Math.round(perf.n*1000/perf.sum);perf.worst=Math.round(perf.max);perf.n=perf.sum=perf.max=0}
     if(film){fxTick(dt);for(const m of mobs)tickMob(m,dt);if(shake>0)shake=Math.max(0,shake-dt*2.2);for(let i=lights.length-1;i>=0;i--){lights[i].age+=dt;if(lights[i].age>lights[i].life)lights.splice(i,1)}tickFilm(dt)}
     else if(!paused||distant){
-      salon.P=P;salon.hero=hero;fxTick(dt);tickSpectres(dt);tickPlayer(dt);tickSalle(dt);if(civil)tickCivil(dt);else{tickPieges(dt);tickPassages(dt);tickVille(dt);tickTerres(dt);tickFam(dt);tickHeures(dt)}for(const m of mobs)if(!m.dead)tickMob(m,dt);if(!distant)revenir(dt);
+      salon.P=P;salon.hero=hero;fxTick(dt);tickSpectres(dt);tickPlayer(dt);tickDieu();tickSalle(dt);if(civil)tickCivil(dt);else{tickPieges(dt);tickPassages(dt);tickVille(dt);tickTerres(dt);tickFam(dt);tickHeures(dt)}for(const m of mobs)if(!m.dead)tickMob(m,dt);if(!distant)revenir(dt);
       for(let i=drops.length-1;i>=0;i--){drops[i].t+=dt;const d=drops[i];if((d.card||ITEMS[d.kind].eq)&&(d.l=(d.l||0)-dt)<=0){d.l=2.6;pilier(d.x+.5,d.y+.5,.32,4.2,'#ffb032',3.6,{f:.7,in:.25,out:.3})}if(drops[i].t>90)delDrop(i)}
       for(let i=floats.length-1;i>=0;i--){floats[i].t+=dt/(floats[i].lent||1);if(floats[i].t>1)floats.splice(i,1)}
       for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>0&&(p.vx||p.vh)){p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;p.vh-=9*dt}if(p.t>p.life)parts.splice(i,1)}
@@ -6485,7 +6515,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='2d088fc9895b';let occupe=false;
+<script>(()=>{const V='0230cfccab85';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
