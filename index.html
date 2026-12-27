@@ -1987,8 +1987,10 @@ function terrain(){semerHerbe();const th=MONDE[ZONE].theme;
 }
 /* --- décor : feuillus, sapins, murs, maisons, rochers, buissons, roseaux, lanternes --- */
 /* décor répété : on ne garde que ce qui entoure la caméra (le téléphone n'a pas à dessiner toute la carte) */
+const grandeur={v:1,fait:1};   // étirement des arbres vers le haut, réglé par l'encre (09c-encre.js)
 const STATIC=[],LOINS=[],cullAt=new THREE.Vector3(1e9,0,0);
 function cullProps(){
+  if(Math.abs(grandeur.v-grandeur.fait)>.012){grandeur.fait=grandeur.v;cullAt.set(1e9,0,0)}
   if(basse.k>.02||film&&encre.actif()){cullBas();return}if(cullAt.b){cullAt.b=0;cullAt.set(1e9,0,0);for(const m of LOINS)m.visible=false}
   const z=Math.ceil(reculVue());if(Math.hypot(camT.x-cullAt.x,camT.z-cullAt.z)<1&&cullAt.y===z)return;cullAt.set(camT.x,z,camT.z);
   const rx=z*.95*Math.max(1,camera.aspect/1.95)+4,up=z*1.25+4,dn=z*.62+5;
@@ -2001,8 +2003,9 @@ function cullBas(){const l=image.n<2?46:doigts?56:70;if(cullAt.b&&Math.hypot(cam
 const PRES=13;   // en vue basse, les arbres plus proches que cela prennent leur feuillage détaillé
 function trier(garde,loin){
   for(const m of STATIC){if(!m.userData.all)m.userData.all={n:m.count,a:m.instanceMatrix.array.slice(),c:m.instanceColor?m.instanceColor.array.slice():null};
+    const e=m.userData.grand?1+(grandeur.fait-1)*m.userData.grand:1;if(e!==1&&!m.userData.all.g){const q=m.userData.all;q.g=new Float32Array(q.n);for(let i=0;i<q.n;i++)q.g[i]=groundY(q.a[i*16+12],q.a[i*16+14])}const G=m.userData.all.g;
     const {n,a,c}=m.userData.all,A=m.instanceMatrix.array,C=m.instanceColor&&m.instanceColor.array;let k=0;
-    const {pres,auLoin}=m.userData;if(loin||!m.userData.loin&&!pres)for(let i=0;i<n;i++){const x=a[i*16+12]-camT.x,d=a[i*16+14]-camT.z;if(!garde(x,d)||loin&&(pres||auLoin)&&(x*x+d*d<PRES*PRES)!==!!pres)continue;A.set(a.subarray(i*16,i*16+16),k*16);if(C)C.set(c.subarray(i*3,i*3+3),k*3);k++}
+    const {pres,auLoin}=m.userData;if(loin||!m.userData.loin&&!pres)for(let i=0;i<n;i++){const x=a[i*16+12]-camT.x,d=a[i*16+14]-camT.z;if(!garde(x,d)||loin&&(pres||auLoin)&&(x*x+d*d<PRES*PRES)!==!!pres)continue;A.set(a.subarray(i*16,i*16+16),k*16);if(e!==1){const o=k*16;A[o+1]*=e;A[o+5]*=e;A[o+9]*=e;A[o+13]=G[i]+(A[o+13]-G[i])*e}if(C)C.set(c.subarray(i*3,i*3+3),k*3);k++}
     m.count=k;m.visible=k>0;m.instanceMatrix.needsUpdate=true;if(C)m.instanceColor.needsUpdate=true}
 }
 function props(){const Z=MONDE[ZONE],th=Z.theme,[fh,fv,fs,fl]=th.feuille;
@@ -2044,7 +2047,7 @@ function props(){const Z=MONDE[ZONE],th=Z.theme,[fh,fv,fs,fl]=th.feuille;
   reeds.forEach((i,n)=>{const x=i%W+.5,z=((i/W)|0)+.5;for(let k=0;k<3;k++){const a=hash[i]*6+k*2.1,hh=.7+((hash[i]*7+k*.37)%1)*.6;c.setHSL(.24+k*.02,.5,.42);put(reed,n*3+k,x+Math.cos(a)*.28,WY+hh/2-.1,z+Math.sin(a)*.28,.06,hh,.06,0)}});
   // maisons : murs, toit, porte, fenêtres éclairées, cheminée, poutres
   const mw=M('#c9a577',1,.1,3),mr=M('#c2513f',1,.1,2),md=M('#3a2a1e',1),mb=M('#7a5a3c',1,.1),win=M('#ffd27a',5,.9),ms=M('#8d93b3',1,.1,1);
-  for(const [hx,hy] of HOUSES){const g=pivot(decor,hx+1,0,hy+1);part(g,'box',mw,1.8,1.3,1.8,0,.65,0);part(g,'box',ms,1.9,.16,1.9,0,.08,0);
+  for(const [hx,hy] of HOUSES){const g=pivot(decor,hx+1,0,hy+1);g.scale.set(1.12,1.4,1.12);part(g,'box',mw,1.8,1.3,1.8,0,.65,0);part(g,'box',ms,1.9,.16,1.9,0,.08,0);
     const r=part(g,'roof',mr,2.9,1.2,2.9,0,1.9,0);r.rotation.y=Math.PI/4;part(g,'box',md,.42,.72,.06,0,.44,.92);
     part(g,'box',win,.26,.26,.06,-.55,.8,.92);part(g,'box',win,.26,.26,.06,.55,.8,.92);part(g,'box',win,.06,.26,.26,.92,.8,.2);
     for(const x of [-.88,.88])part(g,'box',mb,.1,1.3,.1,x,.65,.9);part(g,'box',mb,1.86,.1,.1,0,1.28,.9);part(g,'box',ms,.3,.8,.3,.5,2.05,-.3);shade(g)}
@@ -3690,7 +3693,7 @@ const POSES={
   /* une botte de foin roulée, et quelques brins autour */
   meule(g,x,z){const X=x+1,Z=z+1,r=hash[x+z*W],q=part(g,'cyl',M('#d4a848',1,.16,4),1.7,1.5,1.7,X,.82,Z);q.rotation.set(0,r*1.2-.6,1.571);for(const s of [-1,1]){const e=part(g,'cyl',M('#ecc872',1,.2,8),1.5,.06,1.5,X+Math.cos(r*1.2-.6)*.76*s,.82,Z-Math.sin(r*1.2-.6)*.76*s);e.rotation.copy(q.rotation)}
     for(let k=0;k<9;k++){const a=k*.7+r*6;const t=part(g,'box',M(k%2?'#e0bc60':'#b88a38',1,.2),.5,.04,.05,X+Math.cos(a)*1.05,.12+groundY(X+Math.cos(a)*1.05,Z+Math.sin(a)*1.05),Z+Math.sin(a)*1.05);t.rotation.set(.2,k*1.3,.2)}},
-  menhir(g,x,z){const h=hash[x*3+z*W],X=x+.5,Z=z+.5,y=groundY(X,Z),H0=2.3+h*1.3,q=part(g,'rocher',M('#8a8c98',1,.08,13),1.05,H0,.7,X,y+H0*.42,Z);q.rotation.set((h-.5)*.16,h*6,(h-.5)*.24);part(g,'rocher',M('#74788a',1,.08,13),.6,.45,.5,X+.5,y+.12,Z+.2);
+  menhir(g,x,z){const h=hash[x*3+z*W],X=x+.5,Z=z+.5,y=groundY(X,Z),H0=3.2+h*2,q=part(g,'rocher',M('#8a8c98',1,.08,13),1.05,H0,.7,X,y+H0*.42,Z);q.rotation.set((h-.5)*.16,h*6,(h-.5)*.24);part(g,'rocher',M('#74788a',1,.08,13),.6,.45,.5,X+.5,y+.12,Z+.2);
     for(let k=0;k<3;k++){const b=part(g,'box',M('#b48cff',5,.8),.05,.24,.05,X+(k%2?.1:-.08),y+H0*.3+k*.32,Z+.36-k*.02);b.rotation.z=(k-1)*.8}LUEURS.push([X,Z+.6,1.7,'#a888ff'])},
   autel(g,x,z){const X=x+.5,Z=z+.5,y=groundY(X,Z);for(const s of [-.8,.8])part(g,'rocher',M('#7c8090',1,.08,13),.7,1.1,.8,X+s,y+.4,Z);part(g,'box',M('#9094a4',1,.1,6),2.7,.3,1.3,X,y+1,Z);part(g,'oct',M('#c8a8ff',5,1),.3,.5,.3,X,y+1.6,Z);LUEURS.push([X,Z+.6,4,'#b094ff'])},
   /* un épouvantail ordinaire : celui-là ne bouge pas */
@@ -5502,7 +5505,7 @@ const MONDES_ENCRE=(function(){const R=[[.80,.06,.09],[1.3,.55,.52]],BL=[[.04,.2
 const encre=(function(){
   const T3=THREE,vec=(x,y,z)=>new T3.Vector3(x,y,z),NG=doigts?6:10,NL2=4;
   const U={uT:{value:0},uHeros:{value:vec(0,0,0)},uHaut:{value:0},uGens:{value:Array.from({length:NG},()=>new T3.Vector3(0,0,-1))},uLu:{value:Array.from({length:NL2},()=>new T3.Vector4())},uLc:{value:Array.from({length:NL2},()=>vec(0,0,0))},
-    uVu:{value:new T3.Vector4()},uAst:{value:new T3.Vector4(0,0,1,0)},uPlat:{value:Array.from({length:5},()=>new T3.Vector4(0,0,1,0))},uBr:{value:new T3.Vector4()},uBio:{value:0},uHe:{value:vec(1,1,1)},uF0:{value:vec(0,0,0)},uF1:{value:vec(0,0,0)},uF2:{value:vec(0,0,0)},uF3:{value:vec(0,0,0)},uAb0:{value:vec(0,0,0)},uAb1:{value:vec(0,0,0)},uGr:{value:vec(0,0,0)},uLi0:{value:vec(0,0,0)},uLi1:{value:vec(0,0,0)},uLiV:{value:0},uAsp:{value:1},uMiroir:{value:0},hT:herbe.u.hT,uSol,uNat};
+    uGrand:{value:1},uVu:{value:new T3.Vector4()},uAst:{value:new T3.Vector4(0,0,1,0)},uPlat:{value:Array.from({length:5},()=>new T3.Vector4(0,0,1,0))},uBr:{value:new T3.Vector4()},uBio:{value:0},uHe:{value:vec(1,1,1)},uF0:{value:vec(0,0,0)},uF1:{value:vec(0,0,0)},uF2:{value:vec(0,0,0)},uF3:{value:vec(0,0,0)},uAb0:{value:vec(0,0,0)},uAb1:{value:vec(0,0,0)},uGr:{value:vec(0,0,0)},uLi0:{value:vec(0,0,0)},uLi1:{value:vec(0,0,0)},uLiV:{value:0},uAsp:{value:1},uMiroir:{value:0},hT:herbe.u.hT,uSol,uNat};
   const COMMUN=`float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+1.),f.x),f.y);}
 uniform vec3 uHeros,uGens[${NG}],uLc[${NL2}];uniform vec4 uLu[${NL2}];uniform float uHaut,uT,uBio;uniform vec4 uBr;
@@ -5542,7 +5545,7 @@ vec3 brume(vec3 c,float d){return mix(c,uBr.rgb,1.-exp(-max(d-13.,0.)*uBr.w));}
   const FLEUR=mat(`attribute vec4 a,b;varying vec2 u;varying vec4 v;varying float bl;${COMMUN}${TETE}void main(){vec3 w=tete(a,b);vec4 e=viewMatrix*vec4(w,1.);float an=b.w*6.283+.15*sin(uT+b.z*20.),c=cos(an),s=sin(an);vec2 p=position.xy*2.*b.y;p=vec2(p.x*c-p.y*s,(p.x*s+p.y*c)*(.62+.38*b.z));e.xy+=p*.62*(1.+.15*uHaut);float k=floor(fract(b.w*7.)*2.);u=(vec2(k,1.-b.x)+uv)*.5;bl=b.x;v=vec4(brume(vec3(lueur(a.xz))+eclat(a.xz),length(w-cameraPosition)),.45+.85*b.z*b.z+.25*b.w);gl_Position=projectionMatrix*e;}`,
     `varying vec2 u;varying vec4 v;varying float bl;uniform sampler2D s;uniform vec3 uF0,uF1,uF2,uF3;void main(){vec4 t=texture2D(s,u);if(max(t.r,t.b)<.36)discard;vec3 chair=mix(uF0,uF2,bl),trait=mix(uF1,uF3,bl);gl_FragColor=vec4(mix(chair,trait,smoothstep(.15,.75,t.r))*v.rgb*v.a*1.25,1.);}`,{},{s:{value:texLis}});
   /* feuillage : b = signe, ton, angle, hasard ; un ton négatif veut dire rouge. Il s'ouvre devant le héros (uVu : place à l'écran, distance, rayon) */
-  const FEUILLE=mat(`attribute vec4 a,b;varying vec2 u;varying vec3 v;uniform vec4 uVu;uniform float uAsp;uniform vec3 uAb0,uAb1,uGr;${COMMUN}void main(){vec3 w=a.xyz;w.x+=.07*sin(uT*1.3+w.z*.7+w.y)+.02*sin(uT*3.7+b.w*40.);w.y+=.03*sin(uT*2.1+b.w*30.);vec4 e=viewMatrix*vec4(w,1.),c=projectionMatrix*e;float t=a.w,d=-e.z;
+  const FEUILLE=mat(`attribute vec4 a,b;varying vec2 u;varying vec3 v;uniform vec4 uVu;uniform float uAsp;uniform vec3 uAb0,uAb1,uGr;uniform sampler2D hT;uniform float uGrand;${COMMUN}void main(){vec3 w=a.xyz;{float g=texture2D(hT,(w.xz+.5)/vec2(${W+1}.,${H+1}.)).r*2.4-1.2,h=w.y-g;w.y=g+h*mix(1.,uGrand,smoothstep(.8,1.7,h));}w.x+=.07*sin(uT*1.3+w.z*.7+w.y)+.02*sin(uT*3.7+b.w*40.);w.y+=.03*sin(uT*2.1+b.w*30.);vec4 e=viewMatrix*vec4(w,1.),c=projectionMatrix*e;float t=a.w,d=-e.z;
       if(d<uVu.z-.7)t*=smoothstep(.75,1.25,length((c.xy/c.w-uVu.xy)*vec2(uAsp,1.))/uVu.w);t*=smoothstep(1.2,3.2,d)*(1.+.8*smoothstep(14.,40.,d));
       float an=b.z+.25*sin(uT*1.1+b.w*20.),co=cos(an),s=sin(an);vec2 p=position.xy*t;e.xy+=vec2(p.x*co-p.y*s,p.x*s+p.y*co);u=vec2((mod(b.x,8.)+uv.x)/8.,1.-(floor(b.x/8.)+1.-uv.y)/2.);
       float l=abs(b.y);vec3 k=b.y<0.?mix(uAb0,uAb1,l):mix(vec3(.05,.075,.08),uGr,l*l);v=brume(k*(.55+.45*min(1.4,lueur(a.xz)))+k*eclat(a.xz),length(w-cameraPosition));gl_Position=projectionMatrix*e;}`,
@@ -5577,6 +5580,10 @@ vec3 brume(vec3 c,float d){return mix(c,uBr.rgb,1.-exp(-max(d-13.,0.)*uBr.w));}
   const surChemin=(x,z)=>{const n=(Math.sin(x*2.3+Math.sin(z*1.7)*1.9)*.5+Math.sin(z*3.1+x*1.3+Math.sin(x*4.7)*.8)*.32+Math.sin(x*9.1+z*7.3)*.16)*uNat.value,P=(i,j)=>map[clamp(i,0,W-1)+clamp(j,0,H-1)*W]===T.PATH?1:0,a=x-.5,b=z-.5,i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j;return lerp(lerp(P(i,j),P(i+1,j),u),lerp(P(i,j+1),P(i+1,j+1),u),v)+n*.24>.47};
   const pousse=(x,z)=>{if(ailleurs(x,z))return false;const t=caseDe(x,z);return (t===T.GRASS||t===T.TALL||t===T.FLOWER||t===T.TREE||t===T.PATH&&uNat.value>.5)&&!surChemin(x,z)&&groundY(x,z)>WY+.06};
   const rouge=(x,z)=>nb(x*.42+20,z*.62+4)*.72+nb(x*1.1+3,z*1.1)*.28;
+  /* l'échelle du monde, à côté du héros (1,8 case) : herbe à la cheville, fleurs au genou, arbres quatre à cinq fois plus hauts que lui */
+  const ECHELLE={herbe:.52,fleur:.62,jonc:.8,large:1.15,arbre:1.75,haut:1.15,cascade:8.6};
+  /* les arbres se dressent quand la caméra descend ; vus de dessus ils restent plus bas, sinon leurs feuilles cachent le combat */
+  const etirer=()=>lerp(ECHELLE.haut,ECHELLE.arbre,film||uFiche.value?1:basse.k);
   function poser(){lots=[];objets=[];cascades=[];eau=null;if(!encre.oui)return;const Z=MONDE[ZONE],Q=MONDES_ENCRE[ZONE]||MONDES_ENCRE.base,S=decor.userData.semis,r=mulberry((Z.graine||7)+91);
     uAcc.value.set(...Q.acc);uTeint.value=Q.te||0;U.uBr.value.set(...Q.brume);U.uBio.value=Q.sol;U.uHe.value.set(...Q.herbe);Q.fl.forEach((c,i)=>U['uF'+i].value.set(...c));U.uAb0.value.set(...Q.ab[0]);U.uAb1.value.set(...Q.ab[1]);U.uGr.value.set(...Q.gr);U.uLi0.value.set(...Q.lu[0]);U.uLi1.value.set(...Q.lu[1]);U.uLiV.value=Q.lu[2];FONDN.setRGB(Q.brume[0]*.7,Q.brume[1]*.7,Q.brume[2]*.8);
     /* l'ancien décor végétal s'efface : ses matières portent le type 2 ou 6 */
@@ -5584,25 +5591,26 @@ vec3 brume(vec3 c,float d){return mix(c,uBr.rgb,1.-exp(-max(d-13.,0.)*uBr.w));}
     if(!Z.civil||Z.lacs.length)decor.traverse(o=>{if(o.isMesh&&(vert(o)||S&&o.isInstancedMesh&&o.geometry===GEO.cyl&&o.material.userData.spec.det===4||o.geometry===GEO.cerisier))o.userData.ote=1});for(let i=STATIC.length;i--;)if(STATIC[i].userData.ote){STATIC[i].visible=false;STATIC.splice(i,1)}decor.traverse(o=>{if(o.userData.ote)o.visible=false});for(let i=LOINS.length;i--;){LOINS[i].visible=false;LOINS.splice(i,1)}
     const sol=decor.userData.sol;if(sol){sol.material.dispose();sol.material=SOL.clone();for(const k in SOL.uniforms)sol.material.uniforms[k]=SOL.uniforms[k]}
     if(Z.civil){if(LAKES.length){eau=new T3.Mesh(new T3.PlaneGeometry(W*3,H*3).rotateX(-Math.PI/2),EAU);eau.position.set(W/2,WY,H/2);decor.add(eau)}return}
+    if(Z.terres)for(const m of STATIC)m.userData.grand=.6;   // troncs brûlés, lames, piliers : un peu moins étirés
     const L=[],F=[],tel=doigts?.62:1,SB=Q.bl,DF=Q.fd;
-    for(let i=0,n=Math.round(150000*tel*Q.d);i<n;i++){const x=r()*W,z=r()*H;if(!pousse(x,z))continue;const haut=caseDe(x,z)===T.TALL?1.55:1,q=r();if(!zoneH[Math.floor(x)+Math.floor(z)*W]&&q>.45)continue;L.push([x,groundY(x,z),z,0,(.24+.42*r())*(.6+.8*nb(x*.8,z*.8))*haut*Q.h,r(),r(),0])}
-    for(let i=0,n=Math.round(125000*tel*DF);i<n;i++){const x=r()*W,z=r()*H;if(!pousse(x,z))continue;const m=rouge(x,z),dens=nb(x*.28+7,z*.28+31);if(r()>.08+1.05*sstep(.36,.62,dens))continue;const b=(SB>=0?r()<SB:m>.47?r()<.92:r()<.16)?1:0;F.push([x,groundY(x,z),z,(b?.36:.42)+r()*.34,b,(b?.105:.135)*(.7+.75*r())*(doigts?1.1:1),r(),r()])}
-    for(const [x,z] of S?S.joncs:[])for(let k=0;k<(doigts?16:22);k++){const a=r()*6.283,q=Math.sqrt(r())*.45;L.push([x+Math.cos(a)*q,WY-.05,z+Math.sin(a)*q,0,.6+r()*.7,r(),r(),0])}
+    for(let i=0,n=Math.round(150000*tel*Q.d);i<n;i++){const x=r()*W,z=r()*H;if(!pousse(x,z))continue;const haut=caseDe(x,z)===T.TALL?1.7:1,q=r();if(!zoneH[Math.floor(x)+Math.floor(z)*W]&&q>.45)continue;L.push([x,groundY(x,z),z,0,(.24+.42*r())*(.6+.8*nb(x*.8,z*.8))*haut*Q.h*ECHELLE.herbe,r(),r(),0])}
+    for(let i=0,n=Math.round(125000*tel*DF);i<n;i++){const x=r()*W,z=r()*H;if(!pousse(x,z))continue;const m=rouge(x,z),dens=nb(x*.28+7,z*.28+31);if(r()>.08+1.05*sstep(.36,.62,dens))continue;const b=(SB>=0?r()<SB:m>.47?r()<.92:r()<.16)?1:0;F.push([x,groundY(x,z),z,((b?.36:.42)+r()*.34)*ECHELLE.fleur,b,(b?.105:.135)*(.7+.75*r())*(doigts?1.1:1),r(),r()])}
+    for(const [x,z] of S?S.joncs:[])for(let k=0;k<(doigts?16:22);k++){const a=r()*6.283,q=Math.sqrt(r())*.45;L.push([x+Math.cos(a)*q,WY-.05,z+Math.sin(a)*q,0,(.6+r()*.7)*ECHELLE.jonc,r(),r(),0])}
     semer(L,brin,HERBE,{fin:1,loin:44});semer(F,quad,TIGE,{fin:1,loin:26});semer(F,quad,FLEUR,{fin:1,miroir:1});
-    const HA=[],LL=[];for(let i=0;i<420;i++){const x=r()*W,z=r()*H;if(pousse(x,z)&&nb(x*.28+7,z*.28+31)>.45)HA.push([x,groundY(x,z),z,.45+r()*.3,SB>=0?SB:rouge(x,z)>.47?1:0,1.1+r()*1.3,r(),r()])}semer(HA,quad,HALO,{ordre:4,r:3});
+    const HA=[],LL=[];for(let i=0;i<420;i++){const x=r()*W,z=r()*H;if(pousse(x,z)&&nb(x*.28+7,z*.28+31)>.45)HA.push([x,groundY(x,z),z,.28+r()*.2,SB>=0?SB:rouge(x,z)>.47?1:0,1.1+r()*1.3,r(),r()])}semer(HA,quad,HALO,{ordre:4,r:3});
     for(let i=0;i<150;i++){const x=r()*W,z=r()*H;LL.push([x,Math.max(WY,groundY(x,z)),z,.4+r()*2.6,r()<.35?1:0,.045+r()*.045,r(),r()])}semer(LL,quad,LUCIOLE,{ordre:5,r:3,y:2});
     /* arbres : des troncs noirs, des couronnes de traits, et un sur cinq en rouge */
-    geoCerisier();const P=S?S.pieds:[],B=GEO.cerisier.bouts,FE=[],o3=new T3.Object3D(),tr=new T3.InstancedMesh(GEO.cerisier,M('#5c5c66',1,0,4),Math.max(1,P.length)),n=doigts?250:400,v=vec(0,0,0);tr.count=P.length;tr.frustumCulled=false;
-    P.forEach(([x,z,h,h1],i)=>{const s=.92+h*.4,y=groundY(x,z);o3.position.set(x,y,z);o3.rotation.set(0,h*40,0);o3.scale.setScalar(s);o3.updateMatrix();tr.setMatrixAt(i,o3.matrix);const ro=nb(x*.17+40,z*.17+9)*.6+h1*.4>1-Q.ap;
+    geoCerisier();const P=S?S.pieds:[],B=GEO.cerisier.bouts,FE=[],o3=new T3.Object3D(),tr=new T3.InstancedMesh(GEO.cerisier,M('#5c5c66',1,0,4),Math.max(1,P.length)),n=doigts?300:480,v=vec(0,0,0);tr.count=P.length;tr.frustumCulled=false;
+    P.forEach(([x,z,h,h1],i)=>{const s=.92+h*.4,y=groundY(x,z);o3.position.set(x,y,z);o3.rotation.set(0,h*40,0);o3.scale.set(s*ECHELLE.large,s*(.82+.4*h1),s*ECHELLE.large);o3.updateMatrix();tr.setMatrixAt(i,o3.matrix);const ro=nb(x*.17+40,z*.17+9)*.6+h1*.4>1-Q.ap;
       for(let k=0;k<n;k++){const e=B[(r()*B.length)|0],a=r()*6.283,c=r()*2-1,q=Math.sqrt(1-c*c),R=.7*(.5+.45*Math.sqrt(r()));v.set(e.x+Math.cos(a)*q*R,e.y+c*R*.72+.05,e.z+Math.sin(a)*q*R).applyMatrix4(o3.matrix);const lu=clamp(.3+.42*c+.25*(e.y-2.6)+(r()-.5)*.5,.04,1);
-        FE.push([v.x,v.y,v.z,(ro?.135:.19)*(.7+.7*r())*(doigts?1.14:.95),ro?(r()<.7?10:9):r()<.45?8:r()<.75?9:r()<.5?10:4,ro?-Math.max(.12,lu):lu,ro?r()*6.283:a*.5+(r()-.5)*1.2,r()])}});decor.add(tr);STATIC.push(tr);
+        FE.push([v.x,v.y,v.z,(ro?.135:.19)*(.7+.7*r())*(doigts?1.14:.95),ro?(r()<.7?10:9):r()<.45?8:r()<.75?9:r()<.5?10:4,ro?-Math.max(.12,lu):lu,ro?r()*6.283:a*.5+(r()-.5)*1.2,r()])}});tr.userData.grand=1;decor.add(tr);STATIC.push(tr);
     for(const [x,z,h] of S?S.buissons:[])for(let k=0;k<(doigts?38:52);k++){const a=r()*6.283,q=r();FE.push([x+Math.cos(a)*q*.5,groundY(x,z)+.08+r()*.5*(1-q*.5),z+Math.sin(a)*q*.5,.2+r()*.18,r()<.6?8:9,clamp(.1+r()*.6,0,1),Math.PI/2-Math.cos(a)*q+(r()-.5)*.5,r()])}
     if(Q.air)for(let i=0,n=Q.air[1]*(doigts?.8:1);i<n;i++){const x=r()*W,z=r()*H;FE.push([x,Math.max(WY,groundY(x,z))+.5+r()*3.6,z,Q.air[2]*(.6+.8*r()),Q.air[0][(r()*Q.air[0].length)|0],.35+.6*r(),(r()-.5)*.7,r()])}
-    semer(FE,quad,FEUILLE,{fin:1,y:2,r:3,miroir:1});
+    semer(FE,quad,FEUILLE,{fin:1,y:4,r:7,miroir:1});
     if(LAKES.length||Z.ville){eau=new T3.Mesh(new T3.PlaneGeometry(W,H).rotateX(-Math.PI/2),EAU);eau.position.set(W/2,WY,H/2);decor.add(eau)}
     for(const c of Z.cascades||[])cascade(...c,r)}
   /* ---------- la cascade : une roche striée, des filets d'eau pleins, et des chiffres qui tombent avec elle ---------- */
-  function cascade(x0,y0,l,r){const cx=x0+l/2,L=l+5.4,ht=5.4,zf=y0+.75,par=(u,y)=>zf-.55*nb(u*.8+50,y*.7+50)-.5*nb(u*2+9,y*1.6)-y*.07;
+  function cascade(x0,y0,l,r){const cx=x0+l/2,L=l+5.4,ht=ECHELLE.cascade,zf=y0+.75,par=(u,y)=>zf-.55*nb(u*.8+50,y*.7+50)-.5*nb(u*2+9,y*1.6)-y*.07;
     const u={uX:{value:new T3.Vector4(cx,zf,L,ht)}},FILET=`uniform vec4 uX;float filet(float x){float u=x-uX.x,b=ns(vec2(x*1.9+9.,5.)),g=smoothstep(uX.z*.44,uX.z*.3,abs(u));return g*smoothstep(.02,.30,b+.36*exp(-u*u*.35));}`;
     const plan=(la,nx,ny,f)=>{const g=new T3.PlaneGeometry(la,ht,nx,ny),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+cx,y=p.getY(i)+ht/2;p.setXYZ(i,...f(x,y))}g.computeVertexNormals();return g};
     const fa=new T3.Mesh(plan(L+2,60,30,(x,y)=>{const b=Math.max(0,Math.abs(x-cx)-L*.42);return [x,WY+y*(1-.22*b)-.05*nb(x*2,3),par(x,y)+b*.35]}),mat(`varying vec3 w,n;void main(){w=position;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,`varying vec3 w,n;${COMMUN}${FILET}void main(){float t=ns(w.xy*vec2(1.6,1.1))*.5+ns(w.xy*vec2(5.,3.))*.5,l=max(dot(normalize(n),normalize(vec3(.3,.7,.6))),0.);vec2 q=w.xy*vec2(3.4,7.5);q.x+=.5*mod(floor(q.y),2.);vec2 k=floor(q),f=fract(q)-.5;float h=hs(k),s=smoothstep(.17,.05,abs(f.y+(h-.5)*f.x*.7))*smoothstep(.48,.3,abs(f.x))*step(.35,h);
@@ -5680,9 +5688,9 @@ vec3 brume(vec3 c,float d){return mix(c,uBr.rgb,1.-exp(-max(d-13.,0.)*uBr.w));}
   function rendre(t){tailler();uEncre.value=1;const fiche=!!uFiche.value,k=film||fiche?1:basse.k,h=hero.g.position;   // le titre et les scènes du prologue se filment à hauteur d'homme
     uEncreH.value=U.uHaut.value=1-k;U.uT.value=t%3600;U.uHeros.value.copy(h);U.uAsp.value=camera.aspect;gens(h.x,h.z);lumieres(t);
     for(let i=0;i<8;i++){const r=ripples[i],v=waterMat.uniforms.uRip.value[i];if(r)v.set(r.x,r.z,r.age);else v.z=-1}
-    fxDraw();cullProps();echarpe.g.visible=true;echarpe.maj(t);uWind.value=t;renderer.shadowMap.needsUpdate=false;
+    fxDraw();U.uGrand.value=grandeur.v=etirer();cullProps();echarpe.g.visible=true;echarpe.maj(t);uWind.value=t;renderer.shadowMap.needsUpdate=false;
     /* le feuillage et les murs s'ouvrent devant le héros */
-    const D=camera.position.distanceTo(_v.copy(h).setY(h.y+1.1)),th=Math.tan(camera.fov*Math.PI/360);_v.copy(h).setY(h.y+1.1).project(camera);const ra=hero.g.visible?1.75/(D*th):.001;U.uVu.value.set(_v.x,_v.y,D,ra);
+    const D=camera.position.distanceTo(_v.copy(h).setY(h.y+1.1)),th=Math.tan(camera.fov*Math.PI/360);_v.copy(h).setY(h.y+1.1).project(camera);const ra=hero.g.visible?lerp(2.5,1.75,k)/(D*th):.001;U.uVu.value.set(_v.x,_v.y,D,ra);
     /* la lune se couche dans l'eau la plus proche, sous les pieds du héros quand il y marche */
     let cx0=h.x,cz0=h.z,dl=1e9;for(const [x,z,q] of LAKES){const d=Math.hypot(x+.5-h.x,z+.5-h.z);if(d-q<dl){dl=d-q;const f=Math.min(1,q*.45/Math.max(d,.01));cx0=lerp(x+.5,h.x,f);cz0=lerp(z+.5,h.z,f)}}
     const kl=Math.min(1,(t-tl)*2.5);tl=t;if(Math.hypot(visee.x-cx0,visee.z-cz0)>14)visee.set(cx0,0,cz0);visee.x+=(cx0-visee.x)*kl;visee.z+=(cz0-visee.z)*kl;
@@ -7126,7 +7134,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='f6c10af5ff88';let occupe=false;
+<script>(()=>{const V='b5519437f571';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
