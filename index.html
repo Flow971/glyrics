@@ -2670,7 +2670,7 @@ function impact(m,crit,h){h=h||P;
   // éclair d'impact en étoile
   for(let i=0;i<(crit?9:5);i++){const b=i/(crit?9:5)*6.283,c=Math.cos(b),s=Math.sin(b);emit({k:'spark',x:fxX,y:y+.15,z:fxZ,vx:c*(dz)*5*k,vz:-c*dx*5*k,vy:s*5*k,g:0,s:.15*k,life:.17,drag:5,col:crit?'#ffe08a':'#ffffff'})}
   const E=m.d.ecl,F=m.d.fam;
-  if(F==='bond'){spray('blob',crit?14:8,x,y,z,E,{dir:a,cone:1.1,v:3.6*k,up:4,s:.21,life:.85,splat:E[1]});splat(x+dx*.5,z+dz*.5,E[1],.5*k,2.6)}
+  if(F==='bond'){spray('blob',crit?14:8,x,y,z,E,{dir:a,cone:1.1,v:3.6*k,up:4,s:.21,life:.85,splat:sang.actif?0:E[1]});if(!sang.actif)splat(x+dx*.5,z+dz*.5,E[1],.5*k,2.6)}   // le sang remplace les flaques colorées
   else if(F==='vol'){spray('spark',crit?18:10,x,y+.3,z,E,{v:2.2,up:2,g:-.4,drag:1.8,s:.12,life:1.2});light(m.rx,m.ry,m.d.col,4,1.4,.3)}
   else if(F==='bipede'){spray('chip',crit?12:7,x,y,z,E,{dir:a,v:3.4,up:3,s:.14,g:7});spray('spark',3,x,y,z,'#ffe08a',{dir:a,v:3,s:.1,life:.4})}
   else if(F==='quadru'){spray('chip',crit?12:7,x,y,z,E,{dir:a,v:3,up:2.8,s:.14,g:5,drag:2});spray('spark',3,x,y,z,'#ffffff',{dir:a,v:3,s:.1,life:.4})}
@@ -2685,7 +2685,7 @@ function tomber(c,dt){c.t+=dt;const m=c.m,g=m.o.g,t=c.t,x=c.x,z=c.z,y=groundY(x,
   const F=m.d.fam,E=m.d.ecl,K=m.d.taille||1;
   if(F==='roi')return mortOzmar(c,dt);
   if(F==='bond'){if(t<.16){const k=t/.16;g.scale.set(1+k*.55,1-k*.45+k*k*.5,1+k*.55);return false}
-    spray('blob',22,x,y+.4,z,E,{v:4.6,up:5.5,s:.27,life:1,splat:E[1]});spray('chip',8,x,y+.8,z,E[2],{v:2.6,up:5,s:.18,g:5,life:1.2});splat(x,z,E[1],1.5,4);fx(m.rx,m.ry,m.d.col,1.7,.4);sfx(300,.18,'sine',.05,70);return true}
+    spray('blob',22,x,y+.4,z,E,{v:4.6,up:5.5,s:.27,life:1,splat:sang.actif?0:E[1]});spray('chip',8,x,y+.8,z,E[2],{v:2.6,up:5,s:.18,g:5,life:1.2});if(!sang.actif)splat(x,z,E[1],1.5,4);fx(m.rx,m.ry,m.d.col,1.7,.4);sfx(300,.18,'sine',.05,70);return true}
   if(F==='vol'){const k=Math.min(1,t/.7);g.position.y=y+.55*(1-k*k);g.scale.set(1+k*.3,1-k*.55,1+k*.3);if(!c.done){c.done=true;light(m.rx,m.ry,m.d.col,7,1.8,.9)}if(t<.7)return false;
     for(let i=0;i<34;i++)emit({k:'spark',x:x+rnd(-.5,.5),y:y+rnd(.1,.9),z:z+rnd(-.5,.5),vx:rnd(-.5,.5),vz:rnd(-.5,.5),vy:rnd(1,3.4),g:-.4,s:.13,life:rnd(.8,1.7),col:E[i%3]});fx(m.rx,m.ry,m.d.col,2.6,.7);sfx(900,.4,'sine',.04,1700);return true}
   if(F==='bipede'){const k=Math.min(1,t/.4);g.rotation.x=-k*k*1.45;g.position.set(x+c.dx*k*.4,y+.08*k,z+c.dz*k*.4);if(t>.38&&!c.done){c.done=true;spray('chip',18,x+c.dx*.4,y+.3,z+c.dz*.4,E,{v:3.4,up:4.5,s:.2,life:1.1});splat(x+c.dx*.6,z+c.dz*.6,'#5a4128',1,3)}g.scale.setScalar(1-Math.max(0,t-.8)*1.6);return t>1.3}
@@ -2705,7 +2705,7 @@ function mobStrike(m,h){const k=m.type,x=m.rx+.5,z=m.ry+.5,a=Math.atan2(h.rx-m.r
 /* --- avance du temps --- */
 function fxTick(dt){
   for(let i=timeline.length-1;i>=0;i--){const e=timeline[i];e.t-=dt;if(e.t<=0){timeline.splice(i,1);e.fn()}}
-  tickAuras(dt);tickFormes(dt);theatre.tick(dt);if(kick>0)kick=Math.max(0,kick-dt*.3);
+  tickAuras(dt);tickFormes(dt);tickSang(dt);theatre.tick(dt);if(kick>0)kick=Math.max(0,kick-dt*.3);
   for(let i=arcs.length-1;i>=0;i--){const a=arcs[i];a.t+=dt;{const k=Math.min(1,a.t/a.life);a.mat.uniforms.uP.value=1-Math.pow(1-k,1.7)}if(a.t>a.life){scene.remove(a.g);a.mat.dispose();arcs.splice(i,1)}}
   for(let i=corpses.length-1;i>=0;i--)if(tickCorpse(corpses[i],dt)){scene.remove(corpses[i].m.o.g);corpses.splice(i,1)}
   for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.t+=dt;const k=Math.min(1,s.t/s.time),m=s.m,tx=m.rx+.5,tz=m.ry+.5,ty=groundY(tx,tz)+m.d.top*.5,b=Math.sin(k*Math.PI);
@@ -2719,7 +2719,7 @@ function fxTick(dt){
     if(p.g>2){const gy=groundY(p.x,p.z)+p.s*.3;if(p.y<gy){if(p.splat){splat(p.x,p.z,p.splat,p.s*1.7,1.8);p.t=p.life}else{p.y=gy;p.vy=Math.abs(p.vy)*.35;p.vx*=.5;p.vz*=.5;p.vr*=.4}}}}
 }
 const _d=new THREE.Object3D(),_dc=new THREE.Color();_d.rotation.order='YXZ';
-function fxDraw(){
+function fxDraw(){dessinerSang();
   for(const k in POOL)POOL[k].i=0;
   for(const p of vol){if(p.t<0)continue;const o=POOL[p.k];if(o.i>=o.n)continue;const k=p.t/p.life;let s=p.s,sy=p.s;
     if(p.k==='spike'||p.k==='cristal'){const e=sstep(0,.24,k)*(1-sstep(.55,1,k));sy=p.sy*e;s=p.s*(.5+.5*e)}
@@ -2877,6 +2877,91 @@ function choc(m,col,r,o){const x=m.rx+.5,z=m.ry+.5,gy=groundY(x,z);orbe(x,gy+m.d
 function aura(col,life){const X=P.rx+.5,Z=P.ry+.5,y=hero.g.position.y,T=life||.9;cercle(X,Z,1.5,col,T+.5,{f:.95,trace:.3});for(let i=0;i<3;i++){const q0=i*2.094;sillage(k=>{const q=q0+k*6.5,d=.95-.25*k;return [P.rx+.5+Math.cos(q)*d,y+.1+k*2.3,P.ry+.5+Math.sin(q)*d]},T,col,.13,{long:.4,f:1})}poussiere(X,y+.1,Z,col,16,1,{up:1.6,g:-.3,et:T*.6,h:.4});light(P.x,P.y,col,5,1.3,T)}
 /* sol en feu : braises, flammes qui enflent, chaleur qui monte */
 function flambee(x,z,r,col,life){const g=groundY(x,z);embrase(x,g+.45,z,r*.75,col,.85);vague(x,z,r*1.35,col,.85,{f:.75});trace(2,x,z,r,col,life||2.4,{f:.9});poussiere(x,g+.2,z,'#ffb070',14,r*.7,{up:1.9,g:-.4,v:.7,s:1.15,et:.35})}
+
+/* ================= Le sang =================
+   Des gouttes étirées par leur vitesse, des éclaboussures dans l'axe du coup, des flaques sous les corps. Tout sèche, brunit, puis se retire par les bords.
+   Le sang est mat et sombre : le rouge vif et lumineux reste au danger. Son type (4 et une variation de 0,03) dit au filtre de garder sa couleur dans le décor gris.
+   Deux dessins en tout, un pour les gouttes, un pour les taches : le coût ne dépend pas du nombre de coups. */
+const TYPE_SANG='.43';
+/* frais, puis sec */
+const SANGS=[[[.46,.012,.02],[.19,.022,.02]],[[.21,.07,.23],[.11,.055,.12]]];
+/* chair et plantes vivantes : rouge ; esprits : sang noir ; pierre et armures vides : rien, seulement leurs éclats */
+const sangDe=m=>m.d.race==='mineral'?-1:m.d.race==='esprit'?1:0;
+const sang={actif:true,n:0,gouttes:[],taches:[],reserve:0,goutteT:0,
+  lire(){try{this.actif=localStorage.getItem('glyphe-sang')!=='non'}catch(e){}},
+  changer(){this.actif=!this.actif;if(!this.actif)this.vider();try{localStorage.setItem('glyphe-sang',this.actif?'oui':'non')}catch(e){}},
+  vider(){this.gouttes.length=this.taches.length=0}};
+const NG=260,NTA=150,maxTaches=()=>image.n<2?70:NTA;
+const uSangJour={value:1};
+const gouttesMat=new THREE.ShaderMaterial({uniforms:{uL:uSangJour},
+  vertexShader:'varying vec3 vC,vN;void main(){vC=instanceColor;vN=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform float uL;varying vec3 vC,vN;void main(){float d=max(0.,dot(normalize(vN),normalize(vec3(-.45,.75,.5))));gl_FragColor=vec4(vC*(.6+.6*d)*uL+vec3(.3)*pow(d,14.)*uL,'+TYPE_SANG+');}'});
+/* instanceColor porte ici : le tirage de la forme (partie entière : 0 flaque, 1 éclaboussure, 2 goutte), l'âge de 0 à 1, la nature du sang */
+const tachesMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.NoBlending,side:THREE.DoubleSide,uniforms:{uL:uSangJour,uS:{value:SANGS.flat().map(c=>new THREE.Vector3(...c))}},
+  vertexShader:'varying vec2 vU;varying vec3 vI;void main(){vU=position.xz;vI=instanceColor;vec4 m=viewMatrix*instanceMatrix*vec4(position,1.),p=projectionMatrix*m,q=projectionMatrix*(m+vec4(0.,0.,.15,0.));p.z=q.z/q.w*p.w;gl_Position=p;}',
+  fragmentShader:'precision highp float;\n'+BRUIT+`uniform float uL;uniform vec3 uS[4];varying vec2 vU;varying vec3 vI;
+  float h1(float n){return fract(sin(n*91.7)*437.5);}
+  /* épaisseur du liquide : positive là où il y a du sang */
+  float ep(vec2 p,float m,float a){float r=length(p);vec2 d=p/max(r,.001);
+    if(m>1.5)return .66-r+.42*(nn(d*2.2+a)-.5)+.3*(nn(p*4.+a)-.5);
+    if(m<.5){float e=.3+.42*nn(d*1.9+a)+.2*nn(d*5.+p*3.-a)+.1*nn(p*13.+a),v=e-r;   // flaque : un bord irrégulier, quelques gouttes autour
+      for(int i=0;i<8;i++){float k=float(i)+a,q=h1(k)*6.283;v=max(v,.03+.05*h1(k+3.)-length(p-vec2(cos(q),sin(q))*(.6+.34*h1(k+7.))));}return v;}
+    float x=p.x*.5+.5,v=.2+.1*nn(p*5.+a)-length((p-vec2(-.55,0.))*vec2(.75,1.));   // éclaboussure : une masse, puis des filets et des gouttes qui s'allongent vers le bout
+    for(int i=0;i<9;i++){float k=float(i)*1.7+a,l=.12+.86*h1(k),o=(h1(k+2.)-.5)*1.15*l,s=.035+.06*h1(k+5.)*(1.2-l);vec2 q=p-vec2(l*1.75-.85,o);float t=o*.8;q=vec2(q.x*cos(t)+q.y*sin(t),q.y*cos(t)-q.x*sin(t));v=max(v,s-length(q*vec2(.3,1.)));}
+    return v;}
+  void main(){float m=floor(vI.x),a=fract(vI.x)*40.,age=vI.y,v=ep(vU,m,a)-.34*smoothstep(.72,1.,age)*(.6+.8*nn(vU*5.+a));if(v<0.)discard;
+    int n=int(vI.z+.5)*2;vec3 frais=n==0?uS[0]:uS[2],sec=n==0?uS[1]:uS[3];float s=smoothstep(.02,.6,age);
+    vec3 c=mix(frais,sec,s)*(.62+.5*smoothstep(0.,.24,v))*(.7+.6*nn(vU*(m<.5?5.:9.)+a));
+    float g=ep(vU+vec2(-.05,-.06),m,a)-v;c+=vec3(.34,.26,.26)*smoothstep(.02,.07,g)*step(v,.16)*(1.-smoothstep(0.,.3,age));   // reflet mouillé, sur le bord tourné vers la lumière
+    gl_FragColor=vec4(c*uL,${TYPE_SANG});}`});
+const poolSang=(geo,mat,n)=>{const m=new THREE.InstancedMesh(geo,mat,n),c=new THREE.Color();for(let i=0;i<n;i++)m.setColorAt(i,c);m.frustumCulled=false;m.count=0;scene.add(m);return m};
+sang.mg=poolSang(new THREE.SphereGeometry(.5,7,5),gouttesMat,NG);sang.mt=poolSang(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),tachesMat,NTA);sang.mt.renderOrder=3.5;   // après les cratères : le sang coule dedans
+
+/* --- ce qui reste au sol. forme : 0 flaque, 1 éclaboussure dans l'axe a, 2 goutte --- */
+function tacher(forme,x,z,r,a,nature,o){const L=sang.taches,eau=groundY(x,z)<WY;
+  if(L.length>=maxTaches())L.shift();
+  L.push(Object.assign({forme:forme+rnd(.01,.99),x,z,r,a:a||0,nature,t:0,life:eau?2.2:rnd(24,34),pousse:.12},o))}
+/* --- gouttes. a : direction, k : force ; le budget évite qu'une horde fauchée d'un coup ne noie l'écran --- */
+function gicler(x,y,z,a,n,nature,o){o=o||{};n=Math.min(part8(n),Math.floor(sang.reserve));sang.reserve-=n;
+  for(let i=0;i<n&&sang.gouttes.length<NG;i++){const q=a===undefined?rnd(0,6.283):a+rnd(-1,1)*rnd(.2,1)*(o.cone||.6),v=(o.v||4)*rnd(.3,1.15);
+    sang.gouttes.push({x:x+rnd(-.08,.08),y:y+rnd(-.12,.12),z:z+rnd(-.08,.08),vx:Math.sin(q)*v,vz:Math.cos(q)*v,vy:rnd(.1,1)*(o.up||3),s:(o.s||.13)*(Math.random()<.3?rnd(.6,.95):rnd(.28,.55)),nature,t:-i*(o.file||0),marque:Math.random()<(o.marque===undefined?.38:o.marque)})}}
+/* un monstre touché : le sang part dans l'axe du coup, et retombe derrière lui */
+function saigner(m,h,n,crit){const q=sangDe(m);if(!sang.actif||q<0)return;h=h||P;const x=m.rx+.5,z=m.ry+.5,a=Math.atan2(m.rx-h.rx,m.ry-h.ry),k=clamp(.6+n/m.d.hp*1.6,.6,1.35)*(crit?1.5:1),y=groundY(x,z)+Math.min(1.7,m.d.top*.55),s=Math.sin(a),c=Math.cos(a);
+  gicler(x+s*.15,y,z+c*.15,a,15*k,q,{v:4.2*Math.sqrt(k),up:2.8*k,s:.13*Math.sqrt(k)});
+  if(crit){gicler(x,y,z,a+rnd(-.3,.3),16,q,{v:6.5,up:4.2,cone:.16,s:.12,file:.008});gicler(x-s*.3,y,z-c*.3,a+Math.PI,5,q,{v:2,up:2,s:.1})}
+  if(crit||Math.random()<.55)later(.2,()=>{if(sang.actif)tacher(1,x+s*(.7+.35*k),z+c*(.7+.35*k),.62*k,a,q)})}
+/* mort : une gerbe, puis une flaque qui s'étend lentement sous le corps */
+function saignerMort(m,h){const q=sangDe(m);if(!sang.actif||q<0)return;h=h||P;const x=m.rx+.5,z=m.ry+.5,a=Math.atan2(m.rx-h.rx,m.ry-h.ry),K=m.d.boss?2:{petit:.75,moyen:1,grand:1.25}[m.d.gab]||1;
+  gicler(x,groundY(x,z)+m.d.top*.45,z,a,26*K,q,{v:4.6,up:4,cone:1.3,s:.15*Math.sqrt(K)});
+  later(.38,()=>{if(!sang.actif)return;tacher(0,x+Math.sin(a)*.55,z+Math.cos(a)*.55,.85*K,rnd(0,6.28),q,{pousse:2.4,life:rnd(32,42)});for(let i=0;i<2;i++)tacher(1,x+Math.sin(a+i-.5)*1.25*K,z+Math.cos(a+i-.5)*1.25*K,.6*K,a+i-.5,q)})}
+/* un héros blessé (le joueur ou un allié). part : dégâts sur vie totale */
+function saignerHeros(h,m,part){if(!sang.actif)return;const x=h.rx+.5,z=h.ry+.5,a=m?Math.atan2(h.rx-m.rx,h.ry-m.ry):rnd(0,6.28),k=clamp(.8+part*4,.8,1.8),y=groundY(x,z)+1.15,s=Math.sin(a),c=Math.cos(a);
+  gicler(x+s*.12,y,z+c*.12,a,18*k,0,{v:3.6*Math.sqrt(k),up:2.8,cone:1.1,s:.12*Math.sqrt(k)});
+  if(part>.06||Math.random()<.4)later(.2,()=>{if(sang.actif)tacher(1,x+s*.95,z+c*.95,.5*k,a,0)})}
+/* le héros tombe en arrière : la flaque s'étend sous son dos */
+function saignerChute(h){if(!sang.actif)return;const x=h.rx+.5-Math.sin(h.face)*.7,z=h.ry+.5-Math.cos(h.face)*.7;gicler(x,groundY(x,z)+1.1,z,undefined,22,0,{v:2.6,up:3});later(.55,()=>{if(sang.actif)tacher(0,x,z,1.05,rnd(0,6.28),0,{pousse:2.6,life:36})})}
+
+/* --- avance du temps, appelée par fxTick : une pause fige tout --- */
+function tickSang(dt){
+  sang.reserve=Math.min(130,sang.reserve+dt*190);
+  /* sous un tiers de sa vie, le héros perd des gouttes en marchant */
+  if(sang.actif&&!civil&&!film&&!P.dead&&P.hp<maxHp()*.3&&!cache()&&(sang.goutteT-=dt)<=0){sang.goutteT=P.mv>.5?.28:.9;const [x,y,z]=heroAt(.1,1);gicler(x,y,z,undefined,1,0,{v:.5,up:.3,s:.12,marque:1})}
+  const G=sang.gouttes,T=sang.taches;
+  for(let i=G.length-1;i>=0;i--){const g=G[i];g.t+=dt;if(g.t<0)continue;g.vy-=14*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.z+=g.vz*dt;const s=Math.max(WY,groundY(g.x,g.z));
+    if(g.y<s+.03||g.t>2.5){if(g.marque&&g.t<=2.5)tacher(2,g.x,g.z,g.s*rnd(.9,1.5),Math.atan2(g.vx,g.vz),g.nature,{long:1+Math.min(1.6,Math.hypot(g.vx,g.vz)*.3),life:rnd(12,20)});G[i]=G[G.length-1];G.pop()}}
+  /* quand la place manque, les plus anciennes sèchent plus vite au lieu de disparaître d'un coup */
+  const trop=T.length-maxTaches()*.7;for(let i=T.length-1;i>=0;i--){const t=T[i];t.t+=dt*(i<trop?6:1);if(t.t>=t.life)T.splice(i,1)}}
+const _sm=new THREE.Matrix4(),_sq=new THREE.Quaternion(),_sv=new THREE.Vector3(),_sh=new THREE.Vector3(0,1,0),_se=new THREE.Vector3(),_sp=new THREE.Vector3(),_sc=new THREE.Color(),_sy=new THREE.Quaternion();
+function dessinerSang(){uSangJour.value=.68+.32*dayK;const {mg,mt,gouttes:G,taches:T}=sang;let n=0;
+  for(const g of G){if(g.t<0||n>=NG)continue;_sv.set(g.vx,g.vy,g.vz);const v=_sv.length();_sq.setFromUnitVectors(_sh,_sv.multiplyScalar(1/Math.max(v,.001)));const e=sstep(0,.05,g.t);
+    mg.setMatrixAt(n,_sm.compose(_sp.set(g.x,g.y,g.z),_sq,_se.set(g.s*e,g.s*e*(1+Math.min(4,v*.7)),g.s*e)));mg.setColorAt(n++,_sc.setRGB(...SANGS[g.nature][0]))}
+  mg.count=n;mg.visible=n>0;
+  n=0;for(const t of T){if(n>=NTA)break;const k=1-Math.pow(1-Math.min(1,t.t/t.pousse),3),r=t.r*(.3+.7*k);
+    if(!t.q){const e=.25,X=groundY(t.x+e,t.z)-groundY(t.x-e,t.z),Z=groundY(t.x,t.z+e)-groundY(t.x,t.z-e),eau=groundY(t.x,t.z)<WY;t.y=Math.max(WY,groundY(t.x,t.z))+.04;   // la tache épouse la pente
+      _sv.set(eau?0:-X/(2*e),1,eau?0:-Z/(2*e)).normalize();t.q=new THREE.Quaternion().setFromUnitVectors(_sh,_sv).multiply(_sy.setFromAxisAngle(_sh,t.a-Math.PI/2))}
+    mt.setMatrixAt(n,_sm.compose(_sp.set(t.x,t.y,t.z),t.q,_se.set(r*(t.long||1),1,r)));mt.setColorAt(n++,_sc.setRGB(t.forme,t.t/t.life,t.nature))}
+  mt.count=n;mt.visible=n>0;
+  for(const m of [mg,mt])if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}
 
 /* ================= Le temps qu'il fait et la vie du décor =================
    Pluie, neige, feuilles et spores sont calculées par la carte graphique : elles ne coûtent presque rien au téléphone.
@@ -3063,7 +3148,7 @@ const SIGNAUX={
   rate(m,e){float(m.x,m.y,e.nul?'sans effet':'raté','#9aa0c0',false,m.d.top+.4);if(!e.nul)sfx(500,.07,'sine',.02,900)},
   touche(m,e){const crit=e.crit,moi=e.h===P,R=e.ef;m.flash=ECLAT;m.hit=.18;
     chiffre(m,'-'+e.n+(R>1.05?' ▲':R<.95?' ▼':''),!moi?'#b8c8d8':crit?'#ff5a44':R>1.05?'#ffc27a':R<.95?'#a9ae98':'#ffffff',!moi?.85:crit?1.75:R>1.2?1.25:1);
-    impact(m,crit,e.h);if(!moi)return;recordCoup(e.n);const vrai=son.impact(m,crit);if(!bruits.touche(m)&&Math.random()<.4)son.cri(m);if(crit){hitStop=Math.max(hitStop,.055);kick=Math.max(kick,.025);shake=Math.max(shake,.25);fx(m.x,m.y,'#ffffff',1.2,.3);if(!vrai)sfx(520,.09,'square',.04,900)}else if(!vrai)sfx(240,.06,'square',.03,120)},
+    impact(m,crit,e.h);saigner(m,e.h,e.n,crit);if(!moi)return;recordCoup(e.n);const vrai=son.impact(m,crit);if(!bruits.touche(m)&&Math.random()<.4)son.cri(m);if(crit){hitStop=Math.max(hitStop,.055);kick=Math.max(kick,.025);shake=Math.max(shake,.25);fx(m.x,m.y,'#ffffff',1.2,.3);if(!vrai)sfx(520,.09,'square',.04,900)}else if(!vrai)sfx(240,.06,'square',.03,120)},
   blesse(m,e){m.flash=ECLAT*.6;chiffre(m,'-'+e.n,'#c88af0',.85)},
   poison(m){const x=m.rx+.5,z=m.ry+.5;for(let i=0;i<5;i++)emit({k:'spark',x:x+rnd(-.3,.3),y:groundY(x,z)+m.d.top*rnd(.3,.9),z:z+rnd(-.3,.3),vy:.9,g:0,s:.2,life:.6,col:i%2?'#b06ad8':'#9aff6a'})},
   arme(m,e){m.popD=m.pop=e.t},
@@ -3073,7 +3158,7 @@ const SIGNAUX={
   rage(m){say('<b style="color:#ff5d5d">'+m.d.name+'</b> entre en rage.');fx(m.x,m.y,'#ff3a3a',6,1);light(m.x,m.y,'#ff3a3a',9,2,1.2);shake=.7;sfx(70,1.3,'sawtooth',.07,36)},
   vise(m,e){trace(5,e.x+.5,e.y+.5,2,'#ff3322',DUR.boss.annonce+.12,{f:.95,in:.06,out:.06,tient:1});light(e.x,e.y,'#ff3a3a',4,1.2,DUR.boss.annonce);float(e.x,e.y,e.c===P?'écarte-toi !':'attention !','#ff5d5d',true,2.9);sfx(180,.5,'square',.05,420);if(e.c===P)buzz(30)},
   abat(m,v){m.popD=m.pop=.5;spikes(v.x+.5,v.y+.5,m.d.col,22,2.6,2,{life:.9});fx(v.x,v.y,'#ff3a3a',4,.6);light(v.x,v.y,m.d.col,8,2.2,.6);shake=.9;kick=.05;sfx(60,.6,'sawtooth',.09,28)},
-  meurt(m,e){die(m,e.h);const vrai=son.cri(m,true);if(m.d.boss)vaincu(m);if(!vrai)sfx(180,.16,'triangle',.05,60);
+  meurt(m,e){die(m,e.h);saignerMort(m,e.h);const vrai=son.cri(m,true);if(m.d.boss)vaincu(m);if(!vrai)sfx(180,.16,'triangle',.05,60);
     if(P.target===m){P.target=m.d.boss?null:gardienEngage();P.pend=false;P.repT=0}
     if(!distant)recompenser(m,m.d.xp,m.d.jx,butin(m))}
 };
@@ -3108,7 +3193,7 @@ function peupler(){affluence=telephone()||image.n<2?.65:1;peuplerZones()}
 /* change de carte : tout ce qui vivait sur l'ancienne disparaît, le héros arrive à la case indiquée */
 function allerEn(id,at){
   for(const m of mobs)scene.remove(m.o.g);for(const c of corpses)scene.remove(c.m.o.g);for(const s of shots)scene.remove(s.g);for(const a of arcs){scene.remove(a.g);a.mat.dispose()}
-  while(formes.length)finForme(formes[0],0);for(const z of zones)if(z.g)scene.remove(z.g);while(drops.length)delDrop(0);mobs.length=corpses.length=shots.length=arcs.length=timeline.length=vol.length=pieges.length=zones.length=floats.length=parts.length=lights.length=ripples.length=0;
+  while(formes.length)finForme(formes[0],0);sang.vider();for(const z of zones)if(z.g)scene.remove(z.g);while(drops.length)delDrop(0);mobs.length=corpses.length=shots.length=arcs.length=timeline.length=vol.length=pieges.length=zones.length=floats.length=parts.length=lights.length=ripples.length=0;
   preparerCarte(id);poserDecor();herbe.poser();dessinerMini();placerPNJ();
   P.x=P.rx=at[0];P.y=P.ry=at[1];P.path=null;P.target=null;P.pend=false;P.inc=null;P.libre=false;P.vx=P.vz=P.roule=0;P.moveT=0;P.swing=0;marker=null;camT.set(P.x+.5,1,P.y+.5);if(typeof joy!=='undefined')joy=null;
   if(distant)distant('zone');else peupler();fondu=1.6;titreT=2;passeT=1.2;say('<b style="color:#8affe8">'+MONDE[id].nom+'</b>, '+niveauDe(id)+'.');if(VILLES.includes(id)&&!P.essai&&!(P.vues||[]).includes(id))(P.vues||(P.vues=[])).push(id);fait('va',id);if(MONDE[id].salle)later(1.6,()=>parler(ANGE.demon,tirer(ANGE.roi.entree,'roi'),5));dirtyHud=true;save()}
@@ -3562,8 +3647,8 @@ function hurtPlayer(m,k){
   const dmg=Math.round(recus(m)*(k||1));
   if(P.effets.voile&&P.effets.voile.t>0){const v=P.effets.voile;v.v-=dmg;float(P.x,P.y,'absorbé','#bdf3ff');fx(P.x,P.y,'#5ee6ff',1.6,.3);if(v.v<=0)v.t=0;return}
   if(effet('rempart')&&cheb(m,P)<=3){choc(m,'#ffe9a8',.8);hitMob(m,dmg*2,false,'rempart')}
-  if(m.d.boss)rompre();else retarder();P.hp-=dmg;P.hurtT=0;P.flash=ECLAT;P.hurtA=1;if(!foulee()||m.d.boss){shake=Math.max(shake,.3);sfx(130,.12,'sawtooth',.04,60);buzz(20)}if(m.d.boss)fx(P.x,P.y,m.d.col,2.4,.5);float(P.x,P.y,'-'+dmg,'#ff5d5d');dirtyHud=true;
-  if(P.hp<=0){P.hp=0;P.dead=2.2;deuilFam();P.path=null;P.target=null;P.pend=false;burst(P.x,P.y,'@#*.','#ffc857',28);shake=.8;say('Tu tombes face à <b style="color:'+m.d.col+'">'+m.d.name+'</b>. '+(retourVille()?'Retour à '+MONDE[retour()].nom:'Retour au point de repos')+'.');{const x=perdreXp();if(x)say('Tu perds <b style="color:#ff5d5d">'+x+' xp</b>.')}angeMort();save()}
+  if(m.d.boss)rompre();else retarder();P.hp-=dmg;P.hurtT=0;P.flash=ECLAT;P.hurtA=1;if(!foulee()||m.d.boss){shake=Math.max(shake,.3);if(!bruits.jouer('coup-os',.8))sfx(130,.12,'sawtooth',.04,60);buzz(20)}if(m.d.boss)fx(P.x,P.y,m.d.col,2.4,.5);saignerHeros(P,m,dmg/maxHp());float(P.x,P.y,'-'+dmg,'#ff5d5d');dirtyHud=true;
+  if(P.hp<=0){P.hp=0;P.dead=2.2;saignerChute(P);deuilFam();P.path=null;P.target=null;P.pend=false;burst(P.x,P.y,'@#*.','#ffc857',28);shake=.8;say('Tu tombes face à <b style="color:'+m.d.col+'">'+m.d.name+'</b>. '+(retourVille()?'Retour à '+MONDE[retour()].nom:'Retour au point de repos')+'.');{const x=perdreXp();if(x)say('Tu perds <b style="color:#ff5d5d">'+x+' xp</b>.')}angeMort();save()}
 }
 function gainXp(n,jn){
   float(P.x,P.y,'+'+n+' xp','#4fbf8b',false,2.5);const G=gagner(n,jn||0);
@@ -4157,12 +4242,13 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
     if(uFiche>.5){gl_FragColor=cabine(cell);return;}
     vec4 s=texture2D(tScene,uv);float gr=1.;
     if(uGros>1.5){vec2 b=floor(cell/uGros)*uGros;vec3 m=vec3(0.);bool nat=true;float n=0.;   // un bloc entier de décor naturel prend une grande lettre ; s'il touche autre chose, il garde les petites
-      for(int j=0;j<3;j++)for(int i=0;i<3;i++){if(float(i)>=uGros||float(j)>=uGros)continue;vec4 t=texture2D(tScene,(b+vec2(float(i),float(j))+.5)/uGrid);float k=type(t.a);if(k==1.&&t.a>.095||k==3.||k==5.||k>6.5||k==2.&&t.a>.236||qui(t.a)>0.)nat=false;m+=t.rgb;n+=1.;}
+      for(int j=0;j<3;j++)for(int i=0;i<3;i++){if(float(i)>=uGros||float(j)>=uGros)continue;vec4 t=texture2D(tScene,(b+vec2(float(i),float(j))+.5)/uGrid);float k=type(t.a);if(t.a>.42&&t.a<.44||k==1.&&t.a>.095||k==3.||k==5.||k>6.5||k==2.&&t.a>.236||qui(t.a)>0.)nat=false;m+=t.rgb;n+=1.;}
       if(nat){gr=uGros;uv=(b+uGros*.5)/uGrid;s=vec4(m/n,texture2D(tScene,(b+floor(uGros*.5)+.5)/uGrid).a);cell=floor(cell/uGros);}}
 float id=floor(s.a*10.+.5);vec3 c=s.rgb;float L=dot(c,vec3(.3,.59,.11));
     vec4 wp=uInvVP*vec4(uv*2.-1.,.5,1.);vec3 dir=normalize(wp.xyz/wp.w-uCam);
     vec2 g=uCam.xz+dir.xz*(-uCam.y/min(dir.y,-.001));
     vec2 gc=floor(g*uGS/gr);float h=hash(gc),h2=hash(gc+17.3);
+    bool sg=s.a>.42&&s.a<.44;      // sang
     float perso=qui(s.a);      // 0 : décor ; sinon le rôle du personnage
     if(perso>0.)L=L*.95+(perso<1.5?.1:.07);
     float idx=0.,gain=1.,Lb=L;vec3 col=c;
@@ -4202,7 +4288,7 @@ float id=floor(s.a*10.+.5);vec3 c=s.rgb;float L=dot(c,vec3(.3,.59,.11));
       float hr=abs(fract(hash(cell)+uTime*.1)*2.-1.);if(hr<e){vec2 k=abs(d);idx=k.y>k.x*2.2?22.:k.x>k.y*2.2?27.:d.x*d.y>0.?23.:24.;col=mix(uLC[i],vec3(1.),.25*e);Lb=1.;gain=(.45+min(e,1.))*smoothstep(0.,.18,e-hr);}}}
     vec3 hue=col/max(max(col.r,max(col.g,col.b)),.001);
     // couleurs calmes : le décor pâlit, les personnages et les effets gardent l'essentiel des leurs
-    {float sat=perso>0.?.78:id>4.5&&id<5.5?.95:id>6.5?.75:id>2.5&&id<3.5?.6:id>1.5&&id<2.5&&o>2.8?1.:.42+.5*smoothstep(.5,.85,max(c.r,max(c.g,c.b)));hue=mix(hue,mix(vec3(dot(hue,vec3(.3,.59,.11))),hue,sat),uCalme);}
+    {float sat=sg?1.:perso>0.?.78:id>4.5&&id<5.5?.95:id>6.5?.75:id>2.5&&id<3.5?.6:id>1.5&&id<2.5&&o>2.8?1.:.42+.5*smoothstep(.5,.85,max(c.r,max(c.g,c.b)));hue=mix(hue,mix(vec3(dot(hue,vec3(.3,.59,.11))),hue,sat),uCalme);}
     // la cible prend une teinte dorée, un monstre qui attaque une teinte rouge
     if(perso>1.5&&perso<3.5)hue=mix(hue,perso>2.5?vec3(1.,.86,.42):vec3(1.,.5,.42),perso>2.5?.3:.24);
     float br=clamp(perso>1.5&&(id<1.5||id>5.5)?.1+.86*pow(clamp(Lb,0.,1.),1.25):perso>0.&&id<1.5?(uPur>.5?.06+.86*clamp(Lb,0.,1.):.1+pow(max(Lb,0.),.72)*1.22):pow(max(Lb,0.),.42)*1.2,0.,1.)*gain;   // personnages : plus d'écart entre clair et sombre, pour lire les matières
@@ -4210,7 +4296,7 @@ float id=floor(s.a*10.+.5);vec3 c=s.rgb;float L=dot(c,vec3(.3,.59,.11));
     if(uNoir.x>0.&&!(id>4.5&&id<5.5)&&id<6.5){float g=dot(hue,vec3(.3,.59,.11));vec3 n;
       if(perso>0.){n=mix(vec3(mix(g,1.,.3)),hue,perso<1.5?uNoir.z*(uPur>.5?.78:1.):perso>3.5&&perso<4.5?uNoir.z*.7:uNoir.z*.62);
         if(perso>2.5&&perso<3.5)n=mix(n,vec3(1.,.8,.3),uPur>.5?.36:.5);else if(perso>1.5&&perso<2.5)n=mix(n,vec3(1.,.36,.28),uPur>.5?.38:.55);br*=1.14;}
-      else{n=mix(vec3(g),hue,id>1.5&&id<2.5&&o>2.8?min(1.,uNoir.y*2.9):id>2.5&&id<3.5&&o>1.5?min(1.,uNoir.y*2.):uNoir.y);br*=mix(1.,.52+.58*br,uNoir.x);}
+      else{n=mix(vec3(g),hue,sg?1.:id>1.5&&id<2.5&&o>2.8?min(1.,uNoir.y*2.9):id>2.5&&id<3.5&&o>1.5?min(1.,uNoir.y*2.):uNoir.y);br*=mix(1.,.52+.58*br,uNoir.x);}
       hue=mix(hue,n,uNoir.x);}
     if(uPur>.5&&perso<.5&&id<6.5&&!(id>4.5&&id<5.5)){float t=hash(gc+41.7),p;   // part des cases qui gardent leur signe, selon la matière et la lumière
       if(id>3.5&&id<4.5)p=.05+.5*smoothstep(.22,.42,L);
@@ -4219,6 +4305,7 @@ float id=floor(s.a*10.+.5);vec3 c=s.rgb;float L=dot(c,vec3(.3,.59,.11));
       else if(id>5.5)p=.08+.85*smoothstep(.16,.42,L);
       else p=.15+.75*smoothstep(.12,.4,L);
       if(t>p)idx=0.;br=min(br*1.15,1.);}
+    if(sg){float v=max(c.r,max(c.g,c.b));idx=h<.3?6.:h<.55?3.:h<.75?51.:28.;if(hash(gc+41.7)>.16+.7*smoothstep(.3,.7,v))idx=0.;br=min(.1+1.15*v,1.);}   // sang : la teinte pleine, peu de signes
     float ma=matiere(s.a);
     if(uPur>.5&&perso>1.5&&(id<1.5||id>5.5&&id<6.5)){float l=clamp(L,0.,1.),p=.14+.8*smoothstep(.12,.55,l);   // monstres et habitants : même principe, une seule échelle de signes
       if(id<1.5)idx=rampe(clamp(l*1.15,0.,1.),h);if(hash(cell+8.3)>p)idx=0.;br=min(.18+1.1*pow(l,.8),1.);}
@@ -4239,8 +4326,8 @@ const finalMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`precision highp float;uniform sampler2D tCell,tLit,tBloom,tAtlas;uniform vec2 uCell,uGrid;uniform float uN,uCalme,uFiche,uGros,uPur;uniform vec3 uNoir;uniform vec2 uFin;
   // w : ce point appartient au héros, à un monstre ou à un habitant. La cible tire vers l'or, un monstre qui attaque vers le rouge.
-  vec4 pt(vec2 p){vec4 t=texture2D(tLit,(p+.5)/uFin);float a=t.a>.55&&t.a<.65?t.a-.5:t.a,w=a>.052&&a<.0965||a>.104&&a<.149?1.:0.,l=dot(t.rgb,vec3(.3,.59,.11));
-    if(a>.1)t.rgb=mix(vec3(l),t.rgb,.76);   // monstres et habitants : couleurs plus éteintes que celles du héros
+  vec4 pt(vec2 p){vec4 t=texture2D(tLit,(p+.5)/uFin);float a=t.a>.55&&t.a<.65?t.a-.5:t.a,sg=a>.42&&a<.44?1.:0.,w=sg>.5||a>.052&&a<.0965||a>.104&&a<.149?1.:0.,l=dot(t.rgb,vec3(.3,.59,.11));
+    if(a>.1&&sg<.5)t.rgb=mix(vec3(l),t.rgb,.76);   // monstres et habitants : couleurs plus éteintes que celles du héros
     if(a>.1135&&a<.1225)t.rgb=mix(t.rgb,l*vec3(1.75,.75,.6),.34);else if(a>.1225&&a<.1315)t.rgb=mix(t.rgb,l*vec3(1.35,1.02,.4),.36);return vec4(t.rgb,w);}
   vec4 doux(vec2 p){p-=.5;vec2 i=floor(p),f=smoothstep(0.,1.,p-i);vec2 e=vec2(1.,0.);   // image lissée entre les cases
     return mix(mix(pt(i),pt(i+e),f.x),mix(pt(i+e.yx),pt(i+1.),f.x),f.y);}
@@ -4309,10 +4396,10 @@ const litMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
     vec3 add=vec3(0.);for(int i=0;i<${NL};i++){vec4 l=uL[i];if(l.w<=0.)continue;float k=clamp(1.-length((g-l.xy)*vec2(1.,1.15))/l.z,0.,1.);add+=uLC[i]*(k*k*(3.-2.*k))*l.w*(1.-.66*uBref[i]);}
     vec3 hue=c/(max(c.r,max(c.g,c.b))+.03);float w=id<.5?0.:id<1.5?.42:id<2.5?1.05:id<3.5?.5:id<4.5?.8:id<5.5?0.:id<6.5?.34:.4;add/=1.+.6*max(add.r,max(add.g,add.b));
     // ambiance : le décor s'éteint et perd un peu de couleur, la lumière la lui rend
-    float g0=dot(c,vec3(.3,.59,.11));if((id>1.5&&id<4.5)||(id>5.5&&id<6.5))c=mix(c,vec3(g0)*vec3(.85,.95,1.1),uMood*.38)*(1.-uMood*.5);else if(id<1.5)c*=1.-uMood*.18;
+    float g0=dot(c,vec3(.3,.59,.11));if(s.a>.42&&s.a<.44)c*=1.-uMood*.2;else if((id>1.5&&id<4.5)||(id>5.5&&id<6.5))c=mix(c,vec3(g0)*vec3(.85,.95,1.1),uMood*.38)*(1.-uMood*.5);else if(id<1.5)c*=1.-uMood*.18;
     if(id>4.5&&id<5.5){float mn=min(c.r,min(c.g,c.b)),mx=max(c.r,max(c.g,c.b));c-=mn*.7*(1.-smoothstep(.78,1.,mn))*smoothstep(.15,.45,(mx-mn)/max(mx,.01));mx=max(c.r,max(c.g,c.b));c=mx*pow(c/max(mx,.001),vec3(1.5));
       float jaune=smoothstep(-.03,.04,(c.r-c.g)/max(mx,.01))*smoothstep(.12,.4,(c.g-c.b)/max(mx,.01));c.g=mix(c.g,min(c.g,c.r*.7),jaune);}   // lueurs : on retire le blanc du décor qui transparaît, la teinte du sort reste pure
-    bool sol=id>1.5&&id<4.5;float dist=length(g-uCam.xz);
+    bool sg=s.a>.42&&s.a<.44;bool sol=id>1.5&&id<4.5;float dist=length(g-uCam.xz);
     if(uQ>.5){
       // ombre douce au pied de ce qui est posé sur le sol
       if(sol){float o=plein(vU+uPx*vec2(0.,2.))+plein(vU+uPx*vec2(2.,1.))+plein(vU+uPx*vec2(-2.,1.))+plein(vU+uPx*vec2(0.,5.))*.6;c*=1.-.06*min(o,2.6);}
@@ -4321,7 +4408,7 @@ const litMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
       if(sol)c=mix(c,c*vec3(.72,.8,.98),uWet*.7);
     }
     // ombres claires : ce qui est très sombre remonte, le reste ne bouge pas (demande de Flow)
-    if(id>.5&&id<4.5&&id!=3.||id>5.5&&id<6.5){float o=dot(c,vec3(.3,.59,.11));c*=1.+(.5+1.1*uDay)*(1.-smoothstep(.0,.26,o));c+=vec3(.012,.016,.018)*(.5+uDay);}
+    if(!sg&&id>.5&&id<4.5&&id!=3.||id>5.5&&id<6.5){float o=dot(c,vec3(.3,.59,.11));c*=1.+(.5+1.1*uDay)*(1.-smoothstep(.0,.26,o));c+=vec3(.012,.016,.018)*(.5+uDay);}
     if(id<4.5||id>5.5)c*=1.-uVoile*(id>.5&&id<1.5?.12:.36);   // grand talent : le décor baisse, la lumière du sort et les personnages restent
     c+=add*mix(vec3(.42),hue,id<1.5?.8:.4)*w;float mx=max(c.r,max(c.g,c.b));if(mx>.72)c*=(.72+.28*(1.-exp(-(mx-.72)*1.8)))/mx;   // hautes lumières adoucies, la teinte reste
     if(uQ>.5){
@@ -4930,7 +5017,7 @@ function openSheet(kind){son.touche();if(kind!=='reglages')aZero=false;
   }else if(kind==='talents'){h=ficheTalents()
   }else if(kind==='reglages'){
     const b=(a,t)=>'<button class="go" data-act="'+a+'">'+t+'</button>';
-    h='<h2>RÉGLAGES</h2><div class="cols">'+li('loupe','#ffc857','Zoom',ZOOMS[zoom.rang()][0]+', ou à deux doigts',b('zoom','Changer'))+li('note','#5ee6ff','Musique',son.mot('musique'),b('musique','Changer'))+li('son','#5ee6ff','Sons',son.mot('sons')+son.moteur(),b('sons','Changer'))+(adresseServeur()?li('main','#8affe8','Jouer à plusieurs',distant?'Salle '+salon.code:'De 2 à 4 joueurs',b('salle','Ouvrir')):'')+li('cristal','#8fb0ff','Image',image.nom(),b('image','Changer'))+li('goutte','#e8e6df','Couleurs',TEINTES[couleurs.teinte],b('couleurs','Changer'))+li('eclair','#4fbf8b','Mesure de fluidité',perf.on?'Affichée':'Masquée',b('perf',perf.on?'Masquer':'Afficher'))+(document.fullscreenEnabled?li('carte','#c79bff','Plein écran',document.fullscreenElement?'Actif':'Masque les barres',b('plein',document.fullscreenElement?'Quitter':'Activer')):'')+li('tete','#f0c4a4','Apparence','Visage, cheveux, nom',b('apparence','Changer'))+li('etoile','#ffe08a','Partie d\'essai',P.essai?'En cours : rien n\'est enregistré':'Tester les hautes classes et l\'aura',P.essai?b('finessai','Quitter'):b('essais','Ouvrir'))+li('tourbillon','#ff5d5d','Recommencer de zéro',aZero?'Ton héros sera effacé pour toujours':'Efface la partie, sur cet appareil',b('zero',aZero?'Oui, effacer':'Effacer'))+(COMMUNAUTE?li('coeur','#ff9ad8','Communauté','Parler avec les autres joueurs','<a class="go" target="_blank" rel="noopener" href="'+COMMUNAUTE+'">Rejoindre</a>'):'')+'</div><div class="partage"><claude-share></claude-share><claude-comment></claude-comment></div>';
+    h='<h2>RÉGLAGES</h2><div class="cols">'+li('loupe','#ffc857','Zoom',ZOOMS[zoom.rang()][0]+', ou à deux doigts',b('zoom','Changer'))+li('note','#5ee6ff','Musique',son.mot('musique'),b('musique','Changer'))+li('son','#5ee6ff','Sons',son.mot('sons')+son.moteur(),b('sons','Changer'))+(adresseServeur()?li('main','#8affe8','Jouer à plusieurs',distant?'Salle '+salon.code:'De 2 à 4 joueurs',b('salle','Ouvrir')):'')+li('cristal','#8fb0ff','Image',image.nom(),b('image','Changer'))+li('goutte','#e8e6df','Couleurs',TEINTES[couleurs.teinte],b('couleurs','Changer'))+li('epee','#a03a34','Sang',sang.actif?'Affiché':'Masqué',b('sang',sang.actif?'Masquer':'Afficher'))+li('eclair','#4fbf8b','Mesure de fluidité',perf.on?'Affichée':'Masquée',b('perf',perf.on?'Masquer':'Afficher'))+(document.fullscreenEnabled?li('carte','#c79bff','Plein écran',document.fullscreenElement?'Actif':'Masque les barres',b('plein',document.fullscreenElement?'Quitter':'Activer')):'')+li('tete','#f0c4a4','Apparence','Visage, cheveux, nom',b('apparence','Changer'))+li('etoile','#ffe08a','Partie d\'essai',P.essai?'En cours : rien n\'est enregistré':'Tester les hautes classes et l\'aura',P.essai?b('finessai','Quitter'):b('essais','Ouvrir'))+li('tourbillon','#ff5d5d','Recommencer de zéro',aZero?'Ton héros sera effacé pour toujours':'Efface la partie, sur cet appareil',b('zero',aZero?'Oui, effacer':'Effacer'))+(COMMUNAUTE?li('coeur','#ff9ad8','Communauté','Parler avec les autres joueurs','<a class="go" target="_blank" rel="noopener" href="'+COMMUNAUTE+'">Rejoindre</a>'):'')+'</div><div class="partage"><claude-share></claude-share><claude-comment></claude-comment></div>';
   }else if(kind==='salle'){h=ficheSalle()
   }else if(kind==='gens'){h=ficheGens()
   }else if(kind==='fam'){h=ficheFam()
@@ -4969,6 +5056,7 @@ $('sheet').addEventListener('click',e=>{
   if(a==='close'||a==='pret'){closeSheet();return}if(actCreation(a)||actSalle(a))return;
   if(a==='zoom'){zoom.vers(ZOOMS[(zoom.rang()+1)%ZOOMS.length][1]);openSheet('reglages');return}
   if(a==='image'){image.suivant();openSheet('reglages');return}
+  if(a==='sang'){sang.changer();openSheet('reglages');return}
   if(a==='couleurs'){couleurs.changer();dirtyHud=true;openSheet('reglages');return}
   if(a==='musique'||a==='sons'){son.changer(a);if(a==='sons')later(.08,()=>sfx(660,.3,'sine',.05,880));openSheet('reglages');return}
   if(a==='plein'){pleinEcran();closeSheet();return}
@@ -5784,7 +5872,7 @@ function recevoirSalle(M){const [t,...a]=M;
   else if(t==='gain'){const m=deMob(a[0]);if(m&&!P.dead)recompenser(m,a[1],a[2],a[3])}
   else if(t==='pas'){for(const e of a[2])evenement(e);
     for(const [id,x,y,hp,aggro,cible,gel,fige] of a[0]){const m=deMob(id);if(!m||m.dead)continue;if(m.x!==x||m.y!==y)m.face=Math.atan2(x-m.x,y-m.y);m.x=x;m.y=y;m.hp=hp;m.aggro=!!aggro;m.cible=deHeros(cible);if(m.cible&&cheb(m,m.cible)<=1)m.face=Math.atan2(m.cible.x-x,m.cible.y-y);m.gel=gel;m.fige=fige;if(gel)m.cold=gel}
-    for(const [id,x,y,f,hp,mh,e] of a[1]){const h=salon.allies.get(id);if(!h)continue;if(cheb(h,{x,y})>6){h.rx=x;h.ry=y}h.x=x;h.y=y;h.vers=f;if(hp<h.hp&&!(e&1)){h.hurtA=1;h.flash=ECLAT}h.hp=hp;h.mh=mh;if(e&1){if(!h.dead)h.dead=2.2}else if(h.dead){h.dead=0;h.rx=x;h.ry=y}h.cache=!!(e&2)}}}
+    for(const [id,x,y,f,hp,mh,e] of a[1]){const h=salon.allies.get(id);if(!h)continue;if(cheb(h,{x,y})>6){h.rx=x;h.ry=y}h.x=x;h.y=y;h.vers=f;if(hp<h.hp&&!(e&1)){h.hurtA=1;h.flash=ECLAT;saignerHeros(h,mobs.find(m=>!m.dead&&m.cible===h&&cheb(m,h)<=2),(h.hp-hp)/mh)}h.hp=hp;h.mh=mh;if(e&1){if(!h.dead){h.dead=2.2;saignerChute(h)}}else if(h.dead){h.dead=0;h.rx=x;h.ry=y}h.cache=!!(e&2)}}}
 function evenement([q,...a]){
   if(q==='nait')naitreIci(a[0]);
   else if(q==='arrive'){if(a[0].id!==salon.moi){poserAllie(a[0]);say('<b style="color:#8affe8">'+salon.allies.get(a[0].id).nom+'</b> arrive.')}}
@@ -5876,7 +5964,7 @@ function start(d){
   if(s&&s.lvl&&JOBS[s.job])charger(s);
   else{P.hp=maxHp();P.sp=maxSp();say('Pouce gauche : la manette pour bouger.');say('Pouce droit : ATTAQUE vise le monstre le plus proche.');say('Passe près du butin pour le ramasser.')}
   if(!s&&!P.inv.length)doter('Novice');initComp();if(!P.quetes)lireQuetes();dress();peupler();
-  image.lire();couleurs.lire();zoom.lire();resize();hud();if(!(d&&d.lvl)&&!window.__noAdapt)ouvrirTitre(!!(s&&s.lvl));
+  image.lire();couleurs.lire();sang.lire();zoom.lire();resize();hud();if(!(d&&d.lvl)&&!window.__noAdapt)ouvrirTitre(!!(s&&s.lvl));
   let last=performance.now(),hudT=0,saveT=0,fN=0,fT=0,slow=0;
   function frame(now){
     const raw=Math.max(0,now-last),dt=Math.min(.05,raw/1000)*(1-.72*clamp(hitStop/.05,0,1)),t=now/1000;last=now;if(hitStop>0)hitStop-=raw/1000;
@@ -5909,7 +5997,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='84bc055479be';let occupe=false;
+<script>(()=>{const V='1c7c13be6ffa';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
