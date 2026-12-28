@@ -557,8 +557,8 @@ function tirerCarte(L){if(L.length!==3||P.zen<200)return null;const C=P.cards.sl
 const prixCommande=q=>q.empl==='arme'?9000:q.empl==='armure'?7500:4000,commandes=()=>Object.values(EQUIP).filter(q=>q.pris&&!q.prix&&q.pris.some(k=>['crapaud','cerf','golem','aieul'].includes(k))&&permis(q.id,P.job)&&['arme','armure','tete','bouclier','cape'].includes(q.empl)&&!P.inv.includes(q.id));
 const peutCommander=q=>P.lvl>=20&&P.zen>=prixCommande(q)&&(P.mats.rune||0)>=1;
 /* la Forge froide : la pièce ne casse jamais, contre quatre fois les frais et deux minerais */
-const fraisFroid=id=>FRAIS[rang(id)]*4+100,peutFroid=id=>forgeable(id)&&amelio(id)<10&&(P.mats[minerai(id)]||0)>=2&&P.zen>=fraisFroid(id);
-function forgerFroid(id,h){if(!P.inv.includes(id)||!peutFroid(id))return null;const o=objet(id);P.mats[minerai(id)]-=2;P.zen-=fraisFroid(id);if((h===undefined?Math.random():h)<CHANCE[rang(id)][o.r]+nc('maitre')*.01){o.r++;return 'ok'}return 'rate'}
+const fraisFroid=id=>FRAIS[rang(id)]*4+100,peutFroid=id=>aForger().includes(id)&&amelio(id)<10&&(P.mats[minerai(id)]||0)>=2&&P.zen>=fraisFroid(id);
+function forgerFroid(id,h){if(!peutFroid(id))return null;const o=objet(id);P.mats[minerai(id)]-=2;P.zen-=fraisFroid(id);if((h===undefined?Math.random():h)<CHANCE[rang(id)][o.r]+nc('maitre')*.01){o.r++;return 'ok'}return 'rate'}
 /* voyages : seulement vers les villes déjà visitées */
 const prixVoyage=()=>30+P.lvl*4,destinations=()=>['clairval',...VILLES].filter(v=>v!==ZONE&&(v==='clairval'||(P.vues||[]).includes(v)));
 
@@ -1183,14 +1183,15 @@ const vaCarte=(c,id)=>{const e=ITEMS[c].empl;return e===EQUIP[id].empl&&cartes(i
 function inserer(c,id){const i=P.cards.indexOf(c);if(i<0||!P.inv.includes(id)||!vaCarte(c,id))return false;P.cards.splice(i,1);objet(id).c.push(c);return true}
 /* --- forge : sûre jusqu'à un seuil, puis la pièce peut casser avec ses cartes --- */
 const SUR=[4,7,6,5,4],CHANCE=[[1,1,1,1,.6,.4,.4,.2,.2,.09],[1,1,1,1,1,1,1,.6,.4,.19],[1,1,1,1,1,1,.6,.4,.2,.19],[1,1,1,1,1,.6,.5,.2,.2,.19],[1,1,1,1,.6,.4,.4,.2,.2,.09]],FRAIS=[60,20,60,200,500];
+/* les deux forgerons ne travaillent que les pièces portées (choix de Flow) */
+const aForger=()=>portees().filter(forgeable);
 const rang=id=>EQUIP[id].empl==='arme'?EQUIP[id].nw:0,minerai=id=>rang(id)?'fer':'ecaille';
-function forger(id,h){if(!forgeable(id)||!P.inv.includes(id)||amelio(id)>=10)return null;const g=rang(id),m=minerai(id);if((P.mats[m]||0)<1||P.zen<FRAIS[g])return null;P.mats[m]--;P.zen-=FRAIS[g];const o=objet(id);
+function forger(id,h){if(!aForger().includes(id)||amelio(id)>=10)return null;const g=rang(id),m=minerai(id);if((P.mats[m]||0)<1||P.zen<FRAIS[g])return null;P.mats[m]--;P.zen-=FRAIS[g];const o=objet(id);
   if((h===undefined?Math.random():h)<CHANCE[g][o.r]+nc('maitre')*.01){o.r++;return 'ok'}
   P.inv.splice(P.inv.indexOf(id),1);delete P.objets[id];for(const k in P.eq)if(P.eq[k]===id)P.eq[k]=null;return 'casse'}
-/* ce que change une amélioration de plus : [nom, avant, après] sur le héros si la pièce est portée, sinon sur la pièce seule */
-function gainForge(id){const arme=EQUIP[id].empl==='arme',nom=arme?(EQUIP[id].b.mag?'Magie':'Attaque'):'Défense',r=amelio(id);
-  if(!portees().includes(id)){const f=n=>arme?(EQUIP[id].b.mag||EQUIP[id].b.atk||0)+n*parPlus[rang(id)]:(EQUIP[id].b.def||0)+defPlus(n);return [nom,f(r),f(r+1)]}
-  const v=()=>arme?Math.round(baseDmg()):defense(),o=objet(id),a=v();o.r++;const b=v();o.r--;return [arme?(mage()?'Magie':'Attaque'):nom,a,b]}
+/* ce que change une amélioration de plus : [nom, avant, après], mesuré sur le héros ; rien si la pièce n'est pas portée */
+function gainForge(id){if(!aForger().includes(id))return null;const arme=EQUIP[id].empl==='arme';
+  const v=()=>arme?Math.round(baseDmg()):defense(),o=objet(id),a=v();o.r++;const b=v();o.r--;return [arme?(mage()?'Magie':'Attaque'):'Défense',a,b]}
 /* --- valeurs du héros --- */
 const carre=(v,n)=>Math.floor(v/n)**2;
 const forceStat=()=>{const F=stat('FOR'),D=stat('DEX'),c=Math.floor(stat('CHA')/5);return metier()==='Archer'||metier()==='Tirepoudre'?D+carre(D,10)+Math.floor(F/5)+c:F+carre(F,10)+Math.floor(D/5)+c};
@@ -1242,7 +1243,7 @@ const QUETES=[
   {nom:'La perche vide',niv:12,faire:['tue','epouvantin',12],xp:.5,texte:'Sur la Colline aux menhirs, les épouvantails sont descendus de leur perche. {demon} leur a promis des corbeaux.'},
   {nom:'Lumières basses',niv:12,faire:['va','marais'],xp:.25,texte:'Le Marais des lueurs s\'étend à l\'ouest, après les Prés aux aigrettes. Le roi démon y a perdu quelque chose.'},
   {nom:'Éteindre les lanternes',niv:13,faire:['tue','lanternin',14],xp:.5,texte:'Les Lanternins éclairent la route de l\'armée de {demon}. Éteins-les.'},
-  {nom:'Trois coups d\'enclume',niv:14,faire:['forge',3],xp:.3,don:3,texte:'Le Forgeron de Clairval peut améliorer tes pièces. Portes-en une à +3 avant d\'affronter un gardien.'},
+  {nom:'Trois coups d\'enclume',niv:14,faire:['forge',3],xp:.3,don:3,texte:'Le Forgeron de Clairval peut améliorer les pièces que tu portes. Portes-en une à +3 avant d\'affronter un gardien.'},
   {nom:'Le chœur des mares',niv:16,faire:['tue','crapaud',14],xp:.5,texte:'Les Cloche-crapauds sonnent l\'alerte. Fais taire les mares.'},
   {nom:'Le premier gardien',niv:18,faire:['gardien','golem'],xp:.8,don:5,texte:'Le Colosse de runes barre la route du nord, au-dessus de Clairval. Prépare des potions, et roule hors du cercle rouge.'},
   {nom:'La route blanche',niv:20,faire:['va','cimes'],xp:.25,texte:'Au nord, la Vieille chaussée monte aux Cimes de givre. {demon} est passé par là.'},
@@ -6084,11 +6085,11 @@ function ficheCartes(id){if(!id)return '';let h='';for(const c of cartes(id))h+=
   for(const c of new Set(P.cards.filter(c=>vaCarte(c,id))))h+='<button class="ten" data-act="carte:'+c+'"><span class="k">'+dessin('carte','#ffe08a')+'</span><b>Insérer '+ITEMS[c].name+'</b><small>'+ITEMS[c].fx+'. Définitif.</small></button>';return h}
 /* forgeron : améliorer jusqu'à +10 ; ditGain montre la valeur avant et après */
 const ditGain=g=>g[0]+' '+g[1]+' → <b style="color:#8dffb0">'+g[2]+'</b>';
-function ficheForge(){let h='<h2>FORGERON</h2><p>'+(P.forgeDit||'Une pièce améliorée est plus forte. Après le seuil sûr, elle peut casser, avec ses cartes.')+'</p><div class="tot"><span>Fer stellaire <b>'+(P.mats.fer||0)+'</b></span><span>Écaille de lune <b>'+(P.mats.ecaille||0)+'</b></span><span>$ <b>'+P.zen+'</b></span></div><div class="cols">';
+function ficheForge(){let h='<h2>FORGERON</h2><p>'+(P.forgeDit||'Je travaille seulement ce que tu portes. Une pièce améliorée est plus forte. Après le seuil sûr, elle peut casser, avec ses cartes.')+'</p><div class="tot"><span>Fer stellaire <b>'+(P.mats.fer||0)+'</b></span><span>Écaille de lune <b>'+(P.mats.ecaille||0)+'</b></span><span>$ <b>'+P.zen+'</b></span></div><div class="cols">';
   for(const m of ['fer','ecaille'])h+=li(icoObjet(m),ITEMS[m].col,ITEMS[m].name,m==='fer'?'Pour les armes':'Pour le reste','<button class="go" data-act="minerai:'+m+'"'+(P.zen<150?' disabled':'')+'>150 $</button>');
-  const po=portees();for(const id of P.inv.filter(forgeable).sort((a,b)=>po.includes(b)-po.includes(a))){const r=amelio(id),g=rang(id),m=minerai(id),k=Math.min(1,CHANCE[g][r]+nc('maitre')*.01);
-    h+=r>=10?li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id),'Au maximum'):li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id)+(po.includes(id)?' · porté':''),ditGain(gainForge(id))+' · '+(k<1?Math.round(k*100)+' % de réussite, sinon elle casse':'Réussite sûre')+' · 1 '+ITEMS[m].name+', '+FRAIS[g]+' $','<button class="go" data-act="forger:'+id+'"'+((P.mats[m]||0)<1||P.zen<FRAIS[g]?' disabled':'')+'>+'+(r+1)+'</button>')}
-  return h+'</div>'}
+  const L=aForger();for(const id of L){const r=amelio(id),g=rang(id),m=minerai(id),k=Math.min(1,CHANCE[g][r]+nc('maitre')*.01);
+    h+=r>=10?li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id),'Au maximum'):li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id),ditGain(gainForge(id))+' · '+(k<1?Math.round(k*100)+' % de réussite, sinon elle casse':'Réussite sûre')+' · 1 '+ITEMS[m].name+', '+FRAIS[g]+' $','<button class="go" data-act="forger:'+id+'"'+((P.mats[m]||0)<1||P.zen<FRAIS[g]?' disabled':'')+'>+'+(r+1)+'</button>')}
+  return h+'</div>'+(L.length?'':'<p>Tu ne portes rien à améliorer. Équipe d\'abord une pièce depuis Équip.</p>')}
 const prixDe=n=>Math.round(n*(1-nc('marge')*.02)),vendu=n=>Math.round(n*(1+nc('marge')*.02));
 const couleur=v=>v.verre||v.bandeau||v.masque||v.foulard||v.barbe||v.pendentif||v.brassard||v.ailes||v.capuche||v.c1||v.lueur||'#e8d27a';
 /* talents : actives et passives de la classe, avec leurs conditions */
@@ -6189,7 +6190,7 @@ $('sheet').addEventListener('click',e=>{
   else if(a.startsWith('st:')){if(monterStat(a.slice(3)))sfx(780,.07,'sine',.03,1040);openSheet('stats')}
   else if(a.startsWith('carte:')){const c=a.slice(6);if(inserer(c,P.eq[choix])){sfx(880,.3,'sine',.05,1760);say('<b style="color:#ffe08a">'+ITEMS[c].name+'</b> insérée dans '+nomPiece(P.eq[choix])+'.')}openSheet('equip')}
   else if(a.startsWith('minerai:')){if(P.zen>=150){P.zen-=150;P.mats[a.slice(8)]=(P.mats[a.slice(8)]||0)+1;sfx(660,.08,'square',.03)}openSheet('forge')}
-  else if(a.startsWith('forger:')){const id=a.slice(7),n=EQUIP[id].nom,g=P.inv.includes(id)?gainForge(id):null,r=forger(id);if(r==='ok'){fait('forge',amelio(id));P.forgeDit='<b style="color:#8dffb0">Réussi : '+nomPiece(id)+'.</b> '+ditGain(g)+'.';sfx(520,.12,'square',.05,1040);later(.1,()=>sfx(1040,.2,'triangle',.05));spray('spark',26,FORGE.x+.9,1,FORGE.y+1.25,['#ffe08a','#8dffb0'],{v:3.5,up:5,s:.14,life:.9})}else if(r){P.forgeDit='<b style="color:#ff5d5d">'+n+' s\'est brisé.</b>';sfx(180,.5,'sawtooth',.06,40);buzz(120);dress();spray('chip',22,FORGE.x+.9,1,FORGE.y+1.25,['#a9ae98','#5b6551'],{v:4,up:4,s:.14,life:1})}openSheet('forge');P.forgeDit=''}
+  else if(a.startsWith('forger:')){const id=a.slice(7),n=EQUIP[id].nom,g=gainForge(id),r=forger(id);if(r==='ok'){fait('forge',amelio(id));P.forgeDit='<b style="color:#8dffb0">Réussi : '+nomPiece(id)+'.</b> '+ditGain(g)+'.';sfx(520,.12,'square',.05,1040);later(.1,()=>sfx(1040,.2,'triangle',.05));spray('spark',26,FORGE.x+.9,1,FORGE.y+1.25,['#ffe08a','#8dffb0'],{v:3.5,up:5,s:.14,life:.9})}else if(r){P.forgeDit='<b style="color:#ff5d5d">'+n+' s\'est brisé.</b>';sfx(180,.5,'sawtooth',.06,40);buzz(120);dress();spray('chip',22,FORGE.x+.9,1,FORGE.y+1.25,['#a9ae98','#5b6551'],{v:4,up:4,s:.14,life:1})}openSheet('forge');P.forgeDit=''}
   else if(a==='repartir'){repartir();sfx(780,.12,'sine',.04,1560);openSheet('stats')}
   else if(a==='apparence'){if(!P.perso)P.perso=Object.assign(hasardPerso(),{nom:'',sexe:0,visage:'rien',coupe:LOOKS[P.job].coupe});dress();openSheet('creation')}
   else if(a==='zero'){if(!aZero){aZero=true;openSheet('reglages');return}aZero=false;closeSheet();nouvelle();return}
@@ -6696,7 +6697,7 @@ const METIERS={
   chapeaux:()=>'<h3>Chapeaux et capes</h3><p>Ta bourse : '+P.zen+' $.</p><div class="cols">'+Object.values(EQUIP).filter(q=>q.cout).map(q=>P.inv.includes(q.id)?li(icoPiece(q),couleur(q.v),q.nom,'Dans ton sac'):li(icoPiece(q),couleur(q.v),q.nom,ditBonus(q.b),bt('v:chapeau:'+q.id,q.cout+' $',P.zen<q.cout))).join('')+'</div>',
   tirage(){const C=[...new Set(P.cards)].filter(k=>ITEMS[k]&&!ITEMS[k].eq);tirage=tirage.filter((k,i)=>tirage.slice(0,i+1).filter(q=>q===k).length<=P.cards.filter(q=>q===k).length);
     return '<h3>Trois cartes contre une</h3><p>Choisis trois cartes non insérées. Le tirage coûte 200 $, et tu reçois une autre carte de monstre au hasard.</p>'+(C.length?'<div class="cases sac">'+C.map(k=>{const n=P.cards.filter(q=>q===k).length,m=tirage.filter(q=>q===k).length;return '<button class="case'+(m?' on':'')+'" data-act="v:carte:'+k+'" aria-label="'+ITEMS[k].name+'">'+dessin(icoObjet(k),ITEMS[k].col)+'<s>'+m+' / '+n+'</s></button>'}).join('')+'</div>'+bt('v:tirer','Tirer une carte',tirage.length!==3||P.zen<200):'<p>Tu n\'as aucune carte libre pour l\'instant.</p>')},
-  froid(){const L=P.inv.filter(id=>forgeable(id)&&amelio(id)<10&&(rang(id)||EQUIP[id].empl)).sort((a,b)=>portees().includes(b)-portees().includes(a)||amelio(b)-amelio(a)).slice(0,14);return '<h3>Améliorer sans casser</h3><p>Si le coup rate, la pièce reste comme elle est. Fer stellaire : '+(P.mats.fer||0)+'. Écaille de lune : '+(P.mats.ecaille||0)+'. Bourse : '+P.zen+' $.</p><div class="cols">'+L.map(id=>li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id)+(portees().includes(id)?' · porté':''),ditGain(gainForge(id))+' · '+Math.round(CHANCE[rang(id)][amelio(id)]*100)+' % de chance · 2 '+ITEMS[minerai(id)].name,bt('v:froid:'+id,fraisFroid(id)+' $',!peutFroid(id)))).join('')+'</div>'}};
+  froid(){const L=aForger();return '<h3>Améliorer sans casser</h3><p>Je travaille seulement ce que tu portes. Si le coup rate, la pièce reste comme elle est. Fer stellaire : '+(P.mats.fer||0)+'. Écaille de lune : '+(P.mats.ecaille||0)+'. Bourse : '+P.zen+' $.</p><div class="cols">'+L.map(id=>amelio(id)>=10?li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id),'Au maximum'):li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id),ditGain(gainForge(id))+' · '+Math.round(CHANCE[rang(id)][amelio(id)]*100)+' % de chance · 2 '+ITEMS[minerai(id)].name,bt('v:froid:'+id,fraisFroid(id)+' $',!peutFroid(id)))).join('')+'</div>'+(L.length?'':'<p>Tu ne portes rien à améliorer. Équipe d\'abord une pièce depuis Équip.</p>')}};
 function ficheGens(){const n=P.pnj&&P.pnj.g;if(!n)return '';let h='<h2>'+n.nom.toUpperCase()+(n.role?' · '+n.role:'')+'</h2><p class="parole">'+(P.reponse||n.dit)+'</p>';
   if(!P.essai){for(const id of enCoursDe(n.id)){const q=AIDES[id],b=butDemande(q),f=faitDemande(id),ok=payable(id,n.id);h+='<div class="detail"><span class="d"><b>'+q.nom+'</b>'+(ok?'':barreQ(f,b))+'<small>'+ditDemande(q)+(b>1?' · '+f+' / '+b:'')+'</small><small class="gain">'+gainDemande(q)+'</small></span>'+(ok?bt('v:rendre:'+id,'Terminer'):'')+'</div>'}
     for(const id of offresDe(n.id)){const q=AIDES[id],ok=P.lvl>=q.niv-3;h+='<div class="detail"><span class="d"><b>'+q.nom+'</b> <em>niveau '+q.niv+'</em><p>'+(ok?q.offre:'Reviens me voir au niveau '+(q.niv-3)+'.')+'</p>'+(ok?'<small>'+ditDemande(q)+(butDemande(q)>1?' × '+butDemande(q):'')+'</small><small class="gain">'+gainDemande(q)+'</small>':'')+'</span>'+(ok?bt('v:accepter:'+id,'Accepter'):'')+'</div>'}}
@@ -6712,7 +6713,7 @@ function agirVille(s){const [a,o]=s.split(/:(.*)/),dit=t=>{P.reponse=t},n=P.pnj&
   else if(a==='chapeau'){const q=EQUIP[o];if(q&&q.cout&&P.zen>=q.cout&&!P.inv.includes(o)){P.zen-=q.cout;P.inv.push(o);dit(q.nom+'. Ça te va mieux qu\'à la vitrine. Porte-le depuis Équip.');sfx(990,.1,'sine',.04,1320)}}
   else if(a==='carte'){const m=tirage.filter(k=>k===o).length,t=P.cards.filter(k=>k===o).length;if(m<t&&tirage.length<3)tirage.push(o);else tirage=tirage.filter(k=>k!==o);sfx(620,.05,'triangle',.03)}
   else if(a==='tirer'){const c=tirerCarte(tirage);if(c){tirage=[];dit('Je retourne... '+ITEMS[c].name+' : '+ITEMS[c].fx+'.');sfx(1320,.2,'sine',.05,1760);buzz(60)}}
-  else if(a==='froid'){const g=P.inv.includes(o)?gainForge(o):null,r=forgerFroid(o);if(r==='ok'){fait('forge',amelio(o));dit('Réussi : '+nomPiece(o)+'. '+ditGain(g)+'.');sfx(520,.12,'square',.05,1040)}else if(r){dit('Raté, mais rien n\'est cassé. On recommence quand tu veux.');sfx(200,.3,'triangle',.05,120)}}
+  else if(a==='froid'){const g=gainForge(o),r=forgerFroid(o);if(r==='ok'){fait('forge',amelio(o));dit('Réussi : '+nomPiece(o)+'. '+ditGain(g)+'.');sfx(520,.12,'square',.05,1040)}else if(r){dit('Raté, mais rien n\'est cassé. On recommence quand tu veux.');sfx(200,.3,'triangle',.05,120)}}
   dirtyHud=true;save();openSheet('gens')}
 
 /* ================= Les familiers : à l'écran =================
@@ -7140,7 +7141,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='040dfa894013';let occupe=false;
+<script>(()=>{const V='fe8a75e6e726';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
