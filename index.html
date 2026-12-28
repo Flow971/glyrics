@@ -5896,9 +5896,9 @@ document.addEventListener('visibilitychange',()=>{if(!AC)return;horloge=-1;try{i
    Fichiers de site/bruits/, créés avec SelimFx et choisis par Flow. BRUITS : nom du fichier et nombre de versions (nom-1.mp3, nom-2.mp3…).
    Un son absent de la liste, ou pas encore chargé, laisse la place au son calculé de 10b-son.js : le jeu n'est jamais muet. */
 const BRUITS={'epee-chair':4,'epee-critique':4,'epee-vide':4,'coup-os':4,'arc-chair':4,'bete-petite-touchee':4,'bete-moyenne-touchee':4,'colosse-touche':4,'gardien-rugissement':3,
-  'magie-feu':3,'magie-foudre':2,'magie-glace':3,'magie-soin':2,'magie-niveau':3,'magie-ombre':2,'trait-glace':3,'aspiration-foudre':1,'aspiration-feu':1,'aspiration-glace':1,'aspiration-ombre':1,'aspiration-lumiere':1,'aspiration-terre':1,'tonnerre-fort':1,'tonnerre-fort-final':1,'tonnerre-faible':1,'tonnerre-faible-final':1,'souffle-court':1,'souffle-long':1};
+  'magie-feu':3,'magie-foudre':2,'magie-glace':3,'magie-soin':2,'magie-niveau':3,'magie-ombre':2,'trait-glace':3,'aspiration-foudre':1,'aspiration-feu':1,'aspiration-glace':1,'aspiration-ombre':1,'aspiration-lumiere':1,'aspiration-terre':1,'tonnerre-fort':1,'tonnerre-fort-final':1,'tonnerre-faible':1,'tonnerre-faible-final':1,'souffle-court':1,'souffle-long':1,'armure-courte':1,'armure-longue':1,'cloche-courte':1,'cloche-longue':1,grondement:1};
 /* niveau de chaque famille, 1 par défaut */
-const FORCE_BRUIT={'epee-chair':.8,'epee-critique':.95,'epee-vide':.3,'coup-os':.6,'arc-chair':.75,'bete-petite-touchee':.38,'bete-moyenne-touchee':.4,'colosse-touche':.5,'gardien-rugissement':.6,'magie-feu':.75,'magie-foudre':.8,'magie-glace':.8,'magie-soin':.6,'magie-niveau':.9,'magie-ombre':.8,'trait-glace':.35,'tonnerre-fort':2.2,'tonnerre-fort-final':1.6,'tonnerre-faible':1.25,'tonnerre-faible-final':1,'souffle-court':1.3,'souffle-long':1.5};
+const FORCE_BRUIT={'epee-chair':.8,'epee-critique':.95,'epee-vide':.3,'coup-os':.6,'arc-chair':.75,'bete-petite-touchee':.38,'bete-moyenne-touchee':.4,'colosse-touche':.5,'gardien-rugissement':.6,'magie-feu':.75,'magie-foudre':.8,'magie-glace':.8,'magie-soin':.6,'magie-niveau':.9,'magie-ombre':.8,'trait-glace':.35,'tonnerre-fort':2.2,'tonnerre-fort-final':1.6,'tonnerre-faible':1.25,'tonnerre-faible-final':1,'souffle-court':1.3,'souffle-long':1.5,'armure-courte':.8,'armure-longue':1.5,'cloche-courte':.95,'cloche-longue':1.3};
 /* le son du coup selon l'arme ; un bâton ou des poings écrasent, une lame tranche */
 const coupArme=(a,crit)=>a==='arc'?'arc-chair':a==='epee'||a==='dague'||a==='lourde'||a==='hache'&&(portes().arme||{}).arme!=='marteau'?(crit?'epee-critique':'epee-chair'):'coup-os';
 /* la plainte d'un monstre sans bruitage à son nom : la pierre craque, les autres crient selon leur taille ; [fichier, vitesse], moins vite = plus grave */
@@ -6008,31 +6008,56 @@ const aspiration=(function(){
     etat:()=>({id,silence:!!muetT,bande:!!bandeT,monte:!!src,tremble:secT})}})();
 for(const id in ASPIRE){const f=ATTAQUES[id];ATTAQUES[id]=function(...a){if(!fantome){const A=ASPIRE[id];aspiration.lancer(id);later(A.part-.01,()=>aspiration.partir(id));later(A.final,()=>{bruits.jouer(A.coup+'-final',1,1,true);aspiration.prolonger(id)})}return f.apply(this,a)}}
 
-/* ================= Le souffle : le son des soins =================
-   L'inverse d'une attaque, accepté par Flow le 28 déc. 2026 : le combat s'étouffe comme sous l'eau, un cœur bat, une grande inspiration,
-   et tout revient clair d'un coup pendant que l'encre remonte vers le héros. Les soins puissants commencent par un arrêt de bande.
-   La vie est rendue tout de suite : seuls le son et l'image attendent.
-   son : le bruitage (cœur, inspiration, retour) ; arret : durée de l'arrêt de bande ; cime : moment du retour dans le bruitage ;
-   grave : jusqu'où le monde s'étouffe, en hertz. L'image de fin est au même instant (délai dans SCENES : arret + cime - 0,1). */
+/* ================= Le souffle, l'armure et la cloche : le son des soins, des renforts et des protections =================
+   L'inverse d'une attaque, accepté par Flow le 28 déc. 2026.
+   Soin : le combat s'étouffe comme sous l'eau, un cœur bat, une grande inspiration, et tout revient clair pendant que l'encre remonte vers le héros.
+   Renfort : un coup sourd dans la poitrine, le métal se tend et se verrouille ; les plus puissants laissent un grondement discret tant que le bonus dure.
+   Protection : une cloche de bronze très grave, frappée une seule fois, et une onde d'encre qui s'écarte.
+   Les plus puissants commencent par un arrêt de bande. L'effet est donné tout de suite : seuls le son et l'image attendent.
+   son : le bruitage ; arret : durée de l'arrêt de bande ; cime : moment fort dans le bruitage, où le monde revient ;
+   grave : jusqu'où le monde s'étouffe, en hertz ; reste : ce qui reste de son volume ; retour : douceur du retour, en secondes.
+   L'image de fin est au même instant (délai dans SCENES : arret + cime - 0,1). */
 const SOUFFLE=(()=>{const petit={son:'souffle-court',arret:0,cime:.72,grave:420,reste:.5},grand={son:'souffle-long',arret:.55,cime:1.25,grave:260,reste:.4};
-  return {soin:petit,eauvive:petit,elixirs:grand,lien:grand,sanctuaire:grand}})();
-const souffle=(function(){let e=null;
+  const armure={genre:'armure',son:'armure-courte',arret:0,cime:.26,grave:2200,reste:.75},forte={genre:'armure',son:'armure-longue',arret:.55,cime:.62,grave:260,reste:.35,gronde:1};
+  const cloche={genre:'cloche',son:'cloche-courte',arret:0,cime:.12,grave:900,reste:.6,retour:.35},bourdon={genre:'cloche',son:'cloche-longue',arret:.55,cime:.3,grave:260,reste:.35,retour:.6};
+  return {soin:petit,eauvive:petit,elixirs:grand,lien:grand,sanctuaire:grand,
+    cri:armure,regard:armure,frenesie:armure,sceau:armure,benediction:armure,aile:armure,boniment:armure,fievre:armure,trempe:armure,ampli:armure,reecrire:armure,acuite:armure,echauffe:armure,
+    furie:forte,souffles:forte,mortel:forte,surchauffe:forte,eclipse:forte,
+    voile:cloche,grace:cloche,egide:bourdon,rempart:bourdon,rive:bourdon}})();
+const souffle=(function(){let e=null,G=null;
   function fermer(B,A){B.sourd.frequency.cancelScheduledValues(0);B.sourd.frequency.setTargetAtTime(A.grave,B.ctx.currentTime,.05);for(const n of [B.fond,B.scene]){n.gain.cancelScheduledValues(0);n.gain.setTargetAtTime(A.reste,B.ctx.currentTime,.08)}}
-  function rendre(){if(!e)return;const B=e.B,t=B.ctx.currentTime,f=B.sourd.frequency,d=B.bande.delayTime;f.cancelScheduledValues(0);f.setTargetAtTime(20000,t,.05);d.cancelScheduledValues(0);d.setValueAtTime(0,t);
-    for(const n of [B.fond,B.scene,B.porte]){n.gain.cancelScheduledValues(0);n.gain.setTargetAtTime(1,t,.04)}e=null}
+  function rendre(net){if(!e)return;const B=e.B,R=!net&&e.A.retour||0,t=B.ctx.currentTime,f=B.sourd.frequency,d=B.bande.delayTime;f.cancelScheduledValues(0);f.setTargetAtTime(20000,t,.05+R);d.cancelScheduledValues(0);d.setValueAtTime(0,t);
+    for(const n of [B.fond,B.scene,B.porte]){n.gain.cancelScheduledValues(0);n.gain.setTargetAtTime(1,t,.04+(n===B.porte?0:R*.7))}e=null}
+  /* le grondement d'un renfort puissant, en boucle avec les autres sons du jeu, jusqu'à la fin du bonus */
+  function gronder(B){const q=bruits.charger('grondement-1'),k=G&&G.cle,v=k&&P.effets[k]&&P.effets[k].t>0&&!P.dead&&!paused&&son.reg.sons&&son.vannes()===B;
+    if(G.s&&!v){const t=B.ctx.currentTime;G.g.gain.cancelScheduledValues(0);G.g.gain.setTargetAtTime(0,t,.25);G.s.stop(t+1.5);G.s=null}
+    if(!k||!P.effets[k]||P.effets[k].t<=0||P.dead){G=null;return}
+    if(v&&!G.s&&q&&q.son){const c=B.ctx;G.s=c.createBufferSource();G.g=c.createGain();G.s.buffer=q.son;G.s.loop=true;G.g.gain.value=0;G.g.gain.setTargetAtTime(.12,c.currentTime,.5);G.s.connect(G.g);G.g.connect(B.ef);G.s.start()}}
   return {
-    lancer(id){const A=SOUFFLE[id],B=son.vannes();if(!B||!son.reg.sons||!bruits.pret(A.son)||e||P.inc||aspiration.etat().id)return;const t=B.ctx.currentTime;e={A,B,t,etape:0};
+    /* cle : le bonus que le grondement accompagne */
+    gronde(cle){const s=G&&G.s,g=G&&G.g,B=G?G.B:son.vannes();G=B&&cle?{cle,B,s,g}:G},
+    lancer(id){const A=SOUFFLE[id],B=son.vannes();if(!B||!son.reg.sons||!bruits.pret(A.son))return;
+      if(e||P.inc||aspiration.etat().id){bruits.jouer(A.son,.7);return}   // un autre sort tient déjà le son : le bruitage seul
+      const t=B.ctx.currentTime;e={A,B,t,etape:0};
       if(A.arret){const n=48,v=new Float32Array(n);for(let i=0;i<n;i++)v[i]=A.arret*.5*(i/(n-1))**2;const p=B.bande.delayTime;p.cancelScheduledValues(0);p.setValueCurveAtTime(v,t,A.arret)}},
     /* à l'horloge du son : une pause du jeu ne peut pas laisser le monde étouffé */
-    tick(){if(!e)return;const {A,B}=e,t=B.ctx.currentTime-e.t;
-      if(son.vannes()!==B||!son.reg.sons||P.inc&&ASPIRE[P.inc.id]||t>A.arret+A.cime+.5){rendre();return}   // une attaque qui commence reprend la main
+    tick(){if(G)gronder(G.B);if(!e)return;const {A,B}=e,t=B.ctx.currentTime-e.t;
+      if(son.vannes()!==B||!son.reg.sons||P.inc&&ASPIRE[P.inc.id]||t>A.arret+A.cime+.5){rendre(true);return}   // une attaque qui commence reprend la main
       if(e.etape===0&&t>=A.arret-.012){e.etape=1;e.t0=t;if(A.arret){B.porte.gain.cancelScheduledValues(0);B.porte.gain.setTargetAtTime(0,B.ctx.currentTime,.006)}fermer(B,A);bruits.jouer(A.son,1,1,true)}
       if(e.etape===1&&A.arret&&t>=A.arret+.12){e.etape=2;const d=B.bande.delayTime;d.cancelScheduledValues(0);d.setValueAtTime(0,B.ctx.currentTime);B.porte.gain.cancelScheduledValues(0);B.porte.gain.setTargetAtTime(1,B.ctx.currentTime,.15)}
       if(e.etape&&t>=e.t0+A.cime-.03)rendre()},
-    etat:()=>e&&{etape:e.etape}}})();
-/* la colonne de soin attend l'inspiration, comme l'image de fin */
-let differe=0;{const f=healFx;healFx=function(col){if(differe)later(differe,()=>f(col));else f(col)}}
-for(const id in SOUFFLE){const f=ATTAQUES[id];if(!f)continue;const A=SOUFFLE[id],T=A.arret+A.cime-.1;ATTAQUES[id]=function(...a){if(!fantome)souffle.lancer(id);rassembler(()=>[P.rx+.5,hero.g.position.y+1.1,P.ry+.5],A.arret?3:2,A.arret?46:22,(TALENTS[id]||{}).col||'#3ddc84',T,{tours:1.2});differe=T;try{return f.apply(this,a)}finally{differe=0}}}
+    etat:()=>e&&{etape:e.etape},grondement:()=>!!(G&&G.s)}})();
+/* la colonne, l'aura ou le bouclier attendent le moment fort, comme l'image de fin */
+let differe=0,dedans=0;const attendre=f=>function(...a){if(differe)later(differe,()=>f(...a));else f(...a)};healFx=attendre(healFx);aura=attendre(aura);bouclierDe=attendre(bouclierDe);
+for(const id in SOUFFLE){const f=ATTAQUES[id];if(!f)continue;const A=SOUFFLE[id],T=Math.max(.02,A.arret+A.cime-.1),ici=()=>[P.rx+.5,hero.g.position.y+1.1,P.ry+.5];if(SCENES[id])SCENES[id][2]=T;
+  ATTAQUES[id]=function(...a){if(dedans)return f.apply(this,a);   // un renfort bâti sur un autre ne sonne qu'une fois
+    const col=(TALENTS[id]||{}).col||'#3ddc84',avant={},secousse=shake;for(const k in P.effets)avant[k]=P.effets[k].t;
+    if(!fantome)souffle.lancer(id);
+    if(!A.genre)rassembler(ici,A.arret?3:2,A.arret?46:22,col,T,{tours:1.2});else if(A.arret)rassembler(ici,2.4,30,col,T,{tours:.5});
+    if(A.genre==='cloche')for(let i=0;i<(A.arret?3:1);i++)later(T+.1+i*.16,()=>vague(P.rx+.5,P.ry+.5,(A.arret?4.6:2.6)-i*.8,col,1.1));
+    dedans=1;differe=T;try{return f.apply(this,a)}finally{dedans=differe=0;
+      if(A.arret&&A.genre&&!fantome){shake=secousse;later(T+.1,()=>{shake=Math.max(shake,.22)})}
+      if(A.gronde&&!fantome){let k=null;for(const n in P.effets)if(P.effets[n].t>(avant[n]||0)&&(!k||P.effets[n].t>P.effets[k].t))k=n;souffle.gronde(k)}}}}
 
 /* ================= Icônes : de petits dessins en pixels, 12 × 12 =================
    # couleur, + reflet, o ombre, . vide. Une ligne de 6 signes est une moitié : le dessin est symétrique.
@@ -7230,7 +7255,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='63926fbaa47b';let occupe=false;
+<script>(()=>{const V='3b2538e57717';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
