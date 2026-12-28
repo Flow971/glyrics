@@ -5895,9 +5895,9 @@ document.addEventListener('visibilitychange',()=>{if(!AC)return;horloge=-1;try{i
    Fichiers de site/bruits/, créés avec SelimFx et choisis par Flow. BRUITS : nom du fichier et nombre de versions (nom-1.mp3, nom-2.mp3…).
    Un son absent de la liste, ou pas encore chargé, laisse la place au son calculé de 10b-son.js : le jeu n'est jamais muet. */
 const BRUITS={'epee-chair':4,'epee-critique':4,'epee-vide':4,'coup-os':4,'arc-chair':4,'bete-petite-touchee':4,'bete-moyenne-touchee':4,'colosse-touche':4,'gardien-rugissement':3,
-  'magie-feu':3,'magie-foudre':2,'magie-glace':3,'magie-soin':2,'magie-niveau':3,'magie-ombre':2,'trait-glace':3,'aspiration-foudre':1,tonnerre:1,'tonnerre-final':1};
+  'magie-feu':3,'magie-foudre':2,'magie-glace':3,'magie-soin':2,'magie-niveau':3,'magie-ombre':2,'trait-glace':3,'aspiration-foudre':1,'aspiration-feu':1,'aspiration-glace':1,'aspiration-ombre':1,'aspiration-lumiere':1,'aspiration-terre':1,'tonnerre-fort':1,'tonnerre-fort-final':1,'tonnerre-faible':1,'tonnerre-faible-final':1};
 /* niveau de chaque famille, 1 par défaut */
-const FORCE_BRUIT={'epee-chair':.8,'epee-critique':.95,'epee-vide':.3,'coup-os':.6,'arc-chair':.75,'bete-petite-touchee':.38,'bete-moyenne-touchee':.4,'colosse-touche':.5,'gardien-rugissement':.6,'magie-feu':.75,'magie-foudre':.8,'magie-glace':.8,'magie-soin':.6,'magie-niveau':.9,'magie-ombre':.8,'trait-glace':.35,tonnerre:2.2,'tonnerre-final':1.6};
+const FORCE_BRUIT={'epee-chair':.8,'epee-critique':.95,'epee-vide':.3,'coup-os':.6,'arc-chair':.75,'bete-petite-touchee':.38,'bete-moyenne-touchee':.4,'colosse-touche':.5,'gardien-rugissement':.6,'magie-feu':.75,'magie-foudre':.8,'magie-glace':.8,'magie-soin':.6,'magie-niveau':.9,'magie-ombre':.8,'trait-glace':.35,'tonnerre-fort':2.2,'tonnerre-fort-final':1.6,'tonnerre-faible':1.25,'tonnerre-faible-final':1};
 /* le son du coup selon l'arme ; un bâton ou des poings écrasent, une lame tranche */
 const coupArme=(a,crit)=>a==='arc'?'arc-chair':a==='epee'||a==='dague'||a==='lourde'||a==='hache'&&(portes().arme||{}).arme!=='marteau'?(crit?'epee-critique':'epee-chair'):'coup-os';
 /* la plainte d'un monstre sans bruitage à son nom : la pierre craque, les autres crient selon leur taille ; [fichier, vitesse], moins vite = plus grave */
@@ -5934,7 +5934,8 @@ const bruits=(function(){const T={},der={},quand={};let couvre=0,plainte=0;
     voix(m,mort){if(mort){if(m.d.boss)return jouer('gardien-rugissement',1,.75);const [k,v]=plainteDe(m.d);plainte=performance.now()+420;return jouer(k,1.15,v*.8)}
       return jouer(nomFichier(m.d.name),.7)||!!m.d.boss&&jouer(...(([k,v])=>[k,1.2,v])(plainteDe(m.d)))},
     /* un talent qui a son bruitage fait taire ses sons calculés */
-    talent(id,m){const b=BRUIT_TALENT[id],f=BRUITS[b]?b:EMPRUNT[b];if(!f||!BRUITS[f]||!pret(f)||mute||!son.reg.sons)return;const S=SCENES[id],q=AU_COUP.has(b)&&S?S[2]:0,d=typeof q==='function'?q(m):q;couvre=performance.now()+d*1000+1500;if(ASPIRE[id]&&!fantome)return;if(d>.06)later(d-.03,()=>jouer(f));else jouer(f)},
+    talent(id,m){if(ASPIRE[id]&&!fantome&&pret(ASPIRE[id].coup)){couvre=performance.now()+Math.max(2,ASPIRE[id].final+.6)*1000;return}   // 10d-aspiration.js s'en charge
+      const b=BRUIT_TALENT[id],f=BRUITS[b]?b:EMPRUNT[b];if(!f||!BRUITS[f]||!pret(f)||mute||!son.reg.sons)return;const S=SCENES[id],q=AU_COUP.has(b)&&S?S[2]:0,d=typeof q==='function'?q(m):q;couvre=performance.now()+d*1000+1500;if(d>.06)later(d-.03,()=>jouer(f));else jouer(f)},
     couvert:()=>performance.now()<couvre,
     /* tout charger d'avance, un fichier à la fois, une fois le son autorisé */
     tick(){if(!AC||AC.state!=='running'||!son.reg.sons)return;for(const k in BRUITS)for(let i=1;i<=BRUITS[k];i++)if(!T[k+'-'+i]){charger(k+'-'+i);return}}}})();
@@ -5949,13 +5950,20 @@ for(const id in ATTAQUES){const f=ATTAQUES[id];ATTAQUES[id]=function(...a){bruit
    dans le grave jusqu'à l'arrêt ; un court silence ; puis le sort part avec son grand coup, et l'écran tremble légèrement tant qu'il explose.
    Deux choses montent ensemble : un son propre au sort, et tout le son du jeu (musique, combat) passé dans une réverbe inversée.
    Une ligne par sort dans ASPIRE. Dégâts, durées et images du sort ne changent pas.
-   son : la montée ; coup : le grand bruit (et coup-final pour l'explosion) ; part : délai entre la fin de l'incantation et la première explosion ;
+   son : la montée ; el : le bruitage de l'élément, joué avec l'impact ; coup : le grand bruit (et coup-final pour l'explosion) ; part : délai entre la fin de l'incantation et la première explosion ;
    bande : durée de l'arrêt de bande ; blanc : le silence, en secondes ; dure et force : le tremblement ; final : délai de la grande explosion qui suit l'impact, calée sur l'image (SCENES), s'il y en a une. */
-const ASPIRE={
-  orage:{son:'aspiration-foudre',coup:'tonnerre',part:.1,bande:.62,blanc:.24,dure:2,force:.34,final:.3}
-};
+/* choix de Flow : le tonnerre « fort » (sombre et grave) pour les gros sorts, le « faible » (brutal et court) pour les petits, avec un arrêt plus bref */
+const ASPIRE=(()=>{
+  const fort=(el,part,o)=>Object.assign({son:'aspiration-'+el,coup:'tonnerre-fort',part,bande:.62,blanc:.24,dure:2,force:.34,final:part+.2},o),
+    faible=(el,part,o)=>Object.assign({son:'aspiration-'+el,coup:'tonnerre-faible',part,bande:.34,blanc:.1,dure:.8,force:.18,final:part+.14},o);
+  const feu={el:'magie-feu'},glace={el:'magie-glace'},ombre={el:'magie-ombre'},soin={el:'magie-soin'};
+  return {
+    orage:fort('foudre',.1),blizzard:fort('glace',.1,glace),astres:fort('feu',.6,feu),brasier:fort('feu',.67,feu),aurore:fort('lumiere',.1,soin),jugement:fort('lumiere',.5,soin),verdict:fort('lumiere',.31,soin),
+    cortege:fort('ombre',.55,ombre),gravite:fort('ombre',.1,{el:'magie-ombre',final:5}),paume:fort('terre',.29),obus:fort('feu',.62,feu),affut:fort('foudre',.22),
+    foudre:faible('foudre',.3,{el:'magie-foudre'}),givre:faible('glace',.81,glace),pic:faible('terre',.1,{el:'colosse-touche'}),neant:faible('ombre',.3,ombre),prison:faible('ombre',.34,ombre),traitdame:faible('ombre',.27,ombre),ronde:faible('ombre',.82,ombre),lueur:faible('lumiere',.2,soin)
+  }})();
 const aspiration=(function(){
-  const FILTRE=5.5;let src=null,g=null,fin=0,id=null,muetT=0,bandeT=0,secT=0,sec=null;const bouts={};
+  const FILTRE=5.5;let src=null,g=null,fin=0,id=null,muetT=0,bandeT=0,parti=null,duree=1,secT=0,sec=null;const bouts={};
   /* le mp3 ajoute un blanc à la fin : on cherche où le son s'arrête vraiment */
   function bout(nom,b){if(bouts[nom])return bouts[nom];const d=b.getChannelData(0);let i=d.length-1;while(i>0&&Math.abs(d[i])<.08)i--;return bouts[nom]=i/b.sampleRate}
   /* --- le filtre : une réverbe à l'envers. Chaque son qui y entre enfle au lieu de s'éteindre, puis tout s'arrête au même instant ---
@@ -5975,23 +5983,28 @@ const aspiration=(function(){
   function relancer(B,t){const p=B.bande.delayTime,q=B.ctx.currentTime;p.cancelScheduledValues(0);if(t)p.setTargetAtTime(0,q,t);else p.setValueAtTime(0,q)}
   function ouvrir(B,doux){id=null;muetT=0;const f=bandeT;bandeT=0;if(!B)return;relancer(B,doux&&f?.04:0);vanne(B.porte,1,doux?.05:.002);vanne(B.scene,1,doux?.1:.002);vanne(B.fond,1,doux?.3:1.6)}
   return {
-    tick(){const B=son.vannes(),c=P.inc;
+    tick(){const B=son.vannes(),c=parti||P.inc&&{id:P.inc.id,d:P.inc.d,r:P.inc.d-P.inc.t+(ASPIRE[P.inc.id]||{part:0}).part};   // r : temps de jeu jusqu'à l'impact
+      if(P.inc&&!parti)duree=P.inc.d;
       if(!B||!B.asp){id=null;muetT=0;return}
       if(muetT){if(performance.now()-muetT>900){taire(.03);ouvrir(B,true)}return}   // sécurité : jamais plus d'une seconde sans son
-      if(!c||!ASPIRE[c.id]||paused&&!distant||!son.reg.sons){if(id){taire(.06);ouvrir(B,true)}return}
-      const A=ASPIRE[c.id],blanc=Math.min(A.blanc,c.d*.35),T=Math.min(A.bande,c.d*.4),total=Math.max(.01,c.d+A.part-blanc-T),reste=c.d-c.t+A.part-blanc,t=B.ctx.currentTime;
+      if(!c||!ASPIRE[c.id]||P.dead||paused&&!distant||!son.reg.sons){if(id){taire(.06);ouvrir(B,true)}return}
+      const A=ASPIRE[c.id],blanc=Math.min(A.blanc,c.d*.35),T=Math.min(A.bande,c.d*.4),total=Math.max(.01,c.d+A.part-blanc-T),reste=c.r-blanc,t=B.ctx.currentTime;
       if(reste<=.012){id=c.id;vanne(B.porte,0,.008);taire(.01);vanne(B.fond,0,.006);vanne(B.scene,0,.006);bandeT=0;muetT=performance.now();return}
       /* un coup reçu fait reculer l'incantation : la montée recule avec elle */
       const cime=reste-T*.5;   // la montée culmine pendant que la bande ralentit : on n'en entend que la moitié, étirée
       if(!bandeT&&(id!==c.id||!src||Math.abs(fin-t-cime)>.09)){id=c.id;monter(B,A,cime)}
       if(!bandeT&&reste<=T){bandeT=performance.now();freiner(B,reste)}
       const k=Math.min(1,1-(reste-T)/total);vanne(B.fond,1-.94*Math.min(1,k*1.25),.05);vanne(B.scene,1-.8*k,.05);if(filtre)vanne(filtre.o,FILTRE*k*k,.03)},
+    /* l'incantation est finie, le sort est parti : il reste son trajet jusqu'à l'impact */
+    lancer(k){if(id===k)parti={id:k,d:duree,r:ASPIRE[k].part}},
     /* la première explosion : le son revient d'un coup, la musique plus lentement */
-    partir(k){const A=ASPIRE[k];secT=A.dure;sec=A;const B=son.vannes();if(!B||!B.asp)return;taire(.004);ouvrir(B);bruits.jouer(A.coup,1,1,true)},
+    partir(k){const A=ASPIRE[k];parti=null;secT=A.dure;sec=A;const B=son.vannes();if(!B||!B.asp)return;taire(.004);ouvrir(B);bruits.jouer(A.coup,1,1,true);if(A.el)bruits.jouer(A.el,1.3)},
+    /* la grande explosion relance le tremblement si elle vient tard (Puits de gravité) */
+    prolonger(k){if(secT<=0){sec=ASPIRE[k];secT=sec.dure}},
     /* léger et continu : il remplace les grandes secousses de ce sort */
-    trembler(dt){if(secT<=0)return;secT-=dt;kick=Math.min(kick,.06);shake=sec.force*Math.min(1,Math.max(0,secT)/(sec.dure*.6))},
+    trembler(dt){if(parti&&(parti.r-=dt)<-.5)parti=null;if(secT<=0)return;secT-=dt;kick=Math.min(kick,.06);shake=sec.force*Math.min(1,Math.max(0,secT)/(sec.dure*.6))},
     etat:()=>({id,silence:!!muetT,bande:!!bandeT,monte:!!src,tremble:secT})}})();
-for(const id in ASPIRE){const f=ATTAQUES[id];ATTAQUES[id]=function(...a){if(!fantome){const A=ASPIRE[id];later(A.part-.01,()=>aspiration.partir(id));if(A.final)later(A.final,()=>bruits.jouer(A.coup+'-final',1,1,true))}return f.apply(this,a)}}
+for(const id in ASPIRE){const f=ATTAQUES[id];ATTAQUES[id]=function(...a){if(!fantome){const A=ASPIRE[id];aspiration.lancer(id);later(A.part-.01,()=>aspiration.partir(id));later(A.final,()=>{bruits.jouer(A.coup+'-final',1,1,true);aspiration.prolonger(id)})}return f.apply(this,a)}}
 
 /* ================= Icônes : de petits dessins en pixels, 12 × 12 =================
    # couleur, + reflet, o ombre, . vide. Une ligne de 6 signes est une moitié : le dessin est symétrique.
@@ -7189,7 +7202,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='133cd0ac44cf';let occupe=false;
+<script>(()=>{const V='0da0423bd28f';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
