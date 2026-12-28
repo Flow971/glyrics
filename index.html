@@ -68,13 +68,13 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 @media (hover:hover){#side button:hover,#pad button:hover,#card button:hover:not(:disabled),#debut button:hover{filter:brightness(1.18)}}
 #side .pts{color:var(--amber)} #side em,.onglets em{position:absolute;top:-6px;right:-4px;min-width:18px;padding:0 4px;font-style:normal;font-size:14px;line-height:18px;color:#1b1f18;background:var(--os);box-shadow:var(--cadre)}
 /* quête en cours, sous les jauges : un appui ouvre le panneau des quêtes */
-#suivi{position:absolute;left:calc(14px + var(--sl,0px));top:calc(92px + var(--st,0px));min-width:150px;max-width:min(40%,250px);min-height:44px;padding:4px 10px 5px;border:0;text-align:left;color:var(--ink);background:var(--fond);box-shadow:var(--cadre),inset 4px 0 0 var(--amber);font-size:16px;line-height:1.1;zoom:var(--ui,1)}
+#suivi{position:absolute;left:calc(14px + var(--sl,0px));top:calc(101px + var(--st,0px));min-width:150px;max-width:min(40%,250px);min-height:44px;padding:4px 10px 5px;border:0;text-align:left;color:var(--ink);background:var(--fond);box-shadow:var(--cadre),inset 4px 0 0 var(--amber);font-size:16px;line-height:1.1;zoom:var(--ui,1)}
 #suivi[hidden]{display:none} #suivi b{display:block;color:var(--amber);padding-left:4px} #suivi span{padding-left:4px;color:var(--dim)} #suivi i{font-style:normal;color:var(--ink)}
-#stage.quete:not(.enSalle) #log{top:calc(143px + var(--st,0px))} #stage.enSalle #suivi{display:none}
+#stage.quete:not(.enSalle) #log{top:calc(152px + var(--st,0px))} #stage.enSalle #suivi{display:none}
 .detail em,.li em{font-style:normal;color:var(--dim)}
 .avance{display:block;height:8px;margin:6px 0;background:var(--noir);box-shadow:inset 0 0 0 1px var(--line)} .avance i{display:block;height:100%;background:var(--amber)} .gain{color:var(--amber)!important} .detail .d p{margin:4px 0}
 #log div{width:fit-content;max-width:100%;padding:1px 7px;background:rgba(12,14,10,.6)}
-#log{position:absolute;left:calc(16px + var(--sl,0px));top:calc(92px + var(--st,0px));width:min(40%,280px);opacity:.9;pointer-events:none;display:flex;flex-direction:column;gap:2px;font-size:16px;line-height:1.15;white-space:normal;text-shadow:1px 1px 0 #000}
+#log{position:absolute;left:calc(16px + var(--sl,0px));top:calc(101px + var(--st,0px));width:min(40%,280px);opacity:.9;pointer-events:none;display:flex;flex-direction:column;gap:2px;font-size:16px;line-height:1.15;white-space:normal;text-shadow:1px 1px 0 #000}
 #log div{color:var(--dim)} #log div:last-child{color:var(--ink)}
 #pad button{position:absolute;padding:0;border:0;color:var(--col,var(--os));background:var(--touche);box-shadow:var(--cadre),var(--relief);font-size:16px}
 #pad .px{width:50%;height:50%;margin:0 auto} #pad .sk .px{position:relative;top:-4px}
@@ -177,10 +177,10 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 #ange.bas{top:auto;bottom:calc(10px + var(--sb,0px));max-width:min(38%,340px)}
 
 /* le groupe, à plusieurs */
-#groupe{position:absolute;left:calc(16px + var(--sl,0px));top:calc(90px + var(--st,0px));width:128px;display:flex;flex-direction:column;gap:4px}
+#groupe{position:absolute;left:calc(16px + var(--sl,0px));top:calc(99px + var(--st,0px));width:128px;display:flex;flex-direction:column;gap:4px}
 #groupe button{position:relative;height:32px;padding:0 8px 5px;text-align:left;font-size:14px;color:var(--ink);background:var(--fond);border:1px solid var(--line);overflow:hidden;white-space:nowrap}
 #groupe i{position:absolute;left:0;bottom:0;height:4px;background:var(--leaf)} #groupe .on{border-color:var(--amber);color:var(--amber)} #groupe .mort{opacity:.5}
-#stage.enSalle #log{top:calc(94px + var(--n,1)*36px + var(--st,0px))}
+#stage.enSalle #log{top:calc(103px + var(--n,1)*36px + var(--st,0px))}
 #card .code{font-size:42px;letter-spacing:.3em;text-align:center;color:var(--amber);margin:6px 0 12px;user-select:text;-webkit-user-select:text}
 
 /* écran plus grand qu'un téléphone : l'interface grossit d'autant */
@@ -234,7 +234,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
       <div class="jauge" id="hp"><u></u><i></i><span></span></div>
       <div class="jauge" id="sp"><i></i><span></span></div>
       <div class="jauge fine" id="xp"><i></i><span></span></div>
-      <div class="jauge fine" id="jx"><i></i><span></span></div>
+      <div class="jauge" id="jx"><i></i><span></span></div>
     </div>
   </header>
   <div id="side">
@@ -6044,7 +6044,7 @@ function hud(){
   dirtyHud=false;const f=P.jl>=JOB_MAX(P.job);
   ecrire($('blason'),dessin(icoClasse(P.job)));{const n=$('niv');if(n.textContent!==''+P.lvl){n.textContent=P.lvl;n.classList.remove('saute');void n.offsetWidth;n.classList.add('saute')}}
   ecrire($('who'),'<b>'+(P.dieu?'God mode':P.essai?'Essai':P.perso&&P.perso.nom?P.perso.nom.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'):nomClasse(P.job))+'</b><span>'+dessin('piece')+P.zen+'</span>');
-  remplir('hp',P.hp,maxHp(),Math.ceil(P.hp)+' / '+maxHp());remplir('sp',P.sp,maxSp(),Math.floor(P.sp)+' / '+maxSp());remplir('xp',P.xp,need(P.lvl),'');remplir('jx',f?1:P.jx,f?1:needJob(P.jl),'');$('hp').classList.toggle('bas',P.hp<maxHp()*.3&&!P.dead);
+  remplir('hp',P.hp,maxHp(),Math.ceil(P.hp)+' / '+maxHp());remplir('sp',P.sp,maxSp(),Math.floor(P.sp)+' / '+maxSp());remplir('xp',P.xp,need(P.lvl),'');remplir('jx',f?1:P.jx,f?1:needJob(P.jl),'Métier '+P.jl+(f?' (max)':''));$('hp').classList.toggle('bas',P.hp<maxHp()*.3&&!P.dead);
   for(let i=0;i<4;i++){const id=P.barre[i],b=$('bS'+i);if(!id){b.className='sk vide';b.style.removeProperty('--cd');ecrire(b,'<b>+</b>');b.dataset.t='';b.setAttribute('aria-label','Bouton libre : choisir un talent');continue}
     const c=COMP[id],cd=P.cds[id]||0,k=clamp(cd/cdDe(id),0,1),sec=P.sp<pmDe(id),pret=b.dataset.t==='1'&&cd<=0,tape=b.classList.contains('tape');b.dataset.t=cd>0?'1':'';
     if(pret)b.dataset.p=performance.now();
@@ -7134,7 +7134,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='b5519437f571';let occupe=false;
+<script>(()=>{const V='7d2bbc36ee0d';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
