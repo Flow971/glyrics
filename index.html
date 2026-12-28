@@ -1175,7 +1175,8 @@ const elMob=m=>m.gel>0?'eau':m.d.el;
 const objet=id=>P.objets[id]||(P.objets[id]={r:0,c:[]}),amelio=id=>P.objets[id]?P.objets[id].r:0,cartes=id=>P.objets[id]?P.objets[id].c:[];
 const fentes=id=>{const q=EQUIP[id];return q.f!==undefined?q.f:q.empl==='arme'?(q.nw===1?3:q.nw<4?2:1):q.empl==='milieu'||q.empl==='bouche'?0:1};
 const forgeable=id=>['arme','armure','tete','bouclier','cape','pieds'].includes(EQUIP[id].empl);
-const parPlus=[0,2,3,5,7],defPlus=r=>{let s=0;for(let i=0;i<r;i++)s+=Math.floor((4+i)/4);return s};
+/* parPlus : attaque ou magie gagnée à chaque amélioration, selon le rang de l'arme (le double de Ragnarok, choix de Flow) */
+const parPlus=[0,4,6,10,14],defPlus=r=>{let s=0;for(let i=0;i<r;i++)s+=Math.floor((4+i)/4);return s};
 const nomPiece=id=>(amelio(id)?'+'+amelio(id)+' ':'')+EQUIP[id].nom;
 const portees=()=>{const L=[];for(const k in P.eq)if(P.eq[k])L.push(P.eq[k]);return L},cartesPortees=()=>portees().flatMap(cartes).map(c=>ITEMS[c]);
 const vaCarte=(c,id)=>{const e=ITEMS[c].empl;return e===EQUIP[id].empl&&cartes(id).length<fentes(id)};
@@ -1186,6 +1187,10 @@ const rang=id=>EQUIP[id].empl==='arme'?EQUIP[id].nw:0,minerai=id=>rang(id)?'fer'
 function forger(id,h){if(!forgeable(id)||!P.inv.includes(id)||amelio(id)>=10)return null;const g=rang(id),m=minerai(id);if((P.mats[m]||0)<1||P.zen<FRAIS[g])return null;P.mats[m]--;P.zen-=FRAIS[g];const o=objet(id);
   if((h===undefined?Math.random():h)<CHANCE[g][o.r]+nc('maitre')*.01){o.r++;return 'ok'}
   P.inv.splice(P.inv.indexOf(id),1);delete P.objets[id];for(const k in P.eq)if(P.eq[k]===id)P.eq[k]=null;return 'casse'}
+/* ce que change une amélioration de plus : [nom, avant, après] sur le héros si la pièce est portée, sinon sur la pièce seule */
+function gainForge(id){const arme=EQUIP[id].empl==='arme',nom=arme?(EQUIP[id].b.mag?'Magie':'Attaque'):'Défense',r=amelio(id);
+  if(!portees().includes(id)){const f=n=>arme?(EQUIP[id].b.mag||EQUIP[id].b.atk||0)+n*parPlus[rang(id)]:(EQUIP[id].b.def||0)+defPlus(n);return [nom,f(r),f(r+1)]}
+  const v=()=>arme?Math.round(baseDmg()):defense(),o=objet(id),a=v();o.r++;const b=v();o.r--;return [arme?(mage()?'Magie':'Attaque'):nom,a,b]}
 /* --- valeurs du héros --- */
 const carre=(v,n)=>Math.floor(v/n)**2;
 const forceStat=()=>{const F=stat('FOR'),D=stat('DEX'),c=Math.floor(stat('CHA')/5);return metier()==='Archer'||metier()==='Tirepoudre'?D+carre(D,10)+Math.floor(F/5)+c:F+carre(F,10)+Math.floor(D/5)+c};
@@ -6077,11 +6082,12 @@ const ditPiece=i=>{const q=EQUIP[i],r=amelio(i),f=fentes(i);return ditBonus(q.b)
 /* cartes de la pièce portée, et celles du sac qui peuvent y entrer */
 function ficheCartes(id){if(!id)return '';let h='';for(const c of cartes(id))h+='<p class="nomcase">▪ '+ITEMS[c].name+' : '+ITEMS[c].fx+'</p>';
   for(const c of new Set(P.cards.filter(c=>vaCarte(c,id))))h+='<button class="ten" data-act="carte:'+c+'"><span class="k">'+dessin('carte','#ffe08a')+'</span><b>Insérer '+ITEMS[c].name+'</b><small>'+ITEMS[c].fx+'. Définitif.</small></button>';return h}
-/* forgeron : améliorer jusqu'à +10 */
+/* forgeron : améliorer jusqu'à +10 ; ditGain montre la valeur avant et après */
+const ditGain=g=>g[0]+' '+g[1]+' → <b style="color:#8dffb0">'+g[2]+'</b>';
 function ficheForge(){let h='<h2>FORGERON</h2><p>'+(P.forgeDit||'Une pièce améliorée est plus forte. Après le seuil sûr, elle peut casser, avec ses cartes.')+'</p><div class="tot"><span>Fer stellaire <b>'+(P.mats.fer||0)+'</b></span><span>Écaille de lune <b>'+(P.mats.ecaille||0)+'</b></span><span>$ <b>'+P.zen+'</b></span></div><div class="cols">';
   for(const m of ['fer','ecaille'])h+=li(icoObjet(m),ITEMS[m].col,ITEMS[m].name,m==='fer'?'Pour les armes':'Pour le reste','<button class="go" data-act="minerai:'+m+'"'+(P.zen<150?' disabled':'')+'>150 $</button>');
   const po=portees();for(const id of P.inv.filter(forgeable).sort((a,b)=>po.includes(b)-po.includes(a))){const r=amelio(id),g=rang(id),m=minerai(id),k=Math.min(1,CHANCE[g][r]+nc('maitre')*.01);
-    h+=r>=10?li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id),'Au maximum'):li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id)+(po.includes(id)?' · porté':''),(k<1?Math.round(k*100)+' % de réussite, sinon elle casse':'Réussite sûre')+' · 1 '+ITEMS[m].name+', '+FRAIS[g]+' $','<button class="go" data-act="forger:'+id+'"'+((P.mats[m]||0)<1||P.zen<FRAIS[g]?' disabled':'')+'>+'+(r+1)+'</button>')}
+    h+=r>=10?li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id),'Au maximum'):li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id)+(po.includes(id)?' · porté':''),ditGain(gainForge(id))+' · '+(k<1?Math.round(k*100)+' % de réussite, sinon elle casse':'Réussite sûre')+' · 1 '+ITEMS[m].name+', '+FRAIS[g]+' $','<button class="go" data-act="forger:'+id+'"'+((P.mats[m]||0)<1||P.zen<FRAIS[g]?' disabled':'')+'>+'+(r+1)+'</button>')}
   return h+'</div>'}
 const prixDe=n=>Math.round(n*(1-nc('marge')*.02)),vendu=n=>Math.round(n*(1+nc('marge')*.02));
 const couleur=v=>v.verre||v.bandeau||v.masque||v.foulard||v.barbe||v.pendentif||v.brassard||v.ailes||v.capuche||v.c1||v.lueur||'#e8d27a';
@@ -6183,7 +6189,7 @@ $('sheet').addEventListener('click',e=>{
   else if(a.startsWith('st:')){if(monterStat(a.slice(3)))sfx(780,.07,'sine',.03,1040);openSheet('stats')}
   else if(a.startsWith('carte:')){const c=a.slice(6);if(inserer(c,P.eq[choix])){sfx(880,.3,'sine',.05,1760);say('<b style="color:#ffe08a">'+ITEMS[c].name+'</b> insérée dans '+nomPiece(P.eq[choix])+'.')}openSheet('equip')}
   else if(a.startsWith('minerai:')){if(P.zen>=150){P.zen-=150;P.mats[a.slice(8)]=(P.mats[a.slice(8)]||0)+1;sfx(660,.08,'square',.03)}openSheet('forge')}
-  else if(a.startsWith('forger:')){const id=a.slice(7),n=EQUIP[id].nom,r=forger(id);if(r==='ok'){fait('forge',amelio(id));P.forgeDit='<b style="color:#8dffb0">Réussi : '+nomPiece(id)+'.</b>';sfx(520,.12,'square',.05,1040);later(.1,()=>sfx(1040,.2,'triangle',.05));spray('spark',26,FORGE.x+.9,1,FORGE.y+1.25,['#ffe08a','#8dffb0'],{v:3.5,up:5,s:.14,life:.9})}else if(r){P.forgeDit='<b style="color:#ff5d5d">'+n+' s\'est brisé.</b>';sfx(180,.5,'sawtooth',.06,40);buzz(120);dress();spray('chip',22,FORGE.x+.9,1,FORGE.y+1.25,['#a9ae98','#5b6551'],{v:4,up:4,s:.14,life:1})}openSheet('forge');P.forgeDit=''}
+  else if(a.startsWith('forger:')){const id=a.slice(7),n=EQUIP[id].nom,g=P.inv.includes(id)?gainForge(id):null,r=forger(id);if(r==='ok'){fait('forge',amelio(id));P.forgeDit='<b style="color:#8dffb0">Réussi : '+nomPiece(id)+'.</b> '+ditGain(g)+'.';sfx(520,.12,'square',.05,1040);later(.1,()=>sfx(1040,.2,'triangle',.05));spray('spark',26,FORGE.x+.9,1,FORGE.y+1.25,['#ffe08a','#8dffb0'],{v:3.5,up:5,s:.14,life:.9})}else if(r){P.forgeDit='<b style="color:#ff5d5d">'+n+' s\'est brisé.</b>';sfx(180,.5,'sawtooth',.06,40);buzz(120);dress();spray('chip',22,FORGE.x+.9,1,FORGE.y+1.25,['#a9ae98','#5b6551'],{v:4,up:4,s:.14,life:1})}openSheet('forge');P.forgeDit=''}
   else if(a==='repartir'){repartir();sfx(780,.12,'sine',.04,1560);openSheet('stats')}
   else if(a==='apparence'){if(!P.perso)P.perso=Object.assign(hasardPerso(),{nom:'',sexe:0,visage:'rien',coupe:LOOKS[P.job].coupe});dress();openSheet('creation')}
   else if(a==='zero'){if(!aZero){aZero=true;openSheet('reglages');return}aZero=false;closeSheet();nouvelle();return}
@@ -6690,7 +6696,7 @@ const METIERS={
   chapeaux:()=>'<h3>Chapeaux et capes</h3><p>Ta bourse : '+P.zen+' $.</p><div class="cols">'+Object.values(EQUIP).filter(q=>q.cout).map(q=>P.inv.includes(q.id)?li(icoPiece(q),couleur(q.v),q.nom,'Dans ton sac'):li(icoPiece(q),couleur(q.v),q.nom,ditBonus(q.b),bt('v:chapeau:'+q.id,q.cout+' $',P.zen<q.cout))).join('')+'</div>',
   tirage(){const C=[...new Set(P.cards)].filter(k=>ITEMS[k]&&!ITEMS[k].eq);tirage=tirage.filter((k,i)=>tirage.slice(0,i+1).filter(q=>q===k).length<=P.cards.filter(q=>q===k).length);
     return '<h3>Trois cartes contre une</h3><p>Choisis trois cartes non insérées. Le tirage coûte 200 $, et tu reçois une autre carte de monstre au hasard.</p>'+(C.length?'<div class="cases sac">'+C.map(k=>{const n=P.cards.filter(q=>q===k).length,m=tirage.filter(q=>q===k).length;return '<button class="case'+(m?' on':'')+'" data-act="v:carte:'+k+'" aria-label="'+ITEMS[k].name+'">'+dessin(icoObjet(k),ITEMS[k].col)+'<s>'+m+' / '+n+'</s></button>'}).join('')+'</div>'+bt('v:tirer','Tirer une carte',tirage.length!==3||P.zen<200):'<p>Tu n\'as aucune carte libre pour l\'instant.</p>')},
-  froid(){const L=P.inv.filter(id=>forgeable(id)&&amelio(id)<10&&(rang(id)||EQUIP[id].empl)).sort((a,b)=>portees().includes(b)-portees().includes(a)||amelio(b)-amelio(a)).slice(0,14);return '<h3>Améliorer sans casser</h3><p>Si le coup rate, la pièce reste comme elle est. Fer stellaire : '+(P.mats.fer||0)+'. Écaille de lune : '+(P.mats.ecaille||0)+'. Bourse : '+P.zen+' $.</p><div class="cols">'+L.map(id=>li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id),Math.round(CHANCE[rang(id)][amelio(id)]*100)+' % de chance · 2 '+ITEMS[minerai(id)].name,bt('v:froid:'+id,fraisFroid(id)+' $',!peutFroid(id)))).join('')+'</div>'}};
+  froid(){const L=P.inv.filter(id=>forgeable(id)&&amelio(id)<10&&(rang(id)||EQUIP[id].empl)).sort((a,b)=>portees().includes(b)-portees().includes(a)||amelio(b)-amelio(a)).slice(0,14);return '<h3>Améliorer sans casser</h3><p>Si le coup rate, la pièce reste comme elle est. Fer stellaire : '+(P.mats.fer||0)+'. Écaille de lune : '+(P.mats.ecaille||0)+'. Bourse : '+P.zen+' $.</p><div class="cols">'+L.map(id=>li(icoPiece(EQUIP[id]),couleur(EQUIP[id].v),nomPiece(id)+(portees().includes(id)?' · porté':''),ditGain(gainForge(id))+' · '+Math.round(CHANCE[rang(id)][amelio(id)]*100)+' % de chance · 2 '+ITEMS[minerai(id)].name,bt('v:froid:'+id,fraisFroid(id)+' $',!peutFroid(id)))).join('')+'</div>'}};
 function ficheGens(){const n=P.pnj&&P.pnj.g;if(!n)return '';let h='<h2>'+n.nom.toUpperCase()+(n.role?' · '+n.role:'')+'</h2><p class="parole">'+(P.reponse||n.dit)+'</p>';
   if(!P.essai){for(const id of enCoursDe(n.id)){const q=AIDES[id],b=butDemande(q),f=faitDemande(id),ok=payable(id,n.id);h+='<div class="detail"><span class="d"><b>'+q.nom+'</b>'+(ok?'':barreQ(f,b))+'<small>'+ditDemande(q)+(b>1?' · '+f+' / '+b:'')+'</small><small class="gain">'+gainDemande(q)+'</small></span>'+(ok?bt('v:rendre:'+id,'Terminer'):'')+'</div>'}
     for(const id of offresDe(n.id)){const q=AIDES[id],ok=P.lvl>=q.niv-3;h+='<div class="detail"><span class="d"><b>'+q.nom+'</b> <em>niveau '+q.niv+'</em><p>'+(ok?q.offre:'Reviens me voir au niveau '+(q.niv-3)+'.')+'</p>'+(ok?'<small>'+ditDemande(q)+(butDemande(q)>1?' × '+butDemande(q):'')+'</small><small class="gain">'+gainDemande(q)+'</small>':'')+'</span>'+(ok?bt('v:accepter:'+id,'Accepter'):'')+'</div>'}}
@@ -6706,7 +6712,7 @@ function agirVille(s){const [a,o]=s.split(/:(.*)/),dit=t=>{P.reponse=t},n=P.pnj&
   else if(a==='chapeau'){const q=EQUIP[o];if(q&&q.cout&&P.zen>=q.cout&&!P.inv.includes(o)){P.zen-=q.cout;P.inv.push(o);dit(q.nom+'. Ça te va mieux qu\'à la vitrine. Porte-le depuis Équip.');sfx(990,.1,'sine',.04,1320)}}
   else if(a==='carte'){const m=tirage.filter(k=>k===o).length,t=P.cards.filter(k=>k===o).length;if(m<t&&tirage.length<3)tirage.push(o);else tirage=tirage.filter(k=>k!==o);sfx(620,.05,'triangle',.03)}
   else if(a==='tirer'){const c=tirerCarte(tirage);if(c){tirage=[];dit('Je retourne... '+ITEMS[c].name+' : '+ITEMS[c].fx+'.');sfx(1320,.2,'sine',.05,1760);buzz(60)}}
-  else if(a==='froid'){const r=forgerFroid(o);if(r==='ok'){fait('forge',amelio(o));dit('Réussi : '+nomPiece(o)+'.');sfx(520,.12,'square',.05,1040)}else if(r){dit('Raté, mais rien n\'est cassé. On recommence quand tu veux.');sfx(200,.3,'triangle',.05,120)}}
+  else if(a==='froid'){const g=P.inv.includes(o)?gainForge(o):null,r=forgerFroid(o);if(r==='ok'){fait('forge',amelio(o));dit('Réussi : '+nomPiece(o)+'. '+ditGain(g)+'.');sfx(520,.12,'square',.05,1040)}else if(r){dit('Raté, mais rien n\'est cassé. On recommence quand tu veux.');sfx(200,.3,'triangle',.05,120)}}
   dirtyHud=true;save();openSheet('gens')}
 
 /* ================= Les familiers : à l'écran =================
@@ -7134,7 +7140,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='7d2bbc36ee0d';let occupe=false;
+<script>(()=>{const V='040dfa894013';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
