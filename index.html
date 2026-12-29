@@ -60,13 +60,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #niv.saute{animation:saute .7s cubic-bezier(.2,.8,.2,1)} @keyframes saute{0%{transform:none}35%{transform:scale(1.5);color:var(--acc)}100%{transform:none}}
 #fiche{width:188px;height:86px;margin-left:5px;padding:6px 9px 7px;background:var(--fond);box-shadow:var(--bord)}
 #who{display:flex;justify-content:space-between;gap:8px;font-size:14px;line-height:16px;white-space:nowrap} #who b{overflow:hidden;text-overflow:ellipsis} #who span{display:flex;align-items:center;gap:4px;color:var(--dim)} #who .ico{width:12px;height:12px}
-/* une jauge : des signes serrés qui se vident, comme la lune du monde ; un curseur blanc marque la valeur */
+/* une jauge : une barre nette et pleine, sans lettres dedans (demande de Flow) */
 .jauge{position:relative;height:15px;margin:4px 66px 0 0;background:rgba(214,224,255,.09)}
-.jauge i,.jauge u{position:absolute;left:0;top:0;bottom:0;overflow:hidden;transition:width .3s cubic-bezier(.2,.8,.3,1)} .jauge i{background:var(--v);border-right:2px solid var(--c)} .jauge u{background:rgba(255,255,255,.5);transition:width .7s .25s ease-in}
-.jauge i::before{content:'8053c80s6o93e5a08#53c0z8605s3c98o06e53a80c#65s08o3c9e';position:absolute;left:1px;top:0;font:700 13px/15px var(--mono);letter-spacing:-.8px;white-space:nowrap;color:var(--c);font-style:normal;opacity:.8}
+.jauge i,.jauge u{position:absolute;left:0;top:0;bottom:0;overflow:hidden;transition:width .3s cubic-bezier(.2,.8,.3,1)} .jauge i{background:var(--c)} .jauge u{background:rgba(255,255,255,.5);transition:width .7s .25s ease-in}
 .jauge span{z-index:1;position:absolute;right:-66px;top:0;bottom:0;padding-left:6px;white-space:nowrap;font-size:12px;font-weight:700;line-height:15px;color:#fff}
-.jauge.fine{height:3px;margin-right:0} .jauge.fine i::before,.jauge.fine span{display:none} .jauge.fine i{background:var(--c);border:0}
-#hp{--c:var(--sang);--v:#5e1820} #sp{--c:var(--cyan);--v:#27405f} #xp{--c:var(--ink)} #jx{--c:#8790a4;--v:#232833;height:14px} #jx i::before{opacity:.4;line-height:14px} #jx span{background:#0b0d13;line-height:14px;font-weight:500;font-size:11px;color:var(--dim)}
+.jauge.fine{height:3px;margin-right:0} .jauge.fine span{display:none} 
+#hp{--c:var(--sang)} #sp{--c:var(--cyan)} #xp{--c:var(--ink)} #jx{--c:#4a5162;height:14px} #jx span{background:#0b0d13;line-height:14px;font-weight:500;font-size:11px;color:var(--dim)}
 #hp.bas{animation:coeur 1.1s ease-in-out infinite} @keyframes coeur{50%{box-shadow:0 0 0 2px rgba(255,67,80,.6)}}
 /* Panneaux en haut, entre les jauges et la mini-carte : jamais sous les boutons d'attaque, quelle que soit la hauteur de l'écran. */
 #side{position:absolute;top:calc(8px + var(--st,0px));right:calc(98px + var(--sr,0px));display:flex;gap:4px}
@@ -393,6 +392,9 @@ const DUR={
   /* les grands gardiens de 50 à 99, à deux ou trois colères */
   grand:{colere:[6.2,5,4],force:1.7},
   xp:[1,1.9],metier:1.5,                 // expérience demandée par niveau, au début puis à partir du niveau 12
+  /* les PM : en combat (un coup donné ou reçu depuis moins de delai secondes), l'INT rend combat fois moins ; au repos, tout revient repos fois plus vite.
+     cout : ce que paient les classes de magie, au niveau 25 puis au niveau 99. moisson : PM rendus par monstre et par niveau du talent */
+  pm:{combat:.3,repos:2,delai:5,cout:[1,1.9],moisson:1},
   mort:.05,mortNiv:5,                    // part du niveau perdue à la mort, à partir du niveau 5, jamais un niveau entier
   /* hordes : au niveau 1, puis à partir du niveau 9. nombre de monstres par carte, taille d'une bande ; puis pour chaque monstre ordinaire :
      vie, attaque, expérience, butin. Les gardiens et les boss ne changent pas. cadence : le héros frappe plus vite (gardien : leur vie en plus, pour qu'ils tiennent autant) */
@@ -797,7 +799,7 @@ const DONJONS=['noyees','ambrees','glacier','envers'];
 let P={x:SPAWN[0],y:SPAWN[1],rx:SPAWN[0],ry:SPAWN[1],lvl:1,xp:0,pts:48,job:'Novice',haut:false,voie:null,epreuve:null,
   st:{FOR:1,AGI:1,VIT:1,INT:1,DEX:1,CHA:1},jl:1,jx:0,acquis:0,objets:{},inc:null,hp:1,sp:1,pot:3,zen:0,mats:{},cards:[],eq:{},inv:[],comp:{},barre:[null,null,null,null],cds:{},effets:{},
   vx:0,vz:0,libre:false,tenu:false,roule:0,rouleA:0,lx:-1,ly:-1,
-  path:null,target:null,pend:false,moveT:0,atkT:0,repT:0,hurtT:9,dead:0,flash:0,face:0,swing:0,swingD:.3,swingBig:false,walk:0,mv:0,cheer:0,hurtA:0,ripT:0};
+  path:null,target:null,pend:false,moveT:0,atkT:0,repT:0,hurtT:9,frappeT:9,dead:0,flash:0,face:0,swing:0,swingD:.3,swingBig:false,walk:0,mv:0,cheer:0,hurtA:0,ripT:0};
 const mobs=[],drops=[],floats=[],parts=[],logs=[],ripples=[];
 let ward=false,marker=null,shake=0,paused=false,dirtyHud=true,joy=null,AC=null,mute=false,dprCap=3,dayK=.6;
 const perf={on:false,n:0,sum:0,max:0,fps:0,worst:0};             // mesure de fluidité, sur une seconde
@@ -1069,7 +1071,7 @@ const COMP={
   orage:{nom:'Colère du ciel',signe:'ϟ',classe:'Tempestaire',type:'a',max:10,mag:true,el:'vent',portee:7,inc:n=>2.2+n*.1,req:{foudre:5},pm:n=>38+n*4,cd:()=>8,val:n=>.6+n*.17,dit:n=>'4 décharges sur 3 cases à '+pc(.6+n*.17)},
   astres:{nom:'Chute d\'astres',signe:'☄',classe:'Tempestaire',type:'a',max:10,mag:true,el:'feu',portee:7,inc:n=>2.4+n*.1,req:{brasier:5},pm:n=>36+n*4,cd:()=>9,val:()=>1.6,nb:n=>2+Math.floor(n/2),dit:n=>(2+Math.floor(n/2))+' météores à '+pc(1.6)},
   canal:{nom:'Canalisation',signe:'⌁',classe:'Tempestaire',type:'p',max:10,dit:n=>'-'+n*4+' % de temps d\'incantation'},
-  moisson:{nom:'Moisson d\'âmes',signe:'∴',classe:'Tempestaire',type:'p',max:10,dit:n=>'Rend '+n*3+' PM à chaque monstre vaincu'},
+  moisson:{nom:'Moisson d\'âmes',signe:'∴',classe:'Tempestaire',type:'p',max:10,dit:n=>'Rend '+n*DUR.pm.moisson+' PM à chaque monstre vaincu'},
   // Runiste
   pic:{nom:'Dent de pierre',signe:'▲',classe:'Runiste',type:'a',max:10,mag:true,el:'terre',portee:6,inc:n=>.6+n*.06,req:{givre:3},pm:n=>12+n*2,cd:()=>2.5,val:()=>.95,nb:n=>1+Math.floor(n/2),dit:n=>'Pointes de terre : '+(1+Math.floor(n/2))+' × '+pc(.95)},
   neant:{nom:'Éclats du néant',signe:'◌',classe:'Runiste',type:'a',max:10,mag:true,el:'spectre',portee:7,inc:()=>.4,req:{savoir:5},pm:n=>12+n*2,cd:()=>2,val:()=>.9,nb:n=>1+Math.floor(n/2),dit:n=>'Éclats spectraux : '+(1+Math.floor(n/2))+' × '+pc(.9)},
@@ -1162,7 +1164,10 @@ function placer(id,i){const j=P.barre.indexOf(id);if(j>=0)P.barre[j]=P.barre[i];
 /* la première attaque de chaque classe traversée est toujours là */
 function initComp(){if(P.job==='Novice'){if(!Object.keys(P.comp).length){P.comp.soin=1;P.barre[0]='soin'}return}
   [metier(),JOBS[P.job].haute,P.job].forEach((j,i)=>{const a=j&&DEBUT[j];if(!a||nc(a))return;P.comp[a]=1;if(!P.barre.includes(a)){const l=P.barre.indexOf(null);placer(a,i&&l>=0?l:0)}})}
-const cdDe=id=>COMP[id].cd(nc(id))*(1-effet('hymne')),pmDe=id=>Math.round(COMP[id].pm(nc(id))*(1-bon('cout')));
+const cdDe=id=>COMP[id].cd(nc(id))*(1-effet('hymne')),pmDe=id=>Math.round(COMP[id].pm(nc(id))*(1-bon('cout'))*(mage()?palier(DUR.pm.cout,P.lvl-24,75):1));
+/* PM rendus par seconde : l'INT compte surtout au repos, un combat se joue sur la réserve */
+const enCombat=()=>P.hurtT<DUR.pm.delai||P.frappeT<DUR.pm.delai;
+const regenPm=()=>(enCombat()?.6+stat('INT')*.12*DUR.pm.combat:(.6+stat('INT')*.12)*DUR.pm.repos)*(1+nc('esprit')*.06+nc('priere')*.1+nc('meditation')*.06);
 const effet=k=>P.effets[k]&&P.effets[k].t>0?P.effets[k].v:0;
 
 /* ================= Règles de combat, à la Ragnarok (avant Renewal), sans affichage ================= */
@@ -3265,7 +3270,7 @@ function reveiller(m,h){m.aggro=true;if(h&&(!m.cible||!pret(m.cible)||cheb(m,m.c
   if(m.d.bande){let n=0;for(const q of mobs)if(n<7&&q!==m&&!q.dead&&(m.f?q.f===m.f:q.type===m.type)&&cheb(q,m)<=6){if(!q.aggro){signal('appelle',q);q.cible=h||null}q.aggro=true;n++}}}
 /* un coup porté par le héros h ; brut : attaque × compétence ; id : la compétence, rien pour une attaque simple. P doit être h. */
 function frapperMob(m,h,brut,crit,id){
-  if(m.dead)return;const R=degats(m,brut,crit,id),dieu=h===P?minimumDieu(m):0;if(dieu)R.d=Math.max(R.d,dieu);m.par.add(h);reveiller(m,h);
+  if(m.dead)return;const R=degats(m,brut,crit,id),dieu=h===P?minimumDieu(m):0;if(dieu)R.d=Math.max(R.d,dieu);if(h===P)P.frappeT=0;m.par.add(h);reveiller(m,h);
   if(!dieu&&!R.mg&&!crit&&!(id&&COMP[id].brut)&&Math.random()>touche(m)){signal('rate',m,{h});return}
   if(!R.d){signal('rate',m,{h,nul:1});return}
   m.hp-=R.d;if(m.gel>0){m.gel=0;m.cold=0}
@@ -3391,7 +3396,7 @@ const fete=(titre,nom,x)=>{later(victoire?3.2:.35,()=>{victoire={t:0,titre,nom:n
 function vaincu(m){victoire={t:0,nom:m.d.name,titre:m.d.roi?'LE ROI DÉMON EST TOMBÉ':''};shake=.8;hitStop=.12;buzz(90);const x=m.rx+.5,z=m.ry+.5,g=groundY(x,z);pilier(x,z,.9,7,'#ffb032',2.4,{f:.5,in:.2});vague(x,z,5,'#ffb032',1.6,{f:.4});later(.25,()=>vague(x,z,3.2,'#ffd890',1.3,{f:.3}));poussiere(x,g+.4,z,'#ffd890',44,1.6,{up:2.6,v:1.6,g:.4,h:2,life:1.7});light(m.x,m.y,'#ffb347',7,.9,1.8);[262,330,392,523,659].forEach((f,i)=>later(.15+i*.13,()=>sfx(f,.5,'triangle',.05)))}
 signal=(quoi,m,e)=>{const f=SIGNAUX[quoi];if(f)f(m,e||{})};
 /* expérience et butin d'un monstre vaincu */
-function recompenser(m,xp,jx,L){if(m.d.heure)vaincreHeure(m);else if(m.d.boss)angeGardien(m.type);const mieux=recordMort(m);if(m.d.boss)finGardien(m,mieux,L);gainXp(xp,jx);fait('tue',m.type);if(nc('moisson'))P.sp=Math.min(maxSp(),P.sp+nc('moisson')*3);
+function recompenser(m,xp,jx,L){if(m.d.heure)vaincreHeure(m);else if(m.d.boss)angeGardien(m.type);const mieux=recordMort(m);if(m.d.boss)finGardien(m,mieux,L);gainXp(xp,jx);fait('tue',m.type);if(nc('moisson'))P.sp=Math.min(maxSp(),P.sp+nc('moisson')*DUR.pm.moisson);
   const free=[[0,0],...DIRS].filter(([dx,dy])=>{const x=m.x+dx,y=m.y+dy;return x>=0&&y>=0&&x<W&&y<H&&!solidM(map[x+y*W])&&map[x+y*W]!==T.TREE});if(free.length)L.forEach(([k,q],i)=>{const [dx,dy]=free[i%free.length];addDrop(m.x+dx,m.y+dy,k,q)})}
 /* mouvements vus à l'écran : glissement d'une case à l'autre, ressorts, étoiles, cercle d'annonce */
 function tickMob(m,dt){
@@ -3884,7 +3889,7 @@ function gainXp(n,jn){
 const heroAt=(f,h)=>[P.rx+.5+Math.sin(P.face)*f,hero.g.position.y+h,P.ry+.5+Math.cos(P.face)*f];
 let combo=0;
 function attack(){
-  const m=P.target;if(distant&&!fantome)distant('geste','',m);P.atkT=atkDelay();P.swingD=P.swing=Math.min(.42,atkDelay()*.92);P.swingBig=false;P.face=Math.atan2(m.x-P.x,m.y-P.y);combo++;
+  const m=P.target;if(distant&&!fantome)distant('geste','',m);P.atkT=atkDelay();P.frappeT=0;P.swingD=P.swing=Math.min(.42,atkDelay()*.92);P.swingBig=false;P.face=Math.atan2(m.x-P.x,m.y-P.y);combo++;
   const crit=Math.random()<critique(),sup=surprise(),dmg=baseDmg()*rnd(.85,1.15)*(crit?forceCrit():1)*sup,D=P.swingD,hit=()=>{if(m.dead)return;hitMob(m,dmg,crit);if(m.dead)return;
     if(Math.random()*100<nc('jumeau')*5&&typeArme()==='dague')later(.09,()=>{if(m.dead)return;const [x,y,z]=heroAt(.5,1.2);slash(x,y,z,P.face,'#e0d0ff',{s:1.05,roll:.6,flip:true,life:.18});hitMob(m,baseDmg()*rnd(.85,1.15),false)});
     suiteCoup(m);if(Math.random()*100<nc('toxines')*3)empoisonner(m,baseDmg()*.28);if(Math.random()*100<nc('maindor')*2)voler(m);
@@ -3922,7 +3927,7 @@ function tickPlayer(dt){
   const sp=Math.hypot(P.rx-ox,P.ry-oy)/Math.max(dt,.001);pasReel(P,sp,dt,civil?9:inWater()&&!encre.actif()?14:0);if(P.libre){if(P.roule<=0&&P.swing<=0&&Math.hypot(P.vx,P.vz)>.8)P.face=Math.atan2(P.vx,P.vz)}else if(sp>.4&&(!P.target||P.swing<=0))P.face=Math.atan2(P.rx-ox,P.ry-oy);
   if(P.flash>0)P.flash-=dt;if(P.swing>0)P.swing-=dt;if(P.cheer>0)P.cheer-=dt;if(P.geste>0)P.geste-=dt;if(P.hurtA>0)P.hurtA=Math.max(0,P.hurtA-dt*4);
   if(P.dead){P.libre=false;P.vx=P.vz=P.roule=0;P.dead-=dt;if(P.dead<=0){P.dead=0;P.hurtA=0;hero.g.rotation.x=0;P.x=SPAWN[0];P.y=SPAWN[1];P.rx=P.x;P.ry=P.y;P.hp=maxHp();P.sp=maxSp();dirtyHud=true;if(retourVille()&&ZONE!==retour())allerEn(retour(),MONDE[retour()].repos)}return}
-  P.moveT-=dt;P.atkT-=dt;for(const k in P.cds)if(P.cds[k]>0)P.cds[k]-=dt;for(const k in P.effets)if(P.effets[k].t>0){P.effets[k].t-=dt;if(P.effets[k].t<=0)dirtyHud=true}if(nc('souffle')&&P.hp<maxHp()){P.hp=Math.min(maxHp(),P.hp+maxHp()*.004*nc('souffle')*dt);dirtyHud=true}P.hurtT+=dt;if(drops.length)pickup();
+  P.moveT-=dt;P.atkT-=dt;P.frappeT+=dt;for(const k in P.cds)if(P.cds[k]>0)P.cds[k]-=dt;for(const k in P.effets)if(P.effets[k].t>0){P.effets[k].t-=dt;if(P.effets[k].t<=0)dirtyHud=true}if(nc('souffle')&&P.hp<maxHp()){P.hp=Math.min(maxHp(),P.hp+maxHp()*.004*nc('souffle')*dt);dirtyHud=true}P.hurtT+=dt;if(drops.length)pickup();
   if(inWater()){P.ripT-=dt;if(P.ripT<=0){P.ripT=sp>.4?.32:1.1;ripple(P.rx+.5,P.ry+.5)}}
   if(P.mv>.5&&!inWater()&&!civil){P.dust=(P.dust||0)-dt;if(P.dust<=0){P.dust=.17;const gr=map[P.x+P.y*W]!==T.PATH&&map[P.x+P.y*W]!==T.FLOOR&&zoneH[P.x+P.y*W];spray('chip',2,P.rx+.5-Math.sin(P.face)*.2,hero.g.position.y+.08,P.ry+.5-Math.cos(P.face)*.2,gr?['#2f8f4a','#57b56a']:['#6d6048','#8a7a5a'],{v:.9,up:1.5,s:.085,life:.4,g:6})}}
   tickZones(dt);tickMalle(dt);tickIncant(dt);if(P.eq.arme&&amelio(P.eq.arme)>=7&&(P.eclat=(P.eclat||0)-dt)<=0){P.eclat=.16;const [x,y,z]=heroAt(.35,rnd(.7,1.7));emit({k:'spark',x:x+Math.cos(P.face)*.3+rnd(-.12,.12),y,z:z-Math.sin(P.face)*.3+rnd(-.12,.12),vy:.8,g:0,s:.1,life:.5,col:amelio(P.eq.arme)>=9?'#ffb04a':'#8fd8ff'})}
@@ -3930,7 +3935,7 @@ function tickPlayer(dt){
   const rest=Math.hypot(P.x-SPAWN[0],P.y-SPAWN[1])<3.5?5:1;
   if(rest>1&&!civil&&!P.essai&&PORTS_RETOUR.includes(ZONE)&&retour()!==ZONE){P.retour=ZONE;healFx('#8affe8');sfx(440,.5,'sine',.05,880);say('Point de retour : <b style="color:#8affe8">'+MONDE[ZONE].nom+'</b>. Si tu tombes, tu te relèves ici.');save()}
   if(P.hurtT>4&&P.hp<maxHp()){P.hp=Math.min(maxHp(),P.hp+maxHp()*.012*(1+nc('refrain')*.08)*(1+stat('VIT')*.06)*rest*dt);dirtyHud=true}
-  if(P.sp<maxSp()){P.sp=Math.min(maxSp(),P.sp+(.6+stat('INT')*.12)*(1+nc('esprit')*.06+nc('priere')*.1+nc('meditation')*.06)*rest*dt);dirtyHud=true}
+  if(P.sp<maxSp()){P.sp=Math.min(maxSp(),P.sp+regenPm()*rest*dt);dirtyHud=true}
   if(P.roule>0)return;
   if(P.tenu)poursuivre(pil);
   const t=P.target;
@@ -3968,7 +3973,7 @@ function useSkill(id){
   P.target=cibleVoulue(c.portee+3);
   if(!P.target){say('Aucune cible à portée.');return}
   P.suivi=true;P.pend=id}
-function payer(id,m,a){if(!fantome)fait('lance',id);if(distant&&!fantome){if(a)distant('aide',id,a);else distant('geste',id,m)}const c=COMP[id];if(c.frais)P.zen=Math.max(0,P.zen-c.frais(nc(id)));P.sp-=pmDe(id);P.cds[id]=cdDe(id);dirtyHud=true;float(P.x,P.y,c.nom.toUpperCase(),JOBS[c.classe].col,true,2.9)}
+function payer(id,m,a){if(!fantome)fait('lance',id);if(distant&&!fantome){if(a)distant('aide',id,a);else distant('geste',id,m)}const c=COMP[id];if(c.frais)P.zen=Math.max(0,P.zen-c.frais(nc(id)));P.sp-=pmDe(id);if(m)P.frappeT=0;P.cds[id]=cdDe(id);dirtyHud=true;float(P.x,P.y,c.nom.toUpperCase(),JOBS[c.classe].col,true,2.9)}
 /* incantation : raccourcie par DEX, rompue si le héros bouge ou prend un coup */
 function incanter(id,m){const d=incant(id);if(d<.12)return false;P.inc={id,m,t:0,d,x:P.x,y:P.y};P.path=null;if(!ASPIRE[id])sfxT(220,d,'sine',.03,660);P.inc.L=amorcer(id,d);return true}
 const eteindre=c=>{for(const f of c.L||[])f.stop=.25};
@@ -7292,7 +7297,7 @@ window.claude?.hot?.snapshot?.(()=>snap());
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 </script>
-<script>(()=>{const V='4da228a97a85';let occupe=false;
+<script>(()=>{const V='9f65eb479567';let occupe=false;
 async function verifier(){if(occupe||distant||P.essai||(typeof civil!=='undefined'&&civil)||P.neuf)return;occupe=true;
   try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).version;
     if(v&&v!==V&&sessionStorage.getItem('glyrics-essaye')!==v){sessionStorage.setItem('glyrics-essaye',v);await fetch(location.pathname,{cache:'reload'});save();location.reload();return}}catch(e){}
